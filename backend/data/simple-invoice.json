@@ -1,0 +1,52 @@
+[
+  {
+    "title": "Brand Identity Design",
+    "amount": 150000,
+    "status": "paid"
+  },
+  {
+    "title": "Website Development",
+    "amount": 350000,
+    "status": "unpaid"
+  },
+  {
+    "title": "Social Media Graphics",
+    "amount": 75000,
+    "status": "overdue"
+  },
+  {
+    "title": "Logo Redesign",
+    "amount": 80000,
+    "status": "paid"
+  },
+  {
+    "title": "Mobile App UI Design",
+    "amount": 500000,
+    "status": "unpaid"
+  },
+  {
+    "title": "Product Photography",
+    "amount": 120000,
+    "status": "paid"
+  },
+  {
+    "title": "Email Template Design",
+    "amount": 45000,
+    "status": "overdue"
+  },
+  {
+    "title": "Shopify Store Setup",
+    "amount": 200000,
+    "status": "unpaid"
+  },
+  {
+    "title": "Video Editing",
+    "amount": 95000,
+    "status": "paid"
+  },
+  {
+    "title": "Content Writing",
+    "amount": 60000,
+    "status": "overdue"
+  }
+]

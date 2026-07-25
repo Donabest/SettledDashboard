@@ -1,4 +1,4 @@
-import express, { type Express, type Request, type Response } from "express";
+import express, { type Express } from "express";
 import { router as invoiceRouter } from "./routes/invoiceRoute.ts";
 
 export const app: Express = express();

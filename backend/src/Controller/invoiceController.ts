@@ -21,8 +21,30 @@ export async function createInvoice(req: Request, res: Response) {
 }
 
 export async function getAllInvoice(req: Request, res: Response) {
+  const { page, sort, limit, fields, ...filterObj } = req.query;
+
+  const selectObj: { [key: string]: boolean } = {};
+  if (fields) {
+    (fields as string)
+      .split(",")
+      .forEach((field: string) => (selectObj[field] = true));
+  }
+  const pages = Number(page) || 1;
+  const limits = Number(limit) || 50;
+  const skip = (pages - 1) * limits;
   try {
-    const invoice = await prisma.invoice.findMany();
+    const invoice = await prisma.invoice.findMany({
+      where: {
+        ...(filterObj.status && { status: filterObj.status as string }),
+        ...(filterObj.minAmount && {
+          amount: { gte: Number(filterObj.minAmount) },
+        }),
+      },
+      orderBy: sort ? { [sort as string]: "asc" } : { createdAt: "asc" },
+      select: Object.keys(selectObj).length > 0 ? selectObj : undefined,
+      skip,
+      take: limits,
+    });
     res.status(200).json({
       status: "success",
       length: invoice.length,
