@@ -14,8 +14,9 @@ datasource db {
  
 model invoice {
   id        String   @id @default(cuid())
-  title     String
+  title     String  @unique
   amount    Float
   status    String   @default("unpaid")
   createdAt   DateTime @default(now())
+  dueDate     DateTime
 }

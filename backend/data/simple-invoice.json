@@ -2,51 +2,61 @@
   {
     "title": "Brand Identity Design",
     "amount": 150000,
-    "status": "paid"
+    "status": "paid",
+    "dueDate": "2026-06-15T00:00:00.000Z"
   },
   {
     "title": "Website Development",
     "amount": 350000,
-    "status": "unpaid"
+    "status": "unpaid",
+    "dueDate": "2026-07-30T00:00:00.000Z"
   },
   {
     "title": "Social Media Graphics",
     "amount": 75000,
-    "status": "overdue"
+    "status": "overdue",
+    "dueDate": "2026-06-01T00:00:00.000Z"
   },
   {
     "title": "Logo Redesign",
     "amount": 80000,
-    "status": "paid"
+    "status": "paid",
+    "dueDate": "2026-05-20T00:00:00.000Z"
   },
   {
     "title": "Mobile App UI Design",
     "amount": 500000,
-    "status": "unpaid"
+    "status": "unpaid",
+    "dueDate": "2026-08-10T00:00:00.000Z"
   },
   {
     "title": "Product Photography",
     "amount": 120000,
-    "status": "paid"
+    "status": "paid",
+    "dueDate": "2026-06-28T00:00:00.000Z"
   },
   {
     "title": "Email Template Design",
     "amount": 45000,
-    "status": "overdue"
+    "status": "overdue",
+    "dueDate": "2026-05-15T00:00:00.000Z"
   },
   {
     "title": "Shopify Store Setup",
     "amount": 200000,
-    "status": "unpaid"
+    "status": "unpaid",
+    "dueDate": "2026-07-20T00:00:00.000Z"
   },
   {
     "title": "Video Editing",
     "amount": 95000,
-    "status": "paid"
+    "status": "paid",
+    "dueDate": "2026-06-10T00:00:00.000Z"
   },
   {
     "title": "Content Writing",
     "amount": 60000,
-    "status": "overdue"
+    "status": "overdue",
+    "dueDate": "2026-05-30T00:00:00.000Z"
   }
 ]
