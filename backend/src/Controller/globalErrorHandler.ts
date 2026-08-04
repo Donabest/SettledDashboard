@@ -1,10 +1,24 @@
 import type { ErrorRequestHandler, Response } from "express";
 import type { customHttpError } from "../lib/type.ts";
 import AppError from "../../utils/appError.ts";
+import { Prisma } from "../../generated/prisma/client.ts";
 
-function handleDuplicateDb(err: ErrorConstructor) {
+interface prismDuplicateError {
+  driverAdapterError?: {
+    cause: {
+      constraint: {
+        fields: string[];
+      };
+    };
+  };
+}
+
+function handleDuplicateDb(err: Prisma.PrismaClientKnownRequestError) {
+  const duplicateErrorCause = err.meta as prismDuplicateError;
   const field =
-    err.meta?.driverAdapterError?.cause?.constraint.fields.join(",") ?? {};
+    duplicateErrorCause?.driverAdapterError?.cause.constraint.fields.join(
+      ",",
+    ) ?? "Field";
 
   return new AppError(
     `${field} already exists. Please choose another value`,
