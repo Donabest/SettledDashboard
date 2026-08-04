@@ -1,5 +1,16 @@
-import type { ErrorRequestHandler, NextFunction, Response } from "express";
+import type { ErrorRequestHandler, Response } from "express";
 import type { customHttpError } from "../lib/type.ts";
+import AppError from "../../utils/appError.ts";
+
+function handleDuplicateDb(err: ErrorConstructor) {
+  const field =
+    err.meta?.driverAdapterError?.cause?.constraint.fields.join(",") ?? {};
+
+  return new AppError(
+    `${field} already exists. Please choose another value`,
+    400,
+  );
+}
 
 function sendErrorDev(err: customHttpError, res: Response) {
   res.status(err.statusCode).json({
@@ -34,9 +45,13 @@ export const globalErrorHandler: ErrorRequestHandler = (
   err.statusCode = err.statusCode || 500;
   err.status = err.status || "error";
 
-  if (process.env.NODE_ENV !== "production") {
+  if (process.env.NODE_ENV === "development") {
     sendErrorDev(err, res);
-  } else {
-    sendErrorProd(err, res);
+  } else if (process.env.NODE_ENV === "production") {
+    let error = err;
+    if (error.code === "P2002") {
+      error = handleDuplicateDb(error);
+    }
+    sendErrorProd(error, res);
   }
 };

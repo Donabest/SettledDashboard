@@ -1,9 +1,11 @@
 import type { Request } from "express";
 import { prisma } from "../lib/client.ts";
 import type { InvoiceParams } from "../lib/type.ts";
-import { invoiceSchema } from "../lib/zodSchema.ts";
+import { invoiceSchema, invoiceSchemaUpdate } from "../lib/zodSchema.ts";
 import AppError from "../../utils/appError.ts";
 import { catchAsync } from "../../utils/catchAsync.ts";
+import { z } from "zod";
+import type { status } from "../../generated/prisma/client.ts";
 
 export const createInvoice = catchAsync(async (req: Request, res, next) => {
   const result = invoiceSchema.safeParse(req.body);
@@ -42,7 +44,7 @@ export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
 
   const invoices = await prisma.invoice.findMany({
     where: {
-      ...(filterObj.status && { status: filterObj.status as string }),
+      ...(filterObj.status && { status: filterObj.status as status }),
       ...(filterObj.minAmount && {
         amount: { gte: Number(filterObj.minAmount) },
       }),
@@ -100,22 +102,31 @@ export const getInvoice = catchAsync(
 export const updateInvoice = catchAsync(
   async (req: Request<InvoiceParams>, res, next) => {
     const id = req.params.id;
-    const invoiceId = await prisma.invoice.findUnique({
+    const invoice = await prisma.invoice.findUnique({
       where: { id },
     });
 
-    if (!invoiceId) {
+    if (!invoice) {
       return next(new AppError(`Can't find an Invoice with an ID:${id}`, 404));
     }
 
-    const invoice = await prisma.invoice.update({
+    const validUpdateInvoice = invoiceSchemaUpdate.safeParse(req.body);
+
+    if (!validUpdateInvoice.success) {
+      return res.status(400).json({
+        status: "fail",
+        message: validUpdateInvoice.error.issues,
+      });
+    }
+
+    const updateInvoice = await prisma.invoice.update({
       where: { id },
-      data: req.body,
+      data: validUpdateInvoice.data,
     });
 
     res.status(200).json({
       status: "success",
-      data: invoice,
+      data: updateInvoice,
     });
   },
 );

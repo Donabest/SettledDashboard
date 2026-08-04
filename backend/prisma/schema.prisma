@@ -11,12 +11,17 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
- 
+
+enum status{
+  paid
+  unpaid
+}
+
 model invoice {
   id        String   @id @default(cuid())
   title     String  @unique
   amount    Float
-  status    String   @default("unpaid")
+  status    status @default(unpaid)
   createdAt   DateTime @default(now())
   dueDate     DateTime
 }
