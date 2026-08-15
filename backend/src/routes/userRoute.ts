@@ -3,6 +3,7 @@ import {
   createUser,
   deleteUser,
   getAllUser,
+  updadeMe,
   updateUser,
 } from "../Controller/UserController.ts";
 import {
