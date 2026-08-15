@@ -6,6 +6,7 @@ import { correctPassword } from "../lib/passwordCompare.ts";
 import type { NextFunction, Request, Response } from "express";
 import { catchAsync } from "../utils/catchAsync.ts";
 import AppError from "../utils/appError.ts";
+import { safeUserSelect } from "../helper/userSelect.ts";
 
 type AuthUser = {
   id: string;
@@ -43,15 +44,14 @@ export const signUp = catchAsync(async (req, res, next) => {
   const { name, email, password } = safeUser.data;
   const hashPassword = await hash(password, 12);
 
-  const user = await prisma.user.create({
+  const newUser = await prisma.user.create({
     data: {
       name,
       email,
       password: hashPassword,
     },
+    select: safeUserSelect,
   });
-
-  const { password: _, ...newUser } = user;
 
   createSignIn(newUser, res, 201);
 });

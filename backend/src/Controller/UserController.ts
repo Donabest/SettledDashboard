@@ -1,20 +1,40 @@
 import type { Request, Response } from "express";
 import { prisma } from "../lib/client.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
+import AppError from "../utils/appError.ts";
+import { updateMeSchema } from "../lib/zodSchema.ts";
+import { safeUserSelect } from "../helper/userSelect.ts";
 
 export const getAllUser = catchAsync(async (req, res) => {
   const User = await prisma.user.findMany({
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      createdAt: true,
-      photo: true,
-    },
+    select: safeUserSelect,
   });
   res.status(200).json({
     status: "success",
     users: User,
+  });
+});
+
+export const updateMe = catchAsync(async (req, res, next) => {
+  const safeUpdateUser = updateMeSchema.safeParse(req.body);
+
+  if (!safeUpdateUser.success) {
+    return next(new AppError(safeUpdateUser.error.issues[0].message, 400));
+  }
+
+  const updateUser = await prisma.user.update({
+    where: {
+      id: req.user.id,
+    },
+    data: safeUpdateUser.data,
+    select: safeUserSelect,
+  });
+
+  res.status(200).json({
+    status: "success",
+    data: {
+      user: updateUser,
+    },
   });
 });
 

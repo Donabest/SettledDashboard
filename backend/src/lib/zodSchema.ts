@@ -38,3 +38,21 @@ export const signUpUserSchema = z
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
+
+export const updateMeSchema = z
+  .object({
+    name: z.string().min(1, "Name is required").optional(),
+    email: z
+      .email({
+        pattern: z.regexes.email,
+        message: "Please enter a valid email address",
+      })
+      .optional(),
+
+    photo: z.string().optional(),
+  })
+  .strict()
+  .refine(
+    (data) => Object.keys(data).length > 0,
+    "Please provide at least one field to update",
+  );

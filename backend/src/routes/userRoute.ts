@@ -4,6 +4,7 @@ import {
   deleteMe,
   deleteUser,
   getAllUser,
+  updateMe,
   updateUser,
 } from "../Controller/UserController.ts";
 import {
@@ -18,6 +19,7 @@ export const router = express.Router();
 router.post("/signUp", signUp);
 router.post("/login", login);
 
+router.patch("/updateMe", protect, updateMe);
 router.patch("/deleteMe", protect, deleteMe);
 router
   .route("/")
@@ -26,6 +28,5 @@ router
 
 router
   .route("/:id")
-  .get(createUser)
   .patch(updateUser)
   .delete(protect, redirectTo("Admin"), deleteUser);
