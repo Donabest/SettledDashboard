@@ -18,7 +18,18 @@ export const getAllUser = catchAsync(async (req, res) => {
   });
 });
 
-export const updadeMe = catchAsync(async (req, res, next) => {});
+export const deleteMe = catchAsync(async (req, res, next) => {
+  const id = req.user.id;
+  await prisma.user.update({
+    where: { id },
+    data: { active: false },
+  });
+
+  res.status(204).json({
+    status: "success",
+    user: null,
+  });
+});
 
 export function getUser(req: Request, res: Response) {
   res.status(500).json({

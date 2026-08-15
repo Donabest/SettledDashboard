@@ -98,6 +98,9 @@ export const protect = catchAsync(async (req, res, next) => {
     );
   }
 
+  if (!currentLoginUser.active)
+    return next(new AppError("This account is no longer active", 401));
+
   const changePasswordAfter = currentLoginUser.changePasswordAt
     ? Math.floor(currentLoginUser.changePasswordAt.getTime() / 1000)
     : null;

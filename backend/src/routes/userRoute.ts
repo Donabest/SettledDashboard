@@ -1,9 +1,9 @@
 import express from "express";
 import {
   createUser,
+  deleteMe,
   deleteUser,
   getAllUser,
-  updadeMe,
   updateUser,
 } from "../Controller/UserController.ts";
 import {
@@ -18,7 +18,7 @@ export const router = express.Router();
 router.post("/signUp", signUp);
 router.post("/login", login);
 
-router.patch("/upateME", updadeMe);
+router.patch("/deleteMe", protect, deleteMe);
 router
   .route("/")
   .get(protect, redirectTo("Admin"), getAllUser)

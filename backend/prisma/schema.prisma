@@ -44,4 +44,5 @@ model User{
   updatedAt DateTime @updatedAt
   invoices  invoice[]
   role      Role @default(User)
+  active Boolean @default(true)
 }
