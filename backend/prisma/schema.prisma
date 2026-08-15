@@ -17,11 +17,31 @@ enum status{
   unpaid
 }
 
+enum Role{
+  Admin
+  User
+}
+
 model invoice {
   id        String   @id @default(cuid())
+  userId    String
   title     String  @unique
   amount    Float
   status    status @default(unpaid)
   createdAt   DateTime @default(now())
   dueDate     DateTime
+  user       User @relation(fields:[userId], references:[id])
+}
+
+model User{
+  id String @id @default(cuid())
+  name  String
+  email String @unique
+  password String
+  photo  String?
+  changePasswordAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  invoices  invoice[]
+  role      Role @default(User)
 }

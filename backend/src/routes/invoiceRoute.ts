@@ -1,8 +1,10 @@
 import express from "express";
+import { protect, redirectTo } from "../Controller/authController.ts";
 import {
   createInvoice,
   deleteInvoice,
   getAllInvoice,
+  getAllMyInvoice,
   getInvoice,
   getMonthlyPlan,
   invoicePaidStats,
@@ -11,8 +13,13 @@ import {
 
 export const router = express.Router();
 
-router.route("/invoiceStats").get(invoicePaidStats);
-router.route("/invoiceMonthlyPlan").get(getMonthlyPlan);
+router.get("/admin", protect, redirectTo("Admin"), getAllInvoice);
+router.route("/invoiceStats").get(protect, invoicePaidStats);
+router.route("/invoiceMonthlyPlan").get(protect, getMonthlyPlan);
 
-router.route("/").get(getAllInvoice).post(createInvoice);
-router.route("/:id").get(getInvoice).patch(updateInvoice).delete(deleteInvoice);
+router.route("/").get(protect, getAllMyInvoice).post(protect, createInvoice);
+router
+  .route("/:id")
+  .get(protect, getInvoice)
+  .patch(protect, updateInvoice)
+  .delete(protect, deleteInvoice);

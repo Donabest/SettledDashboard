@@ -1,13 +1,24 @@
-import type { Request } from "express";
+import type { Request, Response } from "express";
+import { invoiceFeatures, SendExtraInvoice } from "../helper/invoiceQuery.ts";
 import { prisma } from "../lib/client.ts";
 import type { InvoiceParams } from "../lib/type.ts";
 import { invoiceSchema, invoiceSchemaUpdate } from "../lib/zodSchema.ts";
-import AppError from "../../utils/appError.ts";
-import { catchAsync } from "../../utils/catchAsync.ts";
-import { z } from "zod";
-import type { status } from "../../generated/prisma/client.ts";
+import AppError from "../utils/appError.ts";
+import { catchAsync } from "../utils/catchAsync.ts";
+import type { invoice } from "../../generated/prisma/client.ts";
 
-export const createInvoice = catchAsync(async (req: Request, res, next) => {
+function sendResponse(
+  res: Response,
+  invoice: invoice | null,
+  statusCode: number,
+) {
+  res.status(statusCode).json({
+    status: "success",
+    data: invoice,
+  });
+}
+
+export const createInvoice = catchAsync(async (req, res, next) => {
   const result = invoiceSchema.safeParse(req.body);
 
   if (!result.success) {
@@ -18,84 +29,37 @@ export const createInvoice = catchAsync(async (req: Request, res, next) => {
   }
 
   const invoice = await prisma.invoice.create({
-    data: { ...result.data },
+    data: { ...result.data, userId: req.user.id },
   });
 
-  res.status(200).json({
-    status: "success",
-    data: invoice,
-  });
+  sendResponse(res, invoice, 201);
 });
 
-export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
-  const { page, sort, limit, fields, ...filterObj } = req.query;
-
-  const selectObj: { [key: string]: boolean } = {};
-
-  if (fields) {
-    (fields as string)
-      .split(",")
-      .forEach((field: string) => (selectObj[field] = true));
-  }
-
-  const pages = Number(page) || 1;
-  const limits = Number(limit) || 50;
-  const skip = (pages - 1) * limits;
+export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
+  const query = new invoiceFeatures(req).query();
 
   const invoices = await prisma.invoice.findMany({
+    ...query,
     where: {
-      ...(filterObj.status && { status: filterObj.status as status }),
-      ...(filterObj.minAmount && {
-        amount: { gte: Number(filterObj.minAmount) },
-      }),
-    },
-
-    orderBy: sort ? { [sort as string]: "asc" } : { createdAt: "asc" },
-
-    select: Object.keys(selectObj).length > 0 ? selectObj : undefined,
-
-    skip,
-
-    take: limits,
-  });
-
-  const invoiceWithExtra = invoices.map((invoice) => ({
-    ...invoice,
-    isOverdue:
-      new Date(invoice.dueDate) < new Date() && invoice.status !== "paid",
-
-    formattedAmount: `₦${invoice.amount.toLocaleString()}`,
-
-    daysUntilDue: Math.ceil(
-      (new Date(invoice.dueDate).getTime() - new Date().getTime()) /
-        (1000 * 60 * 60 * 24),
-    ),
-  }));
-
-  res.status(200).json({
-    status: "success",
-    length: invoiceWithExtra.length,
-    data: {
-      invoices: invoiceWithExtra,
+      userId: req.user.id,
     },
   });
+
+  SendExtraInvoice(invoices, res);
 });
 
 export const getInvoice = catchAsync(
   async (req: Request<InvoiceParams>, res, next) => {
     const { id } = req.params;
     const invoice = await prisma.invoice.findUnique({
-      where: { id },
+      where: { id, userId: req.user.id },
     });
 
     if (!invoice) {
       return next(new AppError(`Can't find an Invoice with an ID:${id}`, 404));
     }
 
-    res.status(200).json({
-      status: "success",
-      data: invoice,
-    });
+    sendResponse(res, invoice, 200);
   },
 );
 
@@ -103,7 +67,7 @@ export const updateInvoice = catchAsync(
   async (req: Request<InvoiceParams>, res, next) => {
     const id = req.params.id;
     const invoice = await prisma.invoice.findUnique({
-      where: { id },
+      where: { id, userId: req.user.id },
     });
 
     if (!invoice) {
@@ -113,10 +77,9 @@ export const updateInvoice = catchAsync(
     const validUpdateInvoice = invoiceSchemaUpdate.safeParse(req.body);
 
     if (!validUpdateInvoice.success) {
-      return res.status(400).json({
-        status: "fail",
-        message: validUpdateInvoice.error.issues,
-      });
+      return next(
+        new AppError(validUpdateInvoice.error.issues[0].message, 400),
+      );
     }
 
     const updateInvoice = await prisma.invoice.update({
@@ -124,10 +87,7 @@ export const updateInvoice = catchAsync(
       data: validUpdateInvoice.data,
     });
 
-    res.status(200).json({
-      status: "success",
-      data: updateInvoice,
-    });
+    sendResponse(res, updateInvoice, 200);
   },
 );
 
@@ -135,7 +95,7 @@ export const deleteInvoice = catchAsync(
   async (req: Request<InvoiceParams>, res, next) => {
     const id = req.params.id;
     const invoice = await prisma.invoice.findUnique({
-      where: { id },
+      where: { id, userId: req.user.id },
     });
 
     if (!invoice) {
@@ -143,17 +103,14 @@ export const deleteInvoice = catchAsync(
     }
 
     await prisma.invoice.delete({
-      where: { id },
+      where: { id, userId: req.user.id },
     });
 
-    res.status(204).json({
-      message: "success",
-      data: null,
-    });
+    sendResponse(res, null, 204);
   },
 );
 
-export const invoicePaidStats = catchAsync(async (req: Request, res, next) => {
+export const invoicePaidStats = catchAsync(async (req, res, next) => {
   const [paidStat, unPaidStat] = await Promise.all([
     await prisma.invoice.aggregate({
       _sum: { amount: true },
@@ -161,7 +118,7 @@ export const invoicePaidStats = catchAsync(async (req: Request, res, next) => {
       _count: { id: true },
       _min: { amount: true },
       _max: { amount: true },
-      where: { status: "paid" },
+      where: { status: "paid", userId: req.user.id },
     }),
     await prisma.invoice.aggregate({
       _sum: { amount: true },
@@ -169,7 +126,7 @@ export const invoicePaidStats = catchAsync(async (req: Request, res, next) => {
       _count: { id: true },
       _min: { amount: true },
       _max: { amount: true },
-      where: { status: "unpaid" },
+      where: { status: "unpaid", userId: req.user.id },
     }),
   ]);
   res.status(200).json({
@@ -178,7 +135,8 @@ export const invoicePaidStats = catchAsync(async (req: Request, res, next) => {
   });
 });
 
-export const getMonthlyPlan = catchAsync(async (req: Request, res, next) => {
+export const getMonthlyPlan = catchAsync(async (req, res, next) => {
+  const userId = req.user.id;
   const monthlyPlan = await prisma.$queryRaw`
       SELECT
        TO_CHAR(DATE_TRUNC('month',"createdAt"),'Mon YYYY') as month,
@@ -186,6 +144,7 @@ export const getMonthlyPlan = catchAsync(async (req: Request, res, next) => {
        CONCAT('₦', TO_CHAR(SUM(amount), 'FM999,999,990')) as formatedTotalAmount,
        COUNT(*)::int as "invoiceCount"
       FROM "invoice"
+      WHERE "userId"=${userId}
       GROUP BY DATE_TRUNC('month', "createdAt")
       ORDER BY DATE_TRUNC('month', "createdAt")
     `;
@@ -195,4 +154,10 @@ export const getMonthlyPlan = catchAsync(async (req: Request, res, next) => {
       InvoiceMonthlyPlan: monthlyPlan,
     },
   });
+});
+
+export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
+  const query = new invoiceFeatures(req).query();
+  const invoices = await prisma.invoice.findMany(query);
+  SendExtraInvoice(invoices, res);
 });

@@ -5,8 +5,26 @@ import {
   getAllUser,
   updateUser,
 } from "../Controller/UserController.ts";
+import {
+  login,
+  protect,
+  redirectTo,
+  signUp,
+} from "../Controller/authController.ts";
 
 export const router = express.Router();
 
-router.route("/").get(getAllUser).post(createUser);
-router.route("/:id").get(createUser).patch(updateUser).delete(deleteUser);
+router.post("/signUp", signUp);
+router.post("/login", login);
+
+router.patch("/upateME", updadeMe);
+router
+  .route("/")
+  .get(protect, redirectTo("Admin"), getAllUser)
+  .post(createUser);
+
+router
+  .route("/:id")
+  .get(createUser)
+  .patch(updateUser)
+  .delete(protect, redirectTo("Admin"), deleteUser);

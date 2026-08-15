@@ -24,7 +24,7 @@ async function importData() {
 async function deleteData() {
   try {
     await prisma.invoice.deleteMany();
-    console.log("Data imported Succesfully");
+    console.log("Data Deleted Succesfully");
   } catch (err) {
     console.log("Failed to Delete Data");
   } finally {

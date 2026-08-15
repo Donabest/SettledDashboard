@@ -8,6 +8,7 @@ export const invoiceSchema = z
     dueDate: z.iso.datetime(),
   })
   .strict();
+
 export const invoiceSchemaUpdate = z
   .object({
     title: z.string().min(1, "Title is required").optional(),
@@ -18,3 +19,22 @@ export const invoiceSchemaUpdate = z
     dueDate: z.iso.datetime().optional(),
   })
   .strict();
+
+export const signUpUserSchema = z
+  .object({
+    name: z.string().min(1, "Name is required"),
+    email: z.email({
+      pattern: z.regexes.email,
+      message: "Please enter a valid email address",
+    }),
+    password: z
+      .string()
+      .min(8, { message: "Password must be at least 8 characters" }),
+    confirmPassword: z.string(),
+    photo: z.string().optional(),
+    changePasswordAt: z.date().optional(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });

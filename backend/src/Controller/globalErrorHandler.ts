@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler, Response } from "express";
-import type { customHttpError } from "../lib/type.ts";
-import AppError from "../../utils/appError.ts";
 import { Prisma } from "../../generated/prisma/client.ts";
+import type { customHttpError } from "../lib/type.ts";
+import AppError from "../utils/appError.ts";
 
 interface prismDuplicateError {
   driverAdapterError?: {

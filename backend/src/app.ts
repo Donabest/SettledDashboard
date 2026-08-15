@@ -6,8 +6,8 @@ import express, {
 } from "express";
 import { router as invoiceRouter } from "./routes/invoiceRoute.ts";
 import { router as userRouter } from "./routes/userRoute.ts";
-import AppError from "../utils/appError.ts";
 import { globalErrorHandler } from "./Controller/globalErrorHandler.ts";
+import AppError from "./utils/appError.ts";
 
 export const app: Express = express();
 
