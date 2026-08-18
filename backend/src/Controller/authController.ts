@@ -1,12 +1,23 @@
-import { prisma } from "../lib/client.ts";
-import jwt, { type JwtPayload } from "jsonwebtoken";
 import { hash } from "bcrypt-ts";
-import { signUpUserSchema } from "../lib/zodSchema.ts";
-import { correctPassword } from "../lib/passwordCompare.ts";
 import type { NextFunction, Request, Response } from "express";
-import { catchAsync } from "../utils/catchAsync.ts";
-import AppError from "../utils/appError.ts";
+import jwt, { type JwtPayload } from "jsonwebtoken";
 import { safeUserSelect } from "../helper/userSelect.ts";
+import { prisma } from "../lib/client.ts";
+import { correctPassword } from "../lib/passwordCompare.ts";
+import AppError from "../utils/appError.ts";
+import { catchAsync } from "../utils/catchAsync.ts";
+
+import crypto from "crypto";
+import { sendEmail } from "../utils/email.ts";
+import {
+  resetPasswordSchema,
+  signUpUserSchema,
+  updateMypasswordSchema,
+} from "../lib/authzodSchema.ts";
+
+type tokenType = {
+  token: string;
+};
 
 type AuthUser = {
   id: string;
@@ -129,3 +140,131 @@ export const redirectTo = (...roles: UserRole[]) => {
     next();
   };
 };
+
+export const forgetPassword = catchAsync(async (req, res, next) => {
+  const currentUser = await prisma.user.findUnique({
+    where: { email: req.body.email },
+  });
+
+  if (!currentUser) {
+    return next(new AppError("There was no user with that email", 400));
+  }
+
+  const resetToken = crypto.randomBytes(32).toString("hex");
+
+  const hashedResetToken = crypto
+    .createHash("sha256")
+    .update(resetToken)
+    .digest("hex");
+
+  const resetTokenExpireIn = new Date(Date.now() + 10 * 60 * 1000);
+
+  await prisma.user.update({
+    where: { id: currentUser.id },
+    data: {
+      passwordResetToken: hashedResetToken,
+      passwordResetTokenExpires: resetTokenExpireIn,
+    },
+  });
+
+  const resetURL = `${req.protocol}://${req.get("host")}/api/v1/user/resetPassword/${resetToken}`;
+
+  const message = `Forgot your password?No worries. A password reset was requested for your account. Use the link below to password by submitting your new password and confirming it:${resetURL}. \nIf you didn't request this password reset, please ignore this email. Your account is still secure and no changes have been made.`;
+
+  try {
+    await sendEmail({
+      email: req.body.email,
+      subject: "Your password reset token (valid for 10min)",
+      message,
+    });
+
+    res.status(200).json({
+      status: "success",
+      message: "Please check your inbox for link to reset your password",
+    });
+  } catch (err) {
+    currentUser.passwordResetToken = null;
+    currentUser.passwordResetTokenExpires = null;
+
+    return next(
+      new AppError(
+        "There was an error sending email,Please try again later!",
+        500,
+      ),
+    );
+  }
+});
+
+export const resetPassword = catchAsync(
+  async (req: Request<tokenType>, res, next) => {
+    const safeResetPasswordInput = resetPasswordSchema.safeParse(req.body);
+
+    if (!safeResetPasswordInput.success) {
+      return next(
+        new AppError(safeResetPasswordInput.error.issues[0].message, 400),
+      );
+    }
+
+    const hashedToken = crypto
+      .createHash("sha256")
+      .update(req.params.token)
+      .digest("hex");
+
+    const user = await prisma.user.findFirst({
+      where: {
+        passwordResetToken: hashedToken,
+        passwordResetTokenExpires: {
+          gt: new Date(),
+        },
+      },
+    });
+
+    if (!user) {
+      return next(new AppError("Token is invalid or expired", 400));
+    }
+
+    const hashpassword = await hash(safeResetPasswordInput.data.password, 12);
+
+    const updatedUser = await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        password: hashpassword,
+        passwordResetTokenExpires: null,
+        passwordResetToken: null,
+        changePasswordAt: new Date(),
+      },
+      select: safeUserSelect,
+    });
+
+    createSignIn(updatedUser, res, 200);
+  },
+);
+
+export const updateMypassword = catchAsync(async (req, res, next) => {
+  const safeUpdatePassword = updateMypasswordSchema.safeParse(req.body);
+
+  if (!safeUpdatePassword.success) {
+    return next(new AppError(safeUpdatePassword.error.issues[0].message, 400));
+  }
+
+  const user = await prisma.user.findFirst({
+    where: { id: req.user.id },
+    select: { password: true },
+  });
+
+  const { currentPassword, password } = safeUpdatePassword.data;
+
+  if (!user || !(await correctPassword(currentPassword, user.password))) {
+    return next(new AppError("Please provide correct password or email", 400));
+  }
+
+  const updateUser = await prisma.user.update({
+    where: { id: req.user.id },
+    data: {
+      password,
+    },
+    select: safeUserSelect,
+  });
+
+  createSignIn(updateUser, res, 200);
+});

@@ -45,4 +45,6 @@ model User{
   invoices  invoice[]
   role      Role @default(User)
   active Boolean @default(true)
+  passwordResetToken String?
+  passwordResetTokenExpires DateTime?
 }
