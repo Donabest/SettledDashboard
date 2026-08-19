@@ -38,6 +38,20 @@ function tokenGenerator(id: string) {
 
 function createSignIn(user: AuthUser, res: Response, statusCode: number) {
   const token = tokenGenerator(user.id);
+
+  const cookiesOption = {
+    httpOnly: true,
+    expires: new Date(
+      Date.now() +
+        Number(process.env.JWT_COOKIES_EXPIRES!) * 24 * 60 * 60 * 1000,
+    ),
+    secure: false,
+  };
+
+  if (process.env.NODE_ENV === "production") cookiesOption.secure = true;
+
+  res.cookie("jwt", token, cookiesOption);
+
   res.status(statusCode).json({
     token,
     status: "Success",
