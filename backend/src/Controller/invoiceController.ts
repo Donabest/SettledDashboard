@@ -2,7 +2,10 @@ import type { Request, Response } from "express";
 import { invoiceFeatures, SendExtraInvoice } from "../helper/invoiceQuery.ts";
 import { prisma } from "../lib/client.ts";
 import type { InvoiceParams } from "../lib/type.ts";
-import { invoiceSchema, invoiceSchemaUpdate } from "../lib/zodSchema.ts";
+import {
+  invoiceSchema,
+  invoiceSchemaUpdate,
+} from "../schemas/invoicezodSchema.ts";
 import AppError from "../utils/appError.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
 import type { invoice } from "../../generated/prisma/client.ts";
@@ -22,10 +25,7 @@ export const createInvoice = catchAsync(async (req, res, next) => {
   const result = invoiceSchema.safeParse(req.body);
 
   if (!result.success) {
-    return res.status(400).json({
-      status: "fail",
-      errors: result.error.issues,
-    });
+    return next(new AppError(result.error.issues[0].message, 400));
   }
 
   const invoice = await prisma.invoice.create({
@@ -36,13 +36,14 @@ export const createInvoice = catchAsync(async (req, res, next) => {
 });
 
 export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
-  const query = new invoiceFeatures(req).query();
+  const { where, ...query } = new invoiceFeatures(req).query();
 
   const invoices = await prisma.invoice.findMany({
-    ...query,
     where: {
+      ...where,
       userId: req.user.id,
     },
+    ...query,
   });
 
   SendExtraInvoice(invoices, res);

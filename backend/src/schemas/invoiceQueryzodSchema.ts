@@ -1,0 +1,13 @@
+import { z } from "zod";
+
+export const safeInvoiceQuery = z.object({
+  page: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().positive().max(100).optional(),
+  sort: z
+    .enum(["createdAt", "amount", "dueDate", "title", "status"])
+    .optional(),
+
+  fields: z.string().optional(),
+  status: z.enum(["paid", "unpaid"]).optional(),
+  minAmount: z.coerce.number().nonnegative().optional(),
+});

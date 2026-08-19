@@ -8,11 +8,26 @@ import { router as invoiceRouter } from "./routes/invoiceRoute.ts";
 import { router as userRouter } from "./routes/userRoute.ts";
 import { globalErrorHandler } from "./Controller/globalErrorHandler.ts";
 import AppError from "./utils/appError.ts";
+import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
 
 export const app: Express = express();
 
+// GLOBAL MIDDLEWARE
+// security HTTP headers
+app.use(helmet());
+
+const limiter = rateLimit({
+  max: 1000,
+  windowMs: 60 * 60 * 1000,
+  message: "Too many request from this Ip please try again later",
+});
+
+//limit request from same ip
+app.use("/api", limiter);
+
 // Express Middleware
-app.use(express.json());
+app.use(express.json({ limit: "10kb" }));
 
 // route
 app.use("/api/v1/invoices", invoiceRouter);

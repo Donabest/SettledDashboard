@@ -13,7 +13,7 @@ import {
   resetPasswordSchema,
   signUpUserSchema,
   updateMypasswordSchema,
-} from "../lib/authzodSchema.ts";
+} from "../schemas/authzodSchema.ts";
 
 type tokenType = {
   token: string;

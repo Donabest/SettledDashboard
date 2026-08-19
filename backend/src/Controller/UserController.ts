@@ -2,8 +2,8 @@ import type { Request, Response } from "express";
 import { prisma } from "../lib/client.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
 import AppError from "../utils/appError.ts";
-import { updateMeSchema } from "../lib/invoicezodSchema.ts";
 import { safeUserSelect } from "../helper/userSelect.ts";
+import { updateMeSchema } from "../schemas/authzodSchema.ts";
 
 export const getAllUser = catchAsync(async (req, res) => {
   const User = await prisma.user.findMany({

@@ -1,6 +1,8 @@
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import type { status } from "../../generated/prisma/enums.ts";
 import type { invoice } from "../../generated/prisma/client.ts";
+import { safeInvoiceQuery } from "../schemas/invoiceQueryzodSchema.ts";
+import AppError from "../utils/appError.ts";
 
 type sortBy = "asc" | "desc";
 
@@ -12,33 +14,35 @@ export class invoiceFeatures {
   }
 
   query() {
-    const { page, sort, limit, fields, ...filterObj } = this.req.query;
+    const result = safeInvoiceQuery.safeParse(this.req.query);
+
+    if (!result.success) {
+      throw new AppError(result.error.issues[0].message, 400);
+    }
+
+    const { page, limit, sort, fields, status, minAmount } = result.data;
 
     const selectObj: { [key: string]: boolean } = {};
 
     if (fields) {
-      (fields as string)
-        .split(",")
-        .forEach((field: string) => (selectObj[field] = true));
+      fields.split(",").forEach((field: string) => (selectObj[field] = true));
     }
 
-    const pages = Number(page) || 1;
-    const limits = Number(limit) || 50;
+    const pages = page || 1;
+    const limits = limit || 50;
     const skip = (pages - 1) * limits;
 
     const direction: sortBy = "asc";
 
     const whereQuery = {
       where: {
-        ...(filterObj.status && { status: filterObj.status as status }),
-        ...(filterObj.minAmount && {
-          amount: { gte: Number(filterObj.minAmount) },
+        ...(status && { status: status }),
+        ...(minAmount && {
+          amount: { gte: minAmount },
         }),
       },
 
-      orderBy: sort
-        ? { [sort as string]: direction }
-        : { createdAt: direction },
+      orderBy: sort ? { [sort]: direction } : { createdAt: direction },
 
       select: Object.keys(selectObj).length > 0 ? selectObj : undefined,
 
