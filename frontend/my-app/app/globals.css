@@ -6,6 +6,15 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-bricolage: var(--font-bricolage);
+  --font-unbounded: var(--font-unbounded);
+  --font-grotesk: var(--font-grotesk);
+  --color-surface: #0f172a;
+  --color-border: #343843;
+  --color-muted: #64748b;
+  --color-primary: #00c853;
+  --color-accent: #ffb300;
+  --color-secondary: #08090c;
+  --color-main: #111318;
 }
 
 @media (prefers-color-scheme: dark) {
