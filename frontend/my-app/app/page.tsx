@@ -1,16 +1,19 @@
-"use client";
-import Navbar from "./components/navbar";
-import Sidebar from "./components/sidebar";
+import Button from "./components/button";
+import Stat from "./components/stat";
 
 function page() {
+  const date = new Date(Date.now()).toDateString();
   return (
-    <main className="text-white flex flex-col h-screen overflow-hidden">
-      <Navbar />
-      <section className="flex flex-1 overflow-hidden">
-        <Sidebar />
-        <div className="flex-1 overflow-auto">main</div>
-      </section>
-    </main>
+    <div className="flex-1 overflow-auto max-w-7xl mx-auto p-4 font-grotesk mt-6 ">
+      <div className="flex justify-between items-center">
+        <div className="flex flex-col space-y-2">
+          <span className="text-muted text-sm italic">{date}</span>
+          <p className="text-3xl">Good morning, Don</p>
+        </div>
+        <Button>New Invoice</Button>
+      </div>
+      <Stat />
+    </div>
   );
 }
 

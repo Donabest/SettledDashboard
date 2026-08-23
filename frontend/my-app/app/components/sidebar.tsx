@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Bell,
   ChartNoAxesColumnDecreasing,
@@ -7,38 +9,41 @@ import {
   Settings,
   Users,
 } from "lucide-react";
-import { useState } from "react";
 import { cn } from "../lib/utils";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const sidebarSections = [
   {
     title: "Overview",
-    items: [{ label: "Dashboard", icon: LayoutDashboard }],
+    items: [{ label: "Dashboard", icon: LayoutDashboard, link: "/" }],
   },
   {
     title: "Management",
     items: [
-      { label: "Invoices", icon: FileText },
-      { label: "Clients", icon: Users },
-      { label: "Payments", icon: CreditCard },
+      { label: "Invoices", icon: FileText, link: "/Invoices" },
+      { label: "Clients", icon: Users, link: "/Clients" },
+      { label: "Payments", icon: CreditCard, link: "/Payments" },
     ],
   },
   {
     title: "Analytics",
-    items: [{ label: "Reports", icon: ChartNoAxesColumnDecreasing }],
+    items: [
+      { label: "Reports", icon: ChartNoAxesColumnDecreasing, link: "/Reports" },
+    ],
   },
 ];
 
 const bottomNavigation = [
-  { label: "Notifications", icon: Bell },
-  { label: "Settings", icon: Settings },
+  { label: "Notifications", icon: Bell, link: "/Notifications" },
+  { label: "Settings", icon: Settings, link: "/Settings" },
 ];
 
 function Sidebar() {
-  const [active, setActive] = useState<string>("Dashboard");
-
+  const pathName = usePathname();
+  console.log(pathName);
   return (
-    <aside className="font-grotesk bg-secondary w-60 shrink-0 flex flex-col border-r border-border overflow-hidden">
+    <aside className="font-grotesk bg-secondary pt-2 w-60 shrink-0 flex flex-col border-r border-border overflow-hidden">
       <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-7">
         {sidebarSections.map((section) => (
           <div key={section.title} className=" space-y-2">
@@ -50,18 +55,18 @@ function Sidebar() {
                 const Icon = item.icon;
                 return (
                   <li key={item.label}>
-                    <button
-                      onClick={() => setActive(item.label)}
+                    <Link
+                      href={item.link}
                       className={cn(
                         "flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm transition-colors cursor-pointer",
-                        active === item.label
+                        pathName === item.link
                           ? "bg-primary/10 text-primary hover:bg-primary/15"
                           : "text-gray-300 hover:bg-white/5 hover:text-white",
                       )}
                     >
                       <Icon size={18} />
                       {item.label}
-                    </button>
+                    </Link>
                   </li>
                 );
               })}
@@ -75,19 +80,19 @@ function Sidebar() {
           {bottomNavigation.map((item) => {
             const Icon = item.icon;
             return (
-              <button
+              <Link
+                href={item.link}
                 key={item.label}
-                onClick={() => setActive(item.label)}
                 className={cn(
                   "flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm  transition-colors cursor-pointer",
-                  active === item.label
+                  pathName === item.link
                     ? "bg-primary/10 text-primary hover:bg-primary/15"
                     : "text-gray-300 hover:bg-white/5 hover:text-white",
                 )}
               >
                 <Icon size={18} />
                 {item.label}
-              </button>
+              </Link>
             );
           })}
         </div>

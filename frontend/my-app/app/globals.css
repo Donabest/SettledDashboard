@@ -1,5 +1,45 @@
 @import "tailwindcss";
 
+:root {
+  /* --font-size: 16px;
+  --background: #0c0e13;
+  --foreground: #eeeae3;
+  --card: #13161e;
+  --card-foreground: #eeeae3;
+  --popover: #13161e;
+  --popover-foreground: #eeeae3;
+  --primary: #eeeae3;
+  --primary-foreground: #0c0e13;
+  --secondary: #1c2030;
+  --secondary-foreground: #eeeae3;
+  --muted: #1c2030;
+  --muted-foreground: #8b909f;
+  --accent: #c9a96e;
+  --accent-foreground: #0c0e13;
+  --destructive: #c94040;
+  --destructive-foreground: #eeeae3;
+  --border: rgba(255, 255, 255, 0.07);
+  --input: transparent;
+  --input-background: #1c2030;
+  --switch-background: #2e3347;
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+  --ring: rgba(201, 169, 110, 0.4);
+  --chart-1: #c9a96e;
+  --chart-2: #5b7fa6;
+  --chart-3: #6da882;
+  --chart-4: #a67c6d;
+  --chart-5: #8b7db5;
+  --radius: 0.5rem;
+  --sidebar: #13161e;
+  --sidebar-foreground: #eeeae3;
+  --sidebar-primary: #c9a96e;
+  --sidebar-primary-foreground: #0c0e13;
+  --sidebar-accent: #1c2030;
+  --sidebar-accent-foreground: #eeeae3;
+  --sidebar-border: rgba(255, 255, 255, 0.07);
+  --sidebar-ring: rgba(201, 169, 110, 0.4); */
+}
 @theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -10,11 +50,12 @@
   --font-grotesk: var(--font-grotesk);
   --color-surface: #0f172a;
   --color-border: #343843;
-  --color-muted: #64748b;
+  --color-muted: #9699a6;
   --color-primary: #00c853;
   --color-accent: #ffb300;
   --color-secondary: #08090c;
   --color-main: #111318;
+  --color-card: #0c0e13;
 }
 
 @media (prefers-color-scheme: dark) {

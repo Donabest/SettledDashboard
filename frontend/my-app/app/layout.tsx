@@ -8,6 +8,8 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import { cn } from "./lib/utils";
+import Navbar from "./components/navbar";
+import Sidebar from "./components/sidebar";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -55,7 +57,15 @@ export default function RootLayout({
         " h-full antialiased",
       )}
     >
-      <body className="min-h-full flex flex-col bg-main ">{children}</body>
+      <body className="min-h-full flex flex-col bg-main selection:bg-black selection:text-white">
+        <main className="text-white flex flex-col h-screen overflow-hidden">
+          <Navbar />
+          <section className="flex flex-1 overflow-hidden">
+            <Sidebar />
+            {children}
+          </section>
+        </main>
+      </body>
     </html>
   );
 }
