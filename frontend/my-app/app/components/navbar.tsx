@@ -1,7 +1,21 @@
+"use client";
 import { Bell, Search, User } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 
 function Navbar() {
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    function handleInputSearch(e: KeyboardEvent) {
+      if (e.ctrlKey && e.key === "k") {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", handleInputSearch);
+    return () => document.removeEventListener("keydown", handleInputSearch);
+  });
+
   return (
     <nav className="flex justify-between items-center bg-secondary px-16 py-4 shrink-0 border-b border-border">
       <div className="flex justify-center items-center gap-50">
@@ -13,6 +27,7 @@ function Navbar() {
         <div className="relative">
           <input
             type="text"
+            ref={inputRef}
             className="border border-border pl-8 px-4 py-1.5 w-85 rounded-sm outline-0"
           />
           <Search size={18} className="absolute top-2.5 left-3 text-gray-400" />
