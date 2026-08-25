@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Building2, FileText, ImageUp, Save, User } from "lucide-react";
+import { Bell, Building2, FileText, User } from "lucide-react";
 import { useState } from "react";
 import NotificationSetting from "../components/notificationSetting";
 import InvocingSettings from "../components/invocingSettings";
