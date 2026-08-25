@@ -1,24 +1,18 @@
 import { ChevronDown, Filter, Search } from "lucide-react";
-import Button from "../components/button";
 import InvoiceTable from "../components/invoiceTable";
 import { recentInvoices } from "../data/dashboard";
+import PageHeader from "../components/pageHeader";
 
 function page() {
   return (
     <div className="dashboard-scrollbar flex-1 overflow-auto p-4 font-grotesk">
       <div className="mx-auto max-w-7xl py-6">
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div>
-            <p className="font-unbounded text-[10px] font-bold uppercase tracking-wider text-primary">
-              Billing
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold text-white">Invoices</h1>
-            <p className="mt-2 text-sm text-muted">
-              Create, track, and manage every client invoice.
-            </p>
-          </div>
-          <Button>New Invoice</Button>
-        </div>
+        <PageHeader
+          title="Billing"
+          currentPage="Invoices"
+          desc="Create, track, and manage every client invoice."
+          btnName="New Invoice"
+        />
 
         <section className="mt-6 rounded-sm border border-border bg-card p-3">
           <div className="flex flex-col gap-3 md:flex-row">
