@@ -1,5 +1,66 @@
-function page() {
-  return <div>Settings Page</div>;
+"use client";
+
+import { Bell, Building2, FileText, ImageUp, Save, User } from "lucide-react";
+import { useState } from "react";
+import NotificationSetting from "../components/notificationSetting";
+import InvocingSettings from "../components/invocingSettings";
+import BussinessSettings from "../components/bussinessSettings";
+import ProfileSettings from "../components/profileSettings";
+
+const settingTabs = [
+  { label: "Profile", icon: User },
+  { label: "Business", icon: Building2 },
+  { label: "Invoicing", icon: FileText },
+  { label: "Notifications", icon: Bell },
+] as const;
+
+type SettingsTab = (typeof settingTabs)[number]["label"];
+
+function Page() {
+  const [activeTab, setActiveTab] = useState<SettingsTab>("Profile");
+
+  return (
+    <div className="dashboard-scrollbar flex-1 overflow-auto p-4 font-grotesk">
+      <div className="mx-auto max-w-6xl py-6">
+        <div>
+          <p className="font-unbounded text-[10px] font-bold uppercase tracking-wider text-sky-400">
+            Workspace
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold text-white">Settings</h1>
+          <p className="mt-2 text-sm text-muted">
+            Manage your account, business details, and invoicing preferences.
+          </p>
+        </div>
+
+        <section className="mt-7 grid gap-4 md:grid-cols-[200px_minmax(0,1fr)]">
+          <aside className="h-fit rounded-sm border border-border bg-card p-2">
+            <nav className="flex gap-1 overflow-x-auto md:flex-col">
+              {settingTabs.map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.label}
+                    onClick={() => setActiveTab(tab.label)}
+                    className={`flex shrink-0 items-center gap-3 rounded-sm px-3 py-2.5 text-left text-sm transition-colors ${activeTab === tab.label ? "bg-sky-400/10 text-sky-400" : "text-muted hover:bg-white/5 hover:text-white"}`}
+                  >
+                    <Icon size={17} />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </nav>
+          </aside>
+
+          <section className="rounded-sm border border-border bg-card p-5 sm:p-6">
+            <ProfileSettings activeTab={activeTab} />
+            <BussinessSettings activeTab={activeTab} />
+            <InvocingSettings activeTab={activeTab} />
+            <NotificationSetting activeTab={activeTab} />
+          </section>
+        </section>
+      </div>
+    </div>
+  );
 }
 
-export default page;
+export default Page;

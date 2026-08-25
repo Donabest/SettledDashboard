@@ -1,0 +1,45 @@
+import { Save } from "lucide-react";
+import { prop } from "../utils/type";
+import { Field } from "./field";
+
+function profileSettings({ activeTab }: prop) {
+  return (
+    <>
+      {activeTab === "Profile" && (
+        <div>
+          <div className="border-b border-border pb-5">
+            <h2 className="text-lg font-medium text-white">Profile</h2>
+            <p className="mt-1 text-sm text-muted">
+              Your personal details used across the workspace.
+            </p>
+          </div>
+          <div className="mt-6 flex items-center gap-4">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full text-sm font-bold bg-muted text-white">
+              JD
+            </div>
+            <div>
+              <button className="rounded-sm border border-border px-3 py-2 text-xs text-white transition-colors hover:bg-white/5">
+                Change photo
+              </button>
+              <p className="mt-1.5 text-[11px] text-muted">
+                JPG, PNG, or WEBP. Max 2MB.
+              </p>
+            </div>
+          </div>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <Field label="Full name" value="John Doe" />
+            <Field label="Email address" value="john.doe@gmail.com" />
+            <Field label="Job title" value="Founder" />
+            <Field label="Phone number" placeholder="Add phone number" />
+          </div>
+          <button className="mt-7 flex items-center gap-2 rounded-sm px-4 py-2.5 text-xs font-semibold text-white  border border-muted transition-colors cursor-pointer hover:border-white">
+            <Save size={15} />
+            Save profile
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default profileSettings;
