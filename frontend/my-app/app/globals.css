@@ -58,6 +58,32 @@
   --color-card: #0c0e13;
 }
 
+.th {
+  @apply px-5 py-3 text-[9px] font-unbounded;
+}
+.dashboard-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #343843 transparent;
+}
+
+.dashboard-scrollbar::-webkit-scrollbar {
+  width: 7px;
+}
+
+.dashboard-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dashboard-scrollbar::-webkit-scrollbar-thumb {
+  background: #343843;
+  border: 2px solid #111318;
+  border-radius: 999px;
+}
+
+.dashboard-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #555b6b;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
