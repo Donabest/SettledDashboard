@@ -1,8 +1,11 @@
 import { Save } from "lucide-react";
 import { prop } from "../utils/type";
 import { Field } from "./field";
+import Image from "next/image";
+import { useState } from "react";
 
-function profileSettings({ activeTab }: prop) {
+function ProfileSettings({ activeTab }: prop) {
+  const [preview, setPreview] = useState("");
   return (
     <>
       {activeTab === "Profile" && (
@@ -14,13 +17,34 @@ function profileSettings({ activeTab }: prop) {
             </p>
           </div>
           <div className="mt-6 flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full text-sm font-bold bg-muted text-white">
-              JD
-            </div>
-            <div>
-              <button className="rounded-sm border border-border px-3 py-2 text-xs text-white transition-colors hover:bg-white/5">
-                Change photo
-              </button>
+            {preview ? (
+              <Image
+                src={preview ?? ""}
+                alt=""
+                height={300}
+                width={300}
+                className="flex h-14 w-14 items-center justify-center rounded-full text-sm font-bold bg-muted text-white"
+              />
+            ) : (
+              <div className="flex h-14 w-14 items-center justify-center rounded-full text-sm font-bold bg-muted text-white">
+                JD
+              </div>
+            )}
+            <div className="flex flex-col justify-center items-start">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-sm border border-border px-3 py-2 text-xs text-white transition-colors hover:bg-white/5">
+                change Photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setPreview(URL.createObjectURL(file));
+                    }
+                  }}
+                />
+              </label>
               <p className="mt-1.5 text-[11px] text-muted">
                 JPG, PNG, or WEBP. Max 2MB.
               </p>
@@ -42,4 +66,4 @@ function profileSettings({ activeTab }: prop) {
   );
 }
 
-export default profileSettings;
+export default ProfileSettings;
