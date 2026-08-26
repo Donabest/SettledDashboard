@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { notifications } from "../data/notifications";
+import PageHeader from "../components/pageHeader";
 
 const notificationIcons = {
   payment: { icon: CreditCard, className: "bg-primary/10 text-primary" },
@@ -38,17 +39,11 @@ function Page() {
     <div className="dashboard-scrollbar flex-1 overflow-auto p-4 font-grotesk">
       <div className="mx-auto max-w-7xl py-6">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div>
-            <p className="font-unbounded text-[10px] font-bold uppercase tracking-wider text-sky-400">
-              Updates
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold text-white">
-              Notifications
-            </h1>
-            <p className="mt-2 text-sm text-muted">
-              Stay on top of payments, invoices, and client activity.
-            </p>
-          </div>
+          <PageHeader
+            title="Updates"
+            currentPage="Notifications"
+            desc="Stay on top of payments, invoices, and client activity."
+          />
           <button
             onClick={() =>
               setReadIds(

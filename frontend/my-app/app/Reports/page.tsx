@@ -3,21 +3,18 @@
 import { ArrowUpRight, CalendarDays, Download } from "lucide-react";
 import RevenueOverview from "../components/revenueOverview";
 import { reportStats, topClients } from "../data/reports";
+import PageHeader from "../components/pageHeader";
 
 function Page() {
   return (
     <div className="dashboard-scrollbar flex-1 overflow-auto p-4 font-grotesk">
       <div className="mx-auto max-w-7xl py-6">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div>
-            <p className="font-unbounded text-[10px] font-bold uppercase tracking-wider text-sky-400">
-              Analytics
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold text-white">Reports</h1>
-            <p className="mt-2 text-sm text-muted">
-              See how your business is performing at a glance.
-            </p>
-          </div>
+          <PageHeader
+            title="Analytics"
+            currentPage="Reports"
+            desc="See how your business is performing at a glance."
+          />
           <div className="flex gap-2">
             <button className="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-xs text-muted transition-colors hover:bg-white/5 hover:text-white">
               <CalendarDays size={15} />

@@ -7,6 +7,7 @@ import InvocingSettings from "../components/invocingSettings";
 import BussinessSettings from "../components/bussinessSettings";
 import ProfileSettings from "../components/profileSettings";
 import { cn } from "@/lib/utils";
+import PageHeader from "../components/pageHeader";
 
 const settingTabs = [
   { label: "Profile", icon: User },
@@ -23,15 +24,11 @@ function Page() {
   return (
     <div className="dashboard-scrollbar flex-1 overflow-auto p-4 font-grotesk">
       <div className="mx-auto max-w-6xl py-6">
-        <div>
-          <p className="font-unbounded text-[10px] font-bold uppercase tracking-wider text-sky-400">
-            Workspace
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold text-white">Settings</h1>
-          <p className="mt-2 text-sm text-muted">
-            Manage your account, business details, and invoicing preferences.
-          </p>
-        </div>
+        <PageHeader
+          title="Workspace"
+          currentPage="Settings"
+          desc="Manage your account, business details, and invoicing preferences."
+        />
 
         <section className="mt-7 grid gap-4 md:grid-cols-[200px_minmax(0,1fr)]">
           <aside className="h-fit rounded-sm border border-border bg-card p-2">

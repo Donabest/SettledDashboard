@@ -4,7 +4,7 @@ type pageHeaderProps = {
   title: string;
   currentPage: string;
   desc: string;
-  btnName: string;
+  btnName?: string;
 };
 
 function pageHeader({ title, currentPage, desc, btnName }: pageHeaderProps) {
@@ -19,7 +19,7 @@ function pageHeader({ title, currentPage, desc, btnName }: pageHeaderProps) {
         </h1>
         <p className="mt-2 text-sm text-muted">{desc}</p>
       </div>
-      <Button>{btnName}</Button>
+      {btnName && <Button>{btnName}</Button>}
     </div>
   );
 }
