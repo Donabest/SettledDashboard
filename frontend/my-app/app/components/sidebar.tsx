@@ -13,6 +13,7 @@ import {
 import { cn } from "../lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { notifications } from "../data/notifications";
 
 const sidebarSections = [
   {
@@ -40,6 +41,10 @@ const bottomNavigation = [
   { label: "Notifications", icon: Bell, link: "/Notifications" },
   { label: "Settings", icon: Settings, link: "/Settings" },
 ];
+
+const unreadNotification = notifications.filter(
+  (unreadNotification) => unreadNotification.unread === true,
+).length;
 
 function Sidebar() {
   const pathName = usePathname();
@@ -86,12 +91,20 @@ function Sidebar() {
                 href={item.link}
                 key={item.label}
                 className={cn(
-                  "flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm  transition-colors cursor-pointer",
+                  "relative flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm  transition-colors cursor-pointer",
                   pathName === item.link
                     ? "bg-white/10 text-white hover:bg-white/15"
                     : "text-gray-300 hover:bg-white/5 hover:text-white",
                 )}
               >
+                {item.label === "Notifications" && (
+                  <div
+                    className={cn(
+                      unreadNotification &&
+                        "absolute px-1 py-1 bg-red-500 rounded-full top-2.5 left-3.5 ",
+                    )}
+                  ></div>
+                )}
                 <Icon size={18} />
                 {item.label}
               </Link>
