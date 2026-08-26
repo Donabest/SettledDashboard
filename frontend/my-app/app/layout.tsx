@@ -57,7 +57,7 @@ export default function RootLayout({
         " h-full antialiased",
       )}
     >
-      <body className="h-screen overflow-hidden bg-main selection:bg-black selection:text-white">
+      <body className="h-screen overflow-hidden bg-main selection:bg-white selection:text-black">
         <main className="flex h-full flex-col overflow-hidden text-white">
           <Navbar />
           <section className="flex min-h-0 flex-1 overflow-hidden">

@@ -56,7 +56,7 @@ function ProfileSettings({ activeTab }: prop) {
             <Field label="Job title" value="Founder" />
             <Field label="Phone number" placeholder="Add phone number" />
           </div>
-          <button className="mt-7 flex items-center gap-2 rounded-sm px-4 py-2.5 text-xs font-semibold text-white  border border-muted transition-colors cursor-pointer hover:border-white">
+          <button className="mt-7 flex items-center gap-2 rounded-sm px-4 py-2.5 text-xs font-semibold text-white  border border-muted/10 transition-colors cursor-pointer hover:border-white/20">
             <Save size={15} />
             Save profile
           </button>

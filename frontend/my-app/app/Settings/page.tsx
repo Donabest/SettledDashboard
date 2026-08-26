@@ -6,6 +6,7 @@ import NotificationSetting from "../components/notificationSetting";
 import InvocingSettings from "../components/invocingSettings";
 import BussinessSettings from "../components/bussinessSettings";
 import ProfileSettings from "../components/profileSettings";
+import { cn } from "@/lib/utils";
 
 const settingTabs = [
   { label: "Profile", icon: User },
@@ -41,7 +42,12 @@ function Page() {
                   <button
                     key={tab.label}
                     onClick={() => setActiveTab(tab.label)}
-                    className={`flex shrink-0 items-center gap-3 rounded-sm px-3 py-2.5 text-left text-sm transition-colors ${activeTab === tab.label ? "bg-sky-400/10 text-sky-400" : "text-muted hover:bg-white/5 hover:text-white"}`}
+                    className={cn(
+                      "flex shrink-0 items-center gap-3 rounded-sm px-3 py-2.5 text-left text-sm transition-colors cursor-pointer",
+                      activeTab === tab.label
+                        ? "bg-white/10 text-white"
+                        : "text-muted hover:bg-white/5 hover:text-white",
+                    )}
                   >
                     <Icon size={17} />
                     {tab.label}

@@ -37,7 +37,7 @@ function bussinessSettings({ activeTab }: prop) {
             <Field label="Business address" value="14 Admiralty Way, Lagos" />
             <Field label="Tax ID" placeholder="Add Tax ID" />
           </div>
-          <button className="mt-7 flex items-center gap-2 rounded-sm  px-4 py-2.5 text-xs font-semibold text-white transition-colors border border-muted cursor-pointer hover:border-white">
+          <button className="mt-7 flex items-center gap-2 rounded-sm  px-4 py-2.5 text-xs font-semibold text-white transition-colors border border-muted/10 cursor-pointer hover:border-white/20">
             <Save size={15} />
             Save business details
           </button>

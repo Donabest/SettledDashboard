@@ -22,7 +22,7 @@ function page() {
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
               />
               <input
-                className="w-full rounded-sm border border-border bg-secondary py-2 pl-9 pr-3 text-sm outline-none placeholder:text-muted focus:border-primary/70"
+                className="w-full rounded-sm border border-border bg-secondary py-2 pl-9 pr-3 text-sm outline-none placeholder:text-muted "
                 placeholder="Search invoice or client..."
               />
             </label>

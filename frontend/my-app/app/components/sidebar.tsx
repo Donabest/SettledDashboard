@@ -6,6 +6,7 @@ import {
   CreditCard,
   FileText,
   LayoutDashboard,
+  RotateCcwClock,
   Settings,
   Users,
 } from "lucide-react";
@@ -24,6 +25,7 @@ const sidebarSections = [
       { label: "Invoices", icon: FileText, link: "/Invoices" },
       { label: "Clients", icon: Users, link: "/Clients" },
       { label: "Payments", icon: CreditCard, link: "/Payments" },
+      { label: "Activity", icon: RotateCcwClock, link: "/Activity" },
     ],
   },
   {
@@ -60,7 +62,7 @@ function Sidebar() {
                       className={cn(
                         "flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm transition-colors cursor-pointer",
                         pathName === item.link
-                          ? "bg-primary/10 text-primary hover:bg-primary/15"
+                          ? "bg-white/10 text-white hover:bg-white/15"
                           : "text-gray-300 hover:bg-white/5 hover:text-white",
                       )}
                     >
@@ -86,7 +88,7 @@ function Sidebar() {
                 className={cn(
                   "flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm  transition-colors cursor-pointer",
                   pathName === item.link
-                    ? "bg-primary/10 text-primary hover:bg-primary/15"
+                    ? "bg-white/10 text-white hover:bg-white/15"
                     : "text-gray-300 hover:bg-white/5 hover:text-white",
                 )}
               >
