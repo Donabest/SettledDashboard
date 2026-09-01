@@ -12,6 +12,7 @@ function page() {
           currentPage="Invoices"
           desc="Create, track, and manage every client invoice."
           btnName="New Invoice"
+          btnHref="/Invoices/new"
         />
 
         <section className="mt-6 rounded-sm border border-border bg-card p-3">

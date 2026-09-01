@@ -1,6 +1,7 @@
 import { Save } from "lucide-react";
 import { prop } from "../utils/type";
 import { Field } from "./field";
+import SettingsHeader from "./settingsHeader";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -10,12 +11,10 @@ function ProfileSettings({ activeTab }: prop) {
     <>
       {activeTab === "Profile" && (
         <div>
-          <div className="border-b border-border pb-5">
-            <h2 className="text-lg font-medium text-white">Profile</h2>
-            <p className="mt-1 text-sm text-muted">
-              Your personal details used across the workspace.
-            </p>
-          </div>
+          <SettingsHeader
+            title="Profile"
+            desc="Your personal details used across the workspace."
+          />
           <div className="mt-6 flex items-center gap-4">
             {preview ? (
               <Image

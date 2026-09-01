@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Button from "./components/button";
 import DashboardOverviewInsights from "./components/dashboardOverviewInsights";
 import RecentInvoices from "./components/recentInvoices";
@@ -12,7 +13,9 @@ function page() {
           <span className="text-muted text-sm italic">{date}</span>
           <p className="text-3xl">Good morning, Don</p>
         </div>
-        <Button>New Invoice</Button>
+        <Link href="/Invoices/new">
+          <Button>New Invoice</Button>
+        </Link>
       </div>
       <Stat />
       <DashboardOverviewInsights />

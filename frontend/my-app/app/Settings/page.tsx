@@ -1,6 +1,13 @@
 "use client";
 
-import { AlertTriangle, Bell, Building2, FileText, User } from "lucide-react";
+import {
+  AlertTriangle,
+  Bell,
+  Building2,
+  FileText,
+  User,
+  ShieldCogCorner,
+} from "lucide-react";
 import { useState } from "react";
 import NotificationSetting from "../components/notificationSetting";
 import InvocingSettings from "../components/invocingSettings";
@@ -9,12 +16,14 @@ import ProfileSettings from "../components/profileSettings";
 import { cn } from "@/lib/utils";
 import PageHeader from "../components/pageHeader";
 import DangerSettings from "../components/dangerSettings";
+import Security from "../components/security";
 
 const settingTabs = [
   { label: "Profile", icon: User },
   { label: "Business", icon: Building2 },
   { label: "Invoicing", icon: FileText },
   { label: "Notifications", icon: Bell },
+  { label: "Security", icon: ShieldCogCorner },
   { label: "Danger zone", icon: AlertTriangle },
 ] as const;
 
@@ -62,6 +71,7 @@ function Page() {
             <InvocingSettings activeTab={activeTab} />
             <NotificationSetting activeTab={activeTab} />
             <DangerSettings activeTab={activeTab} />
+            <Security activeTab={activeTab} />
           </section>
         </section>
       </div>

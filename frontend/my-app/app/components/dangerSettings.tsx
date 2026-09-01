@@ -4,6 +4,7 @@ import { Ban, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { prop } from "../utils/type";
 import ConfirmDeleteAndDeactivateModal from "./confirmDeleteAndDeactivateModal";
+import SettingsHeader from "./settingsHeader";
 
 function DangerSettings({ activeTab }: prop) {
   const [action, setAction] = useState<"deactivate" | "delete" | null>(null);
@@ -18,13 +19,10 @@ function DangerSettings({ activeTab }: prop) {
 
   return (
     <div>
-      <div className="border-b border-border pb-5">
-        <h2 className="text-lg font-medium text-white">Danger zone</h2>
-        <p className="mt-1 text-sm text-muted">
-          Sensitive account actions that may affect access to your workspace.
-        </p>
-      </div>
-
+      <SettingsHeader
+        title="Danger zone"
+        desc="Sensitive account actions that may affect access to your workspace."
+      />
       <div className="mt-6 space-y-4">
         <article className="flex flex-col gap-4 rounded-sm border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>

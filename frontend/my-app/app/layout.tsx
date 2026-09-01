@@ -10,6 +10,7 @@ import "./globals.css";
 import { cn } from "./lib/utils";
 import Navbar from "./components/navbar";
 import Sidebar from "./components/sidebar";
+import { CreateInvoiceProvider } from "./context/useCreateInvoice";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -62,7 +63,7 @@ export default function RootLayout({
           <Navbar />
           <section className="flex min-h-0 flex-1 overflow-hidden">
             <Sidebar />
-            {children}
+            <CreateInvoiceProvider>{children}</CreateInvoiceProvider>
           </section>
         </main>
       </body>

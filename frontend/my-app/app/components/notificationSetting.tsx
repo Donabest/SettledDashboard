@@ -1,5 +1,6 @@
 import { Save } from "lucide-react";
 import { Switch } from "./ui/switch";
+import SettingsHeader from "./settingsHeader";
 
 type prop = {
   activeTab: string;
@@ -36,12 +37,10 @@ function notificationSetting({ activeTab }: prop) {
     <>
       {activeTab === "Notifications" && (
         <div>
-          <div className="border-b border-border pb-5">
-            <h2 className="text-lg font-medium text-white">Notifications</h2>
-            <p className="mt-1 text-sm text-muted">
-              Choose the updates you want to receive.
-            </p>
-          </div>
+          <SettingsHeader
+            title="Notifications"
+            desc="Choose the updates you want to receive."
+          />
           <div className="mt-3 divide-y divide-border">
             {notifySetting.map((el, i) => (
               <div

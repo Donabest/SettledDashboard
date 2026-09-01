@@ -1,13 +1,21 @@
 import Button from "./button";
+import Link from "next/link";
 
 type pageHeaderProps = {
   title: string;
   currentPage: string;
   desc: string;
   btnName?: string;
+  btnHref?: string;
 };
 
-function pageHeader({ title, currentPage, desc, btnName }: pageHeaderProps) {
+function pageHeader({
+  title,
+  currentPage,
+  desc,
+  btnName,
+  btnHref,
+}: pageHeaderProps) {
   return (
     <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
       <div>
@@ -19,7 +27,14 @@ function pageHeader({ title, currentPage, desc, btnName }: pageHeaderProps) {
         </h1>
         <p className="mt-2 text-sm text-muted">{desc}</p>
       </div>
-      {btnName && <Button>{btnName}</Button>}
+      {btnName &&
+        (btnHref ? (
+          <Link href={btnHref}>
+            <Button>{btnName}</Button>
+          </Link>
+        ) : (
+          <Button>{btnName}</Button>
+        ))}
     </div>
   );
 }

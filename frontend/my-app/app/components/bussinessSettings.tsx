@@ -1,18 +1,17 @@
 import { Building2, ImageUp, Save } from "lucide-react";
 import { prop } from "../utils/type";
 import { Field } from "./field";
+import SettingsHeader from "./settingsHeader";
 
 function bussinessSettings({ activeTab }: prop) {
   return (
     <>
       {activeTab === "Business" && (
         <div>
-          <div className="border-b border-border pb-5">
-            <h2 className="text-lg font-medium text-white">Business details</h2>
-            <p className="mt-1 text-sm text-muted">
-              These details appear on your invoices and client communications.
-            </p>
-          </div>
+          <SettingsHeader
+            title="Business details"
+            desc="These details appear on your invoices and client communications."
+          />
           <div className="mt-6 rounded-sm border border-dashed border-border bg-secondary/40 p-4">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-sm bg-sky-400/10 text-sky-400">
