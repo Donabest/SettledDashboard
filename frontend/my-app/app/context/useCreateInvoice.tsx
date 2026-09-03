@@ -90,6 +90,9 @@ function CreateInvoiceProvider({ children }: { children: ReactNode }) {
 
   const [terms, setTerms] = useState([
     "Payment is due by the date shown on this invoice.",
+    "All custom apparel design orders are final.",
+    "Revisions apply strictly to technical or design errors, not entirely new concepts.",
+    "Delivery/courier fees are excluded and are to be settled with the rider upon arrival.",
   ]);
 
   const [notes, setNotes] = useState("Thank you for your choosing us.");

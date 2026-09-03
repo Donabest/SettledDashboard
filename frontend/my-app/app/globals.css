@@ -74,7 +74,7 @@
     @apply px-5 py-3 text-[9px] font-unbounded;
   }
   .input {
-    @apply w-full rounded-md border border-border bg-secondary px-4 py-2.5 text-sm text-white outline-none transition focus:ring-2 focus:ring-primary/10 placeholder:text-muted;
+    @apply w-full rounded-md border border-border bg-secondary px-4 py-2.5 text-sm text-white outline-none transition focus:ring-2 focus:ring-muted/10 placeholder:text-muted;
   }
   .label {
     @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted;

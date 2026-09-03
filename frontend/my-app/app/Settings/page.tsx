@@ -7,6 +7,7 @@ import {
   FileText,
   User,
   ShieldCogCorner,
+  HeartHandshake,
 } from "lucide-react";
 import { useState } from "react";
 import NotificationSetting from "../components/notificationSetting";
@@ -16,12 +17,14 @@ import ProfileSettings from "../components/profileSettings";
 import { cn } from "@/lib/utils";
 import PageHeader from "../components/pageHeader";
 import DangerSettings from "../components/dangerSettings";
-import Security from "../components/security";
+import SecuritySetting from "../components/securitySetting";
+import InvoiceTermsAndConditionSetting from "../components/invoiceTermsAndConditionSetting";
 
 const settingTabs = [
   { label: "Profile", icon: User },
   { label: "Business", icon: Building2 },
   { label: "Invoicing", icon: FileText },
+  { label: "Terms", icon: HeartHandshake },
   { label: "Notifications", icon: Bell },
   { label: "Security", icon: ShieldCogCorner },
   { label: "Danger zone", icon: AlertTriangle },
@@ -71,7 +74,8 @@ function Page() {
             <InvocingSettings activeTab={activeTab} />
             <NotificationSetting activeTab={activeTab} />
             <DangerSettings activeTab={activeTab} />
-            <Security activeTab={activeTab} />
+            <SecuritySetting activeTab={activeTab} />
+            <InvoiceTermsAndConditionSetting activeTab={activeTab} />
           </section>
         </section>
       </div>

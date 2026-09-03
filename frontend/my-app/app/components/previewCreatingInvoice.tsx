@@ -161,25 +161,14 @@ function PreviewCreatingInvoice() {
               <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
                 Terms
               </p>
-              {terms.map((term, index) => (
-                <input
-                  key={index}
-                  value={term}
-                  onChange={(e) => {
-                    const updated = [...terms];
-                    updated[index] = e.target.value;
-                    setTerms(updated);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-
-                      setTerms([...terms, ""]);
-                    }
-                  }}
-                />
+              {terms.map((term, i) => (
+                <li
+                  key={i}
+                  className="mt-2 text-xs leading-5 text-slate-500 list-none "
+                >
+                  - {term}
+                </li>
               ))}
-              {/* <p className="mt-2 text-xs leading-5 text-slate-500">{terms}</p> */}
             </div>
           )}
           {notes && (
