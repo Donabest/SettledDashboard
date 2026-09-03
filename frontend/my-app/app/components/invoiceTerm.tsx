@@ -9,11 +9,14 @@ type invoiceTermProp = {
   setNotes: Dispatch<SetStateAction<string>>;
 };
 function InvoiceTerm({ notes, setNotes }: invoiceTermProp) {
-  const { terms } = useCreateInvoice();
+  const { invoiceTerms, setInvoiceTerms } = useCreateInvoice();
   const [checked, setChecked] = useState(true);
-  const [additionalterms, setAdditionalTerm] = useState<string[]>([]);
-  const [existingTerms, setExistingTerms] = useState([...terms]);
 
+  function editTerm(newValue: string, index: number) {
+    setInvoiceTerms((currentTerm) =>
+      currentTerm.map((term, i) => (i === index ? newValue : term)),
+    );
+  }
   return (
     <div className="rounded-lg border border-border bg-card p-5 sm:p-6">
       <div className="mb-5">
@@ -50,24 +53,25 @@ function InvoiceTerm({ notes, setNotes }: invoiceTermProp) {
             </span>
           </label>
           {checked &&
-            existingTerms.map((existTerm, i) => (
+            invoiceTerms.map((existTerm, i) => (
               <div
                 key={i}
                 className="flex justify-center items-center gap-3 mb-2"
               >
                 <textarea
                   aria-label={`Term ${i + 1}`}
-                  value={existTerm}
+                  defaultValue={existTerm}
                   rows={2}
                   className="w-full border border-border outline-0 text-white/70 px-4 py-2 min-h-10 resize-y rounded-sm focus:text-white"
+                  onChange={(e) => editTerm(e.target.value, i)}
                 />
                 <button
                   type="button"
                   aria-label={`Remove term ${i + 1}`}
                   className="cursor-pointer hover:text-red-500"
                   onClick={() =>
-                    setExistingTerms((currExistTerm) =>
-                      currExistTerm.filter((_, index) => index !== i),
+                    setInvoiceTerms((currentTerm) =>
+                      currentTerm.filter((_, index) => index !== i),
                     )
                   }
                 >
@@ -76,27 +80,9 @@ function InvoiceTerm({ notes, setNotes }: invoiceTermProp) {
               </div>
             ))}
 
-          {additionalterms.map((_, index) => (
-            <div
-              key={index}
-              className="flex justify-center items-center gap-2 mb-2 "
-            >
-              <textarea className="w-full border border-border outline-0 text-white/70 px-4 py-2 min-h-10 resize-y rounded-sm focus:text-white" />
-              <Trash2
-                size={15}
-                className="cursor-pointer hover:text-red-500"
-                onClick={() =>
-                  setAdditionalTerm((currTerm) =>
-                    currTerm.filter((_, i) => i !== index),
-                  )
-                }
-              />
-            </div>
-          ))}
-
           <button
             className="flex justify-start items-center text-xs gap-2 mt-4 cursor-pointer"
-            onClick={() => setAdditionalTerm((currItem) => [...currItem, ""])}
+            onClick={() => setInvoiceTerms((current) => [...current, "Terms"])}
           >
             <Plus size={15} /> add term
           </button>

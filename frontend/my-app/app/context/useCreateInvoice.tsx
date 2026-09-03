@@ -11,8 +11,9 @@ import {
 
 type contextType = {
   terms: string[];
-
   setTerms: Dispatch<SetStateAction<string[]>>;
+  invoiceTerms: string[];
+  setInvoiceTerms: Dispatch<SetStateAction<string[]>>;
 };
 
 const createInvoice = createContext<null | contextType>(null);
@@ -23,13 +24,16 @@ function CreateInvoiceProvider({ children }: { children: ReactNode }) {
     "Revisions apply strictly to technical or design errors, not entirely new concepts.",
     "Delivery/courier fees are excluded and are to be settled with the rider upon arrival.",
   ]);
-  const [existingTerms, setExistingTerms] = useState([...terms]);
+
+  const [invoiceTerms, setInvoiceTerms] = useState([...terms]);
 
   return (
     <createInvoice.Provider
       value={{
         setTerms,
+        setInvoiceTerms,
         terms,
+        invoiceTerms,
       }}
     >
       {children}

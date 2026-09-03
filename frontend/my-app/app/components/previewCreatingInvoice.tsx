@@ -41,7 +41,8 @@ function PreviewCreatingInvoice({
   taxAmount,
   notes,
 }: previewProp) {
-  const { terms } = useCreateInvoice();
+  const { invoiceTerms } = useCreateInvoice();
+
   return (
     <aside className="xl:sticky xl:top-0 xl:h-fit">
       <div className="mb-3 flex items-center justify-between">
@@ -171,12 +172,12 @@ function PreviewCreatingInvoice({
               <span>{formatMoney(total)}</span>
             </div>
           </div>
-          {terms && (
+          {invoiceTerms && (
             <div className="mt-7 border-t border-slate-200 pt-4">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
                 Terms
               </p>
-              {terms.map((term, i) => (
+              {invoiceTerms.map((term, i) => (
                 <li
                   key={i}
                   className="mt-2 text-xs leading-5 text-slate-500 list-none "
