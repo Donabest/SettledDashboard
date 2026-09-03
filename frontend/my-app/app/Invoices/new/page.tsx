@@ -5,24 +5,43 @@ import { ArrowLeft, Check, FileText, Send } from "lucide-react";
 import { clients } from "../../data/clients";
 import PreviewCreatingInvoice from "@/app/components/previewCreatingInvoice";
 import InvoiceTerm from "@/app/components/invoiceTerm";
-import { useCreateInvoice } from "@/app/context/useCreateInvoice";
 import InvoiceLineItem from "@/app/components/invoiceLineItem";
+import { useMemo, useState } from "react";
+import { LineItem } from "@/app/types/types";
 
 export default function NewInvoicePage() {
-  const {
-    setRecipient,
-    setIsSent,
-    setInvoiceNumber,
-    setReference,
-    setIssueDate,
-    setDueDate,
-    dueDate,
-    issueDate,
-    reference,
-    isSent,
-    recipient,
-    invoiceNumber,
-  } = useCreateInvoice();
+  const [invoiceNumber, setInvoiceNumber] = useState("INV-1048");
+  const [reference, setReference] = useState("");
+  const [issueDate, setIssueDate] = useState("2026-08-27");
+  const [dueDate, setDueDate] = useState("2026-09-10");
+  const [isSent, setIsSent] = useState(false);
+  const [discount, setDiscount] = useState(0);
+  const [tax, setTax] = useState(0);
+  const [notes, setNotes] = useState("Thank you for your choosing us.");
+  const [items, setItems] = useState<LineItem[]>([
+    {
+      id: 1,
+      description: "Brand strategy & visual identity",
+      quantity: 1,
+      rate: 2400,
+    },
+    {
+      id: 2,
+      description: "Website design — homepage and key pages",
+      quantity: 1,
+      rate: 1800,
+    },
+  ]);
+  const [recipient, setRecipient] = useState({
+    name: "Ava Okafor",
+    email: "ava@okaforstudio.com",
+    location: "Lagos, Nigeria",
+  });
+
+  const subtotal = useMemo(
+    () => items.reduce((total, item) => total + item.quantity * item.rate, 0),
+    [items],
+  );
 
   const loadClientDetails = (clientId: string) => {
     const client = clients.find(
@@ -36,6 +55,10 @@ export default function NewInvoicePage() {
       });
     }
   };
+
+  const discountAmount = subtotal * (discount / 100);
+  const taxAmount = (subtotal - discountAmount) * (tax / 100);
+  const total = subtotal - discountAmount + taxAmount;
 
   return (
     <div className="dashboard-scrollbar flex-1 overflow-auto bg-main p-4 font-grotesk">
@@ -210,11 +233,32 @@ export default function NewInvoicePage() {
               </div>
             </div>
 
-            <InvoiceLineItem />
-            <InvoiceTerm />
+            <InvoiceLineItem
+              setDiscount={setDiscount}
+              setTax={setTax}
+              setItems={setItems}
+              tax={tax}
+              discount={discount}
+              items={items}
+            />
+            <InvoiceTerm notes={notes} setNotes={setNotes} />
           </section>
 
-          <PreviewCreatingInvoice />
+          <PreviewCreatingInvoice
+            invoiceNumber={invoiceNumber}
+            issueDate={issueDate}
+            recipient={recipient}
+            dueDate={dueDate}
+            reference={reference}
+            total={total}
+            items={items}
+            subtotal={subtotal}
+            discount={discount}
+            discountAmount={discountAmount}
+            tax={tax}
+            taxAmount={taxAmount}
+            notes={notes}
+          />
         </div>
       </div>
     </div>

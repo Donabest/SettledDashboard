@@ -1,32 +1,47 @@
 "use client";
 
 import { Minus } from "lucide-react";
+import { LineItem } from "../types/types";
 import { useCreateInvoice } from "../context/useCreateInvoice";
+
+type recipietType = { name: string; email: string; location: string };
+
+type previewProp = {
+  invoiceNumber: string;
+  issueDate: string;
+  recipient: recipietType;
+  dueDate: string;
+  reference: string;
+  total: number;
+  items: LineItem[];
+  subtotal: number;
+  discount: number;
+  discountAmount: number;
+  tax: number;
+  taxAmount: number;
+  notes: string;
+};
 
 const formatMoney = (amount: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
     amount,
   );
-
-function PreviewCreatingInvoice() {
-  const {
-    invoiceNumber,
-    issueDate,
-    recipient,
-    dueDate,
-    reference,
-    total,
-    items,
-    subtotal,
-    discount,
-    discountAmount,
-    tax,
-    terms,
-    taxAmount,
-    notes,
-    setTerms,
-  } = useCreateInvoice();
-
+function PreviewCreatingInvoice({
+  invoiceNumber,
+  issueDate,
+  recipient,
+  dueDate,
+  reference,
+  total,
+  items,
+  subtotal,
+  discount,
+  discountAmount,
+  tax,
+  taxAmount,
+  notes,
+}: previewProp) {
+  const { terms } = useCreateInvoice();
   return (
     <aside className="xl:sticky xl:top-0 xl:h-fit">
       <div className="mb-3 flex items-center justify-between">

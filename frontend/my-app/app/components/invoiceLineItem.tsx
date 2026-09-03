@@ -1,16 +1,24 @@
 import { Plus, Trash2 } from "lucide-react";
-import { useCreateInvoice } from "../context/useCreateInvoice";
+import { Dispatch, SetStateAction } from "react";
+import { LineItem } from "../types/types";
 
-type LineItem = {
-  id: number;
-  description: string;
-  quantity: number;
-  rate: number;
+type invoiceItemProp = {
+  setDiscount: Dispatch<SetStateAction<number>>;
+  setTax: Dispatch<SetStateAction<number>>;
+  setItems: Dispatch<SetStateAction<LineItem[]>>;
+  tax: number;
+  discount: number;
+  items: LineItem[];
 };
 
-function InvoiceLineItem() {
-  const { setDiscount, setTax, setItems, tax, discount, items } =
-    useCreateInvoice();
+function InvoiceLineItem({
+  setDiscount,
+  setTax,
+  setItems,
+  tax,
+  discount,
+  items,
+}: invoiceItemProp) {
   const updateItem = (
     id: number,
     field: keyof Omit<LineItem, "id">,
