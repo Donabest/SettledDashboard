@@ -1,7 +1,9 @@
 import type { Request, Response } from "express";
+import slugify from "slugify";
 import { invoiceFeatures, SendExtraInvoice } from "../helper/invoiceQuery.ts";
 import { prisma } from "../lib/client.ts";
-import type { InvoiceParams } from "../lib/type.ts";
+import type { paramId } from "../lib/type.ts";
+
 import {
   invoiceSchema,
   invoiceSchemaUpdate,
@@ -28,8 +30,10 @@ export const createInvoice = catchAsync(async (req, res, next) => {
     return next(new AppError(result.error.issues[0].message, 400));
   }
 
+  const slug = slugify(result.data.title, { lower: true });
+
   const invoice = await prisma.invoice.create({
-    data: { ...result.data, userId: req.user.id },
+    data: { ...result.data, userId: req.user.id, slug },
   });
 
   sendResponse(res, invoice, 201);
@@ -50,7 +54,7 @@ export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
 });
 
 export const getInvoice = catchAsync(
-  async (req: Request<InvoiceParams>, res, next) => {
+  async (req: Request<paramId>, res, next) => {
     const { id } = req.params;
     const invoice = await prisma.invoice.findUnique({
       where: { id, userId: req.user.id },
@@ -65,7 +69,7 @@ export const getInvoice = catchAsync(
 );
 
 export const updateInvoice = catchAsync(
-  async (req: Request<InvoiceParams>, res, next) => {
+  async (req: Request<paramId>, res, next) => {
     const id = req.params.id;
     const invoice = await prisma.invoice.findUnique({
       where: { id, userId: req.user.id },
@@ -93,7 +97,7 @@ export const updateInvoice = catchAsync(
 );
 
 export const deleteInvoice = catchAsync(
-  async (req: Request<InvoiceParams>, res, next) => {
+  async (req: Request<paramId>, res, next) => {
     const id = req.params.id;
     const invoice = await prisma.invoice.findUnique({
       where: { id, userId: req.user.id },
@@ -130,6 +134,7 @@ export const invoicePaidStats = catchAsync(async (req, res, next) => {
       where: { status: "unpaid", userId: req.user.id },
     }),
   ]);
+
   res.status(200).json({
     status: "success",
     data: { paidStat, unPaidStat },

@@ -4,14 +4,28 @@ import { catchAsync } from "../utils/catchAsync.ts";
 import AppError from "../utils/appError.ts";
 import { safeUserSelect } from "../helper/userSelect.ts";
 import { updateMeSchema } from "../schemas/authzodSchema.ts";
+import type { paramId } from "../lib/type.ts";
 
 export const getAllUser = catchAsync(async (req, res) => {
   const User = await prisma.user.findMany({
     select: safeUserSelect,
   });
+
   res.status(200).json({
     status: "success",
     users: User,
+  });
+});
+
+export const getMe = catchAsync(async (req, res, next) => {
+  const user = await prisma.user.findFirst({
+    where: { id: req.user.id },
+    select: safeUserSelect,
+  });
+
+  res.status(200).json({
+    status: "Success",
+    user,
   });
 });
 
@@ -57,21 +71,22 @@ export function getUser(req: Request, res: Response) {
     message: "This routr is not yet defined",
   });
 }
-export function createUser(req: Request, res: Response) {
-  res.status(500).json({
-    status: "error",
-    message: "This routr is not yet defined",
-  });
-}
-export function updateUser(req: Request, res: Response) {
-  res.status(500).json({
-    status: "error",
-    message: "This routr is not yet defined",
-  });
-}
-export function deleteUser(req: Request, res: Response) {
-  res.status(500).json({
-    status: "error",
-    message: "This routr is not yet defined",
-  });
-}
+
+export const deleteUser = catchAsync(
+  async (req: Request<paramId>, res, next) => {
+    const { id } = req.params;
+    const deleteUser = await prisma.user.delete({ where: { id } });
+
+    if (deleteUser.role === "Admin") {
+      throw new AppError("Admins cannot delete other admins", 403);
+    }
+
+    if (!deleteUser)
+      return next(new AppError(`No User with that id: ${id}`, 400));
+
+    res.status(204).json({
+      status: "success",
+      user: null,
+    });
+  },
+);

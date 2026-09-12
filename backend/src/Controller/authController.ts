@@ -96,6 +96,15 @@ export const login = catchAsync(async (req, res, next) => {
   createSignIn(logInUser, res, 200);
 });
 
+export const logout = (req: Request, res: Response) => {
+  res.cookie("jwt", "loggedOut", {
+    httpOnly: true,
+    expires: new Date(Date.now() + 10 * 1000),
+  });
+
+  res.status(200).json({ status: "success" });
+};
+
 export const protect = catchAsync(async (req, res, next) => {
   let token;
   if (req.headers.authorization?.startsWith("Bearer")) {

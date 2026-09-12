@@ -1,4 +1,4 @@
-export interface InvoiceParams {
+export interface paramId {
   id: string;
 }
 
