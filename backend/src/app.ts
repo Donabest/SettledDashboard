@@ -6,6 +6,7 @@ import express, {
 } from "express";
 import { router as invoiceRouter } from "./routes/invoiceRoute.ts";
 import { router as userRouter } from "./routes/userRoute.ts";
+import { router as clientRouter } from "./routes/clientRoute.ts";
 import { globalErrorHandler } from "./Controller/globalErrorHandler.ts";
 import AppError from "./utils/appError.ts";
 import helmet from "helmet";
@@ -31,7 +32,8 @@ app.use(express.json({ limit: "10kb" }));
 
 // route
 app.use("/api/v1/invoices", invoiceRouter);
-app.use("/api/v1/user", userRouter);
+app.use("/api/v1/users", userRouter);
+app.use("/api/v1/clients", clientRouter);
 
 app.all("/{*path}", (req: Request, res: Response, next: NextFunction) => {
   next(

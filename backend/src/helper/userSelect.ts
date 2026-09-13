@@ -4,5 +4,6 @@ export const safeUserSelect = {
   email: true,
   photo: true,
   role: true,
+  clients: true,
   createdAt: true,
 };

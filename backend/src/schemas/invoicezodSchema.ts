@@ -6,6 +6,7 @@ export const invoiceSchema = z
     amount: z.number().positive("Must be Positive"),
     status: z.enum(["paid", "unpaid"], "Status is either:paid,unpaid"),
     dueDate: z.iso.datetime(),
+    clientId: z.string().optional(),
   })
   .strict();
 
