@@ -9,4 +9,7 @@ router
   .get(authController.protect, clientController.getAllMyClient)
   .post(authController.protect, clientController.createClient);
 
-router.route("/:id").get(authController.protect, clientController.getClient);
+router
+  .route("/:id")
+  .get(authController.protect, clientController.getClient)
+  .patch(authController.protect, clientController.updateClient);

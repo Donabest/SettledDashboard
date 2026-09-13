@@ -1,7 +1,10 @@
 import type { Request } from "express";
 import { APIquery } from "../helper/APIquery.ts";
 import { prisma } from "../lib/client.ts";
-import { safeClientQuery } from "../schemas/clientzodSchema.ts";
+import {
+  safeClientQuery,
+  safeClientUpdate,
+} from "../schemas/clientzodSchema.ts";
 import AppError from "../utils/appError.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
 import type { paramId } from "../lib/type.ts";
@@ -56,6 +59,34 @@ export const getClient = catchAsync(
     res.status(200).json({
       status: "success",
       client,
+    });
+  },
+);
+
+export const updateClient = catchAsync(
+  async (req: Request<paramId>, res, next) => {
+    const id = req.params.id;
+    const client = await prisma.client.findUnique({
+      where: { id, userId: req.user.id },
+    });
+
+    if (!client) {
+      return next(new AppError(`Can't find an Invoice with an ID:${id}`, 404));
+    }
+
+    const result = safeClientUpdate.safeParse(req.body);
+
+    if (!result.success)
+      return next(new AppError(result.error.issues[0].message, 400));
+
+    const clientToUpdate = await prisma.client.update({
+      where: { id, userId: req.user.id },
+      data: result.data,
+    });
+
+    res.status(200).json({
+      status: "success",
+      data: clientToUpdate,
     });
   },
 );
