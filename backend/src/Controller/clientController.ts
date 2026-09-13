@@ -90,3 +90,26 @@ export const updateClient = catchAsync(
     });
   },
 );
+
+export const deleteClient = catchAsync(
+  async (req: Request<paramId>, res, next) => {
+    const id = req.params.id;
+
+    const client = await prisma.client.findUnique({
+      where: { id, userId: req.user.id },
+    });
+
+    if (!client) {
+      return next(new AppError(`Can't find an Invoice with an ID:${id}`, 404));
+    }
+
+    await prisma.client.delete({
+      where: { id, userId: req.user.id },
+    });
+
+    res.status(204).json({
+      status: "success",
+      data: null,
+    });
+  },
+);

@@ -12,4 +12,5 @@ router
 router
   .route("/:id")
   .get(authController.protect, clientController.getClient)
-  .patch(authController.protect, clientController.updateClient);
+  .patch(authController.protect, clientController.updateClient)
+  .delete(authController.protect, clientController.deleteClient);
