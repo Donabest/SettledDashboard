@@ -1,6 +1,5 @@
 import type { Request, Response } from "express";
 import slugify from "slugify";
-import { invoiceFeatures, SendExtraInvoice } from "../helper/invoiceQuery.ts";
 import { prisma } from "../lib/client.ts";
 import type { paramId } from "../lib/type.ts";
 
@@ -11,6 +10,8 @@ import {
 import AppError from "../utils/appError.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
 import type { invoice } from "../../generated/prisma/client.ts";
+import { APIquery, SendExtraInvoice } from "../helper/APIquery.ts";
+import { safeInvoiceQuery } from "../schemas/invoiceQueryzodSchema.ts";
 
 function sendResponse(
   res: Response,
@@ -40,12 +41,18 @@ export const createInvoice = catchAsync(async (req, res, next) => {
 });
 
 export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
-  const { where, ...query } = new invoiceFeatures(req).query();
+  const result = safeInvoiceQuery.safeParse(req.query);
+
+  if (!result.success)
+    return next(new AppError(result.error.issues[0].message, 400));
+
+  const { status, minAmount } = result.data;
+  const query = new APIquery(req).query();
 
   const invoices = await prisma.invoice.findMany({
     where: {
-      ...where,
-      userId: req.user.id,
+      ...(status && { status: status }),
+      ...(minAmount && { amount: { gte: minAmount } }),
     },
     ...query,
   });
@@ -163,7 +170,7 @@ export const getMonthlyPlan = catchAsync(async (req, res, next) => {
 });
 
 export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
-  const query = new invoiceFeatures(req).query();
+  const query = new APIquery(req).query();
   const invoices = await prisma.invoice.findMany(query);
   SendExtraInvoice(invoices, res);
 });

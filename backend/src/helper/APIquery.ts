@@ -1,12 +1,11 @@
-import type { NextFunction, Request, Response } from "express";
-import type { status } from "../../generated/prisma/enums.ts";
+import type { Request, Response } from "express";
 import type { invoice } from "../../generated/prisma/client.ts";
-import { safeInvoiceQuery } from "../schemas/invoiceQueryzodSchema.ts";
+import { safeAPIquery } from "../schemas/invoiceQueryzodSchema.ts";
 import AppError from "../utils/appError.ts";
 
 type sortBy = "asc" | "desc";
 
-export class invoiceFeatures {
+export class APIquery {
   req: Request;
 
   constructor(req: Request) {
@@ -14,13 +13,13 @@ export class invoiceFeatures {
   }
 
   query() {
-    const result = safeInvoiceQuery.safeParse(this.req.query);
+    const result = safeAPIquery.safeParse(this.req.query);
 
     if (!result.success) {
       throw new AppError(result.error.issues[0].message, 400);
     }
 
-    const { page, limit, sort, fields, status, minAmount } = result.data;
+    const { page, limit, sort, fields } = result.data;
 
     const selectObj: { [key: string]: boolean } = {};
 
@@ -35,13 +34,6 @@ export class invoiceFeatures {
     const direction: sortBy = "asc";
 
     const whereQuery = {
-      where: {
-        ...(status && { status: status }),
-        ...(minAmount && {
-          amount: { gte: minAmount },
-        }),
-      },
-
       orderBy: sort ? { [sort]: direction } : { createdAt: direction },
 
       select: Object.keys(selectObj).length > 0 ? selectObj : undefined,
