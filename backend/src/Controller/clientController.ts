@@ -113,3 +113,17 @@ export const deleteClient = catchAsync(
     });
   },
 );
+
+export const getAllClient = catchAsync(async (req: Request, res, next) => {
+  const query = new APIquery(req).query();
+  const clientQuery = new APIquery(req).clientQuery();
+  const clients = await prisma.client.findMany({
+    ...clientQuery,
+    ...query,
+  });
+  res.status(201).json({
+    status: "success",
+    length: clients.length,
+    clients,
+  });
+});
