@@ -1,6 +1,10 @@
 import type { Request, Response } from "express";
 import type { invoice } from "../../generated/prisma/client.ts";
-import { safeAPIquery, safeInvoiceQuery } from "../schemas/queryzodSchema.ts";
+import {
+  safeAPIquery,
+  safeClientQuery,
+  safeInvoiceQuery,
+} from "../schemas/queryzodSchema.ts";
 import AppError from "../utils/appError.ts";
 
 type sortBy = "asc" | "desc";
@@ -58,6 +62,28 @@ export class APIquery {
     };
 
     return invQuery;
+  }
+
+  clientQuery() {
+    const result = safeClientQuery.safeParse(this.req.query);
+    if (!result.success)
+      throw new AppError(result.error.issues[0].message, 400);
+
+    const { sort, fields } = result.data;
+
+    const selectObj: { [key: string]: boolean } = {};
+
+    if (fields) {
+      fields.split(",").forEach((field: string) => (selectObj[field] = true));
+    }
+
+    const direction: sortBy = "asc";
+    const clQuery = {
+      select: Object.keys(selectObj).length > 0 ? selectObj : undefined,
+      orderBy: sort ? { [sort]: direction } : { createdAt: direction },
+    };
+
+    return clQuery;
   }
 }
 

@@ -1,3 +1,5 @@
+import type { Request } from "express";
+import { APIquery } from "../helper/APIquery.ts";
 import { prisma } from "../lib/client.ts";
 import { safeClientQuery } from "../schemas/clientzodSchema.ts";
 import AppError from "../utils/appError.ts";
@@ -18,8 +20,20 @@ export const createClient = catchAsync(async (req, res, next) => {
   });
 });
 
-export const getAllClient = catchAsync(async (req, res, next) => {
+export const getAllMyClient = catchAsync(async (req: Request, res, next) => {
+  const query = new APIquery(req).query();
+  const clientQuery = new APIquery(req).clientQuery();
   const clients = await prisma.client.findMany({
-    where: {},
+    where: {
+      userId: req.user.id,
+    },
+    ...clientQuery,
+    ...query,
+  });
+
+  res.status(200).json({
+    status: "success",
+    length: clients.length,
+    clients,
   });
 });

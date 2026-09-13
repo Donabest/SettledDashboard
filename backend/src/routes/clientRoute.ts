@@ -4,4 +4,7 @@ import * as authController from "../Controller/authController.ts";
 
 export const router = express.Router();
 
-router.route("/").post(authController.protect, clientController.createClient);
+router
+  .route("/")
+  .get(authController.protect, clientController.getAllMyClient)
+  .post(authController.protect, clientController.createClient);

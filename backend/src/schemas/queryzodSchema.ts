@@ -23,3 +23,18 @@ export const safeInvoiceQuery = safeAPIquery.extend({
   status: z.enum(["paid", "unpaid"]).optional(),
   minAmount: z.coerce.number().nonnegative().optional(),
 });
+
+export const safeClientQuery = safeAPIquery.extend({
+  sort: z.enum(["createdAt", "name", "email"]).optional(),
+  fields: z
+    .string()
+    .refine((val) =>
+      val
+        .split(",")
+        .every(
+          (field) => ["name", "email", "phone", "createdAt"].includes(field),
+          "Invalid field name",
+        ),
+    )
+    .optional(),
+});

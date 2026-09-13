@@ -10,7 +10,7 @@ import {
 import AppError from "../utils/appError.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
 import type { invoice } from "../../generated/prisma/client.ts";
-import { APIquery, SendExtraInvoice } from "../helper/Apiquery.ts";
+import { APIquery, SendExtraInvoice } from "../helper/APIquery.ts";
 
 function sendResponse(
   res: Response,
