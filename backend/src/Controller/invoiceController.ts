@@ -11,9 +11,6 @@ import AppError from "../utils/appError.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
 import type { invoice } from "../../generated/prisma/client.ts";
 import { APIquery, SendExtraInvoice } from "../helper/Apiquery.ts";
-import { safeInvoiceQuery } from "../schemas/queryzodSchema.ts";
-
-type sortBy = "asc" | "desc";
 
 function sendResponse(
   res: Response,
