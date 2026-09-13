@@ -17,3 +17,9 @@ export const createClient = catchAsync(async (req, res, next) => {
     data: client,
   });
 });
+
+export const getAllClient = catchAsync(async (req, res, next) => {
+  const clients = await prisma.client.findMany({
+    where: {},
+  });
+});

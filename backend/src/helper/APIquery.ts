@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import type { invoice } from "../../generated/prisma/client.ts";
-import { safeAPIquery } from "../schemas/invoiceQueryzodSchema.ts";
+import { safeAPIquery, safeInvoiceQuery } from "../schemas/queryzodSchema.ts";
 import AppError from "../utils/appError.ts";
 
 type sortBy = "asc" | "desc";
@@ -19,7 +19,26 @@ export class APIquery {
       throw new AppError(result.error.issues[0].message, 400);
     }
 
-    const { page, limit, sort, fields } = result.data;
+    const { page, limit } = result.data;
+    const pages = page || 1;
+    const limits = limit || 50;
+    const skip = (pages - 1) * limits;
+
+    const generalQuery = {
+      skip,
+      take: limits,
+    };
+
+    return generalQuery;
+  }
+
+  invoiceQuery() {
+    const result = safeInvoiceQuery.safeParse(this.req.query);
+
+    if (!result.success)
+      throw new AppError(result.error.issues[0].message, 400);
+
+    const { status, minAmount, sort, fields } = result.data;
 
     const selectObj: { [key: string]: boolean } = {};
 
@@ -27,23 +46,18 @@ export class APIquery {
       fields.split(",").forEach((field: string) => (selectObj[field] = true));
     }
 
-    const pages = page || 1;
-    const limits = limit || 50;
-    const skip = (pages - 1) * limits;
-
     const direction: sortBy = "asc";
 
-    const whereQuery = {
-      orderBy: sort ? { [sort]: direction } : { createdAt: direction },
-
+    const invQuery = {
+      where: {
+        ...(status && { status: status }),
+        ...(minAmount && { amount: { gte: minAmount } }),
+      },
       select: Object.keys(selectObj).length > 0 ? selectObj : undefined,
-
-      skip,
-
-      take: limits,
+      orderBy: sort ? { [sort]: direction } : { createdAt: direction },
     };
 
-    return whereQuery;
+    return invQuery;
   }
 }
 
@@ -53,7 +67,9 @@ export function SendExtraInvoice(invoices: invoice[], res: Response) {
     isOverdue:
       new Date(invoice.dueDate) < new Date() && invoice.status !== "paid",
 
-    formattedAmount: `₦${invoice.amount.toLocaleString()}`,
+    ...(invoice.amount && {
+      formattedAmount: `₦${invoice.amount.toLocaleString()}`,
+    }),
 
     daysUntilDue: Math.ceil(
       (new Date(invoice.dueDate).getTime() - new Date().getTime()) /
