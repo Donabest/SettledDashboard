@@ -8,3 +8,5 @@ router
   .route("/")
   .get(authController.protect, clientController.getAllMyClient)
   .post(authController.protect, clientController.createClient);
+
+router.route("/:id").get(authController.protect, clientController.getClient);
