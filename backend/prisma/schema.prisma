@@ -39,20 +39,21 @@ model invoice {
 }
 
 model User {
-  id                        String    @id @default(cuid())
+  id                        String         @id @default(cuid())
   name                      String
-  email                     String    @unique
+  email                     String         @unique
   password                  String
   photo                     String?
   changePasswordAt          DateTime?
-  createdAt                 DateTime  @default(now())
-  updatedAt                 DateTime  @updatedAt
+  createdAt                 DateTime       @default(now())
+  updatedAt                 DateTime       @updatedAt
   invoices                  invoice[]
   clients                   Client[]
-  role                      Role      @default(User)
-  active                    Boolean   @default(true)
+  role                      Role           @default(User)
+  active                    Boolean        @default(true)
   passwordResetToken        String?
   passwordResetTokenExpires DateTime?
+  userSettings              UserSettings?
 }
 
 model Client {
@@ -70,4 +71,21 @@ model Client {
   updatedAt DateTime  @updatedAt
 
   @@index([userId])
+}
+
+model UserSettings {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName    String?
+  businessEmail   String?
+  businessPhone   String?
+  businessAddress String?
+  logoUrl         String?
+  currency        String   @default("USD")
+  invoicePrefix   String   @default("INV-")
+  invoiceNumber   Int      @default(1000)
+  defaultTaxRate  Float    @default(0.0)
+  defaultNotes    String?  @default("Thanks for choosing us")
+  updatedAt       DateTime @updatedAt
 }
