@@ -74,6 +74,11 @@ export const signUp = catchAsync(async (req, res, next) => {
       name,
       email,
       password: hashPassword,
+
+      // Create default user settings
+      userSettings: {
+        create: {},
+      },
     },
     select: safeUserSelect,
   });
