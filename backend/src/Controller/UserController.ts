@@ -65,13 +65,6 @@ export const deleteMe = catchAsync(async (req, res, next) => {
   });
 });
 
-export function getUser(req: Request, res: Response) {
-  res.status(500).json({
-    status: "error",
-    message: "This routr is not yet defined",
-  });
-}
-
 export const deleteUser = catchAsync(
   async (req: Request<paramId>, res, next) => {
     const { id } = req.params;

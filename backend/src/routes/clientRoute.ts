@@ -9,4 +9,16 @@ router
   .get(authController.protect, clientController.getAllMyClient)
   .post(authController.protect, clientController.createClient);
 
-router.route("/:id").get(authController.protect, clientController.getClient);
+router
+  .route("/admin")
+  .get(
+    authController.protect,
+    authController.redirectTo("Admin"),
+    clientController.getAllClient,
+  );
+
+router
+  .route("/:id")
+  .get(authController.protect, clientController.getClient)
+  .patch(authController.protect, clientController.updateClient)
+  .delete(authController.protect, clientController.deleteClient);

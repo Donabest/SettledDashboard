@@ -189,39 +189,39 @@ Client Not Found: Return 404 Not Found if client ID does not exist or belongs to
 
 Database & Schemas
 
-[ ] Define Client model in schema.prisma.
+[x] Define Client model in schema.prisma.
 
-[ ] Run Prisma migration.
+[x] Run Prisma migration.
 
-[ ] Create client.validation.ts Zod schemas.
+[x] Create client.validation.ts Zod schemas.
 
 Controller & Logic
 
-[ ] Implement createClient.
+[x] Implement createClient.
 
-[ ] Implement getClients (with search and pagination).
+[x] Implement getClients (with search and pagination).
 
-[ ] Implement getClientById.
+[x] Implement getClientById.
 
-[ ] Implement updateClient.
+[x] Implement updateClient.
 
-[ ] Implement deleteClient.
+[x] Implement deleteClient.
 
 Routing
 
-[ ] Wire routes in clientRoutes.ts with protect middleware.
+[x] Wire routes in clientRoutes.ts with protect middleware.
 
-[ ] Register routes in app.ts.
+[x] Register routes in app.ts.
 
 13. Testing Checklist
 
-[ ] POST /clients creates client under authenticated user ID.
+[x] POST /clients creates client under authenticated user ID.
 
-[ ] GET /clients returns only clients belonging to logged-in user.
+[x] GET /clients returns only clients belonging to logged-in user.
 
-[ ] User A cannot fetch Client ID belonging to User B (returns 404).
+[x] User A cannot fetch Client ID belonging to User B (returns 404).
 
-[ ] Deleting client with active invoices returns 400 error.
+[x] Deleting client with active invoices returns 400 error.
 
 14. Definition of Done
 

@@ -1,33 +1,26 @@
 import type { Request } from "express";
 import { APIquery } from "../helper/APIquery.ts";
 import { prisma } from "../lib/client.ts";
-import { safeClientQuery } from "../schemas/clientzodSchema.ts";
-import AppError from "../utils/appError.ts";
+import {
+  safeClientQuery,
+  safeClientUpdate,
+} from "../schemas/clientzodSchema.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
-import type { paramId } from "../lib/type.ts";
+import * as factory from "./handleFactory.ts";
 
-export const createClient = catchAsync(async (req, res, next) => {
-  const result = safeClientQuery.safeParse(req.body);
-  if (!result.success)
-    return next(new AppError(result.error.issues[0].message, 400));
+export const createClient = factory.createOne(safeClientQuery, prisma.client);
 
-  const client = await prisma.client.create({
-    data: { ...result.data, userId: req.user.id },
-  });
+export const getClient = factory.getOne(prisma.client);
 
-  res.status(201).json({
-    status: "success",
-    data: client,
-  });
-});
+export const updateClient = factory.updateOne(prisma.client, safeClientUpdate);
+
+export const deleteClient = factory.deleteOne(prisma.client);
 
 export const getAllMyClient = catchAsync(async (req: Request, res, next) => {
   const query = new APIquery(req).query();
   const clientQuery = new APIquery(req).clientQuery();
   const clients = await prisma.client.findMany({
-    where: {
-      userId: req.user.id,
-    },
+    where: { userId: req.user.id },
     ...clientQuery,
     ...query,
   });
@@ -39,23 +32,16 @@ export const getAllMyClient = catchAsync(async (req: Request, res, next) => {
   });
 });
 
-export const getClient = catchAsync(
-  async (req: Request<paramId>, res, next) => {
-    const client = await prisma.client.findUnique({
-      where: {
-        id: req.params.id,
-        userId: req.user.id,
-      },
-    });
-
-    if (!client)
-      return next(
-        new AppError(`There is no client with id: ${req.params.id}`, 400),
-      );
-
-    res.status(200).json({
-      status: "success",
-      client,
-    });
-  },
-);
+export const getAllClient = catchAsync(async (req: Request, res, next) => {
+  const query = new APIquery(req).query();
+  const clientQuery = new APIquery(req).clientQuery();
+  const clients = await prisma.client.findMany({
+    ...clientQuery,
+    ...query,
+  });
+  res.status(201).json({
+    status: "success",
+    length: clients.length,
+    clients,
+  });
+});
