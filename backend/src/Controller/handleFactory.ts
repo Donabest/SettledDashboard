@@ -1,9 +1,11 @@
 import type z from "zod";
+import slugify from "slugify";
+import { nanoid } from "nanoid";
+import type { Request } from "express";
+import type { paramId } from "../lib/type.ts";
+
 import AppError from "../utils/appError.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
-import slugify from "slugify";
-import type { Request, Response } from "express";
-import type { paramId } from "../lib/type.ts";
 
 type CreateModel = {
   create: (args: { data: any }) => Promise<any>;
@@ -33,7 +35,8 @@ export const createOne = (
     }
 
     const slug =
-      result.data.title && slugify(result.data.title, { lower: true });
+      result.data.title &&
+      slugify(`${result.data.title}-${nanoid(10)}`, { lower: true });
 
     const doc = await model.create({
       data: {

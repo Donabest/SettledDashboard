@@ -7,17 +7,74 @@ import {
 import { catchAsync } from "../utils/catchAsync.ts";
 import { APIquery, SendExtraInvoice } from "../helper/APIquery.ts";
 import * as factory from "./handleFactory.ts";
+import type { paramSlug } from "../lib/type.ts";
+import AppError from "../utils/appError.ts";
 
 export const createInvoice = factory.createOne(invoiceSchema, prisma.invoice);
-
 export const getInvoice = factory.getOne(prisma.invoice);
-
 export const updateInvoice = factory.updateOne(
   prisma.invoice,
   invoiceSchemaUpdate,
 );
-
 export const deleteInvoice = factory.deleteOne(prisma.invoice);
+
+export const getViewInvoice = catchAsync(
+  async (req: Request<paramSlug>, res, next) => {
+    const { slug } = req.params;
+    const invoice = await prisma.invoice.findUnique({ where: { slug } });
+    if (!invoice)
+      return next(new AppError(`Invoice with (${slug}) doesn't exist`, 400));
+
+    res.status(200).json({
+      status: "success",
+      invoice: {
+        ...invoice,
+        ...(invoice.status !== "paid" && {
+          isOverdue: new Date(invoice.dueDate) < new Date(),
+        }),
+
+        ...(invoice.amount && {
+          formattedAmount: `₦${invoice.amount.toLocaleString()}`,
+        }),
+
+        ...(invoice.status !== "paid" && {
+          daysUntilDue: Math.ceil(
+            (new Date(invoice.dueDate).getTime() - new Date().getTime()) /
+              (1000 * 60 * 60 * 24),
+          ),
+        }),
+      },
+    });
+  },
+);
+
+export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
+  const query = new APIquery(req).query();
+  const { where, ...invoiceQuery } = new APIquery(req).invoiceQuery();
+  const invoices = await prisma.invoice.findMany({
+    where: {
+      ...where,
+      userId: req.user.id,
+    },
+    ...invoiceQuery,
+    ...query,
+  });
+
+  SendExtraInvoice(invoices, res);
+});
+
+export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
+  const query = new APIquery(req).query();
+  const { where, ...invoiceQuery } = new APIquery(req).invoiceQuery();
+  const invoices = await prisma.invoice.findMany({
+    where: {
+      ...where,
+    },
+    ...invoiceQuery,
+    ...query,
+  });
+  SendExtraInvoice(invoices, res);
+});
 
 export const invoicePaidStats = catchAsync(async (req, res, next) => {
   const [paidStat, unPaidStat] = await Promise.all([
@@ -64,32 +121,4 @@ export const getMonthlyPlan = catchAsync(async (req, res, next) => {
       InvoiceMonthlyPlan: monthlyPlan,
     },
   });
-});
-
-export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
-  const query = new APIquery(req).query();
-  const { where, ...invoiceQuery } = new APIquery(req).invoiceQuery();
-  const invoices = await prisma.invoice.findMany({
-    where: {
-      ...where,
-      userId: req.user.id,
-    },
-    ...invoiceQuery,
-    ...query,
-  });
-
-  SendExtraInvoice(invoices, res);
-});
-
-export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
-  const query = new APIquery(req).query();
-  const { where, ...invoiceQuery } = new APIquery(req).invoiceQuery();
-  const invoices = await prisma.invoice.findMany({
-    where: {
-      ...where,
-    },
-    ...invoiceQuery,
-    ...query,
-  });
-  SendExtraInvoice(invoices, res);
 });

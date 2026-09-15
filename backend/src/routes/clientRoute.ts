@@ -10,7 +10,7 @@ router
   .post(authController.protect, clientController.createClient);
 
 router
-  .route("/admin")
+  .route("/all")
   .get(
     authController.protect,
     authController.redirectTo("Admin"),

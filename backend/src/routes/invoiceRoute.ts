@@ -1,26 +1,27 @@
 import express from "express";
-import { protect, redirectTo } from "../Controller/authController.ts";
+import * as authController from "../Controller/authController.ts";
 import * as invoiceController from "../Controller/invoiceController.ts";
 
 export const router = express.Router();
 
+router.get("/public/:slug", invoiceController.getViewInvoice);
+
+router.use(authController.protect);
+
 router.get(
-  "/admin",
-  protect,
-  redirectTo("Admin"),
+  "/all",
+  authController.redirectTo("Admin"),
   invoiceController.getAllInvoice,
 );
-router.route("/invoiceStats").get(protect, invoiceController.invoicePaidStats);
-router
-  .route("/invoiceMonthlyPlan")
-  .get(protect, invoiceController.getMonthlyPlan);
+router.route("/invoiceStats").get(invoiceController.invoicePaidStats);
+router.route("/invoiceMonthlyPlan").get(invoiceController.getMonthlyPlan);
 
 router
   .route("/")
-  .get(protect, invoiceController.getAllMyInvoice)
-  .post(protect, invoiceController.createInvoice);
+  .get(invoiceController.getAllMyInvoice)
+  .post(invoiceController.createInvoice);
 router
   .route("/:id")
-  .get(protect, invoiceController.getInvoice)
-  .patch(protect, invoiceController.updateInvoice)
-  .delete(protect, invoiceController.deleteInvoice);
+  .get(invoiceController.getInvoice)
+  .patch(invoiceController.updateInvoice)
+  .delete(invoiceController.deleteInvoice);
