@@ -90,17 +90,20 @@ export class APIquery {
 export function SendExtraInvoice(invoices: invoice[], res: Response) {
   const invoiceWithExtra = invoices.map((invoice) => ({
     ...invoice,
-    isOverdue:
-      new Date(invoice.dueDate) < new Date() && invoice.status !== "paid",
+    ...(invoice.status !== "paid" && {
+      isOverdue: new Date(invoice.dueDate) < new Date(),
+    }),
 
     ...(invoice.amount && {
       formattedAmount: `₦${invoice.amount.toLocaleString()}`,
     }),
 
-    daysUntilDue: Math.ceil(
-      (new Date(invoice.dueDate).getTime() - new Date().getTime()) /
-        (1000 * 60 * 60 * 24),
-    ),
+    ...(invoice.status !== "paid" && {
+      daysUntilDue: Math.ceil(
+        (new Date(invoice.dueDate).getTime() - new Date().getTime()) /
+          (1000 * 60 * 60 * 24),
+      ),
+    }),
   }));
 
   return res.status(200).json({

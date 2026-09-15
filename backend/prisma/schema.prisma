@@ -26,13 +26,13 @@ model invoice {
   id        String   @id @default(cuid())
   userId    String
   clientId  String?
-  title     String   @unique
+  title     String 
   amount    Float
   status    status   @default(unpaid)
   createdAt DateTime @default(now())
   dueDate   DateTime
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  slug      String
+  slug      String  @unique 
   client    Client?  @relation(fields: [clientId], references: [id])
 
   @@index([slug])

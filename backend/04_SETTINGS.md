@@ -6,7 +6,7 @@ The Settings module manages business profile defaults, branding details, default
 
 2. What I Already Have
 
-[ ] Needs implementation: GET /api/v1/settings (Fetch settings), PATCH /api/v1/settings (Update settings).
+[x] Needs implementation: GET /api/v1/settings (Fetch settings), PATCH /api/v1/settings (Update settings).
 
 3. Features Required
 
@@ -144,27 +144,27 @@ Missing Settings Record: If a user account exists without a UserSettings record 
 
 Database & Integration
 
-[ ] Define UserSettings model in schema.prisma.
+[x] Define UserSettings model in schema.prisma.
 
-[ ] Run Prisma migration.
+[x] Run Prisma migration.
 
-[ ] Update authController.signup to automatically initialize user settings upon account creation.
+[x] Update authController.signup to automatically initialize user settings upon account creation.
 
 Controller & Routes
 
-[ ] Build settingsController.getSettings.
+[x] Build settingsController.getSettings.
 
-[ ] Build settingsController.updateSettings.
+[x] Build settingsController.updateSettings.
 
-[ ] Wire up settingsRoutes.ts with protect middleware.
+[x] Wire up settingsRoutes.ts with protect middleware.
 
 13. Testing Checklist
 
-[ ] New user signup automatically creates default UserSettings row.
+[x] New user signup automatically creates default UserSettings row.
 
-[ ] GET /settings fetches authenticated user's settings.
+[x] GET /settings fetches authenticated user's settings.
 
-[ ] PATCH /settings updates currency and business name successfully.
+[x] PATCH /settings updates currency and business name successfully.
 
 14. Definition of Done
 
