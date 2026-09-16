@@ -239,13 +239,13 @@ Core Calculations & Service
 
 Controllers & Transactions
 
-[ ] Build createInvoice inside Prisma $transaction.
+[x] Build createInvoice inside Prisma $transaction.
 
-[ ] Snapshot client and business defaults into JSON attributes.
+[x] Snapshot client and business defaults into JSON attributes.
 
-[ ] Build getInvoices (with filters & pagination).
+[x] Build getInvoices (with filters & pagination).
 
-[ ] Build getPublicInvoiceBySlug.
+[x] Build getPublicInvoiceBySlug.
 
 [ ] Build updateInvoice (with immutability lock check).
 

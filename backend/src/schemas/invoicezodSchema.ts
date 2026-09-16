@@ -1,22 +1,37 @@
 import { z } from "zod";
 
+const invoiceListItem = z.object({
+  description: z.string().min(1, "Description is required"),
+  quantity: z.number().int().positive("Quanlity must be positive"),
+  unitPrice: z.number().int().positive("Unit price must be positive"),
+});
+
 export const invoiceSchema = z
   .object({
     title: z.string().min(1, "Title is required"),
-    amount: z.number().positive("Must be Positive"),
     status: z.enum(["paid", "unpaid"], "Status is either:paid,unpaid"),
     dueDate: z.iso.datetime(),
-    clientId: z.string().optional(),
+    number: z.string().optional(),
+    clientId: z.cuid2(),
+    items: z.array(invoiceListItem).min(1, "Atleast 1 item is required"),
+    taxRate: z.number().nonnegative().optional(),
+    discount: z.number().nonnegative().default(0),
   })
   .strict();
 
 export const invoiceSchemaUpdate = z
   .object({
     title: z.string().min(1, "Title is required").optional(),
-    amount: z.number().positive("Must be Positive").optional(),
     status: z
-      .enum(["paid", "unpaid"], "Status is either:paid,unpaid")
+      .enum(["paid", "unpaid"], "Status is either: paid, unpaid")
       .optional(),
+    items: z
+      .array(invoiceListItem)
+      .min(1, "At least 1 item is required")
+      .optional(),
+    taxRate: z.number().nonnegative().optional(),
+    discount: z.number().nonnegative().optional(),
+    clientId: z.cuid2().optional(),
     dueDate: z.iso.datetime().optional(),
   })
   .strict();

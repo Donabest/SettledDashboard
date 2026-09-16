@@ -6,16 +6,14 @@ export const safeAPIquery = z.object({
 });
 
 export const safeInvoiceQuery = safeAPIquery.extend({
-  sort: z
-    .enum(["createdAt", "amount", "dueDate", "title", "status"])
-    .optional(),
+  sort: z.enum(["createdAt", "total", "dueDate", "title", "status"]).optional(),
   fields: z
     .string()
     .refine(
       (val) =>
         val
           .split(",")
-          .every((f) => ["title", "amount", "status", "dueDate"].includes(f)),
+          .every((f) => ["title", "total", "status", "dueDate"].includes(f)),
       "Invalid field name",
     )
     .optional(),
@@ -33,7 +31,7 @@ export const safeClientQuery = safeAPIquery.extend({
         .split(",")
         .every(
           (field) => ["name", "email", "phone", "createdAt"].includes(field),
-          "Invalid field name",
+          "Invalid field name ",
         ),
     )
     .optional(),

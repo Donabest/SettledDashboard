@@ -55,7 +55,7 @@ export class APIquery {
     const invQuery = {
       where: {
         ...(status && { status: status }),
-        ...(minAmount && { amount: { gte: minAmount } }),
+        ...(minAmount && { total: { gte: minAmount } }),
       },
       select: Object.keys(selectObj).length > 0 ? selectObj : undefined,
       orderBy: sort ? { [sort]: direction } : { createdAt: direction },
@@ -94,16 +94,17 @@ export function SendExtraInvoice(invoices: invoice[], res: Response) {
       isOverdue: new Date(invoice.dueDate) < new Date(),
     }),
 
-    ...(invoice.amount && {
-      formattedAmount: `₦${invoice.amount.toLocaleString()}`,
+    ...(invoice.total && {
+      formattedAmount: `₦${invoice.total.toLocaleString()}`,
     }),
 
-    ...(invoice.status !== "paid" && {
-      daysUntilDue: Math.ceil(
-        (new Date(invoice.dueDate).getTime() - new Date().getTime()) /
-          (1000 * 60 * 60 * 24),
-      ),
-    }),
+    ...(invoice.status !== "paid" &&
+      invoice.dueDate && {
+        daysUntilDue: Math.ceil(
+          (new Date(invoice.dueDate).getTime() - new Date().getTime()) /
+            (1000 * 60 * 60 * 24),
+        ),
+      }),
   }));
 
   return res.status(200).json({

@@ -1,16 +1,21 @@
 import type { Request } from "express";
 import { prisma } from "../lib/client.ts";
-import {
-  invoiceSchema,
-  invoiceSchemaUpdate,
-} from "../schemas/invoicezodSchema.ts";
+import { invoiceSchemaUpdate } from "../schemas/invoicezodSchema.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
 import { APIquery, SendExtraInvoice } from "../helper/APIquery.ts";
 import * as factory from "./handleFactory.ts";
 import type { paramSlug } from "../lib/type.ts";
 import AppError from "../utils/appError.ts";
+import { invoiceService } from "../services/invoiceService.ts";
 
-export const createInvoice = factory.createOne(invoiceSchema, prisma.invoice);
+export const createInvoice = catchAsync(async (req: Request, res, next) => {
+  const invoice = await invoiceService(req);
+  res.status(200).json({
+    status: "success",
+    invoices: invoice,
+  });
+});
+
 export const getInvoice = factory.getOne(prisma.invoice);
 export const updateInvoice = factory.updateOne(
   prisma.invoice,
@@ -33,9 +38,7 @@ export const getViewInvoice = catchAsync(
           isOverdue: new Date(invoice.dueDate) < new Date(),
         }),
 
-        ...(invoice.amount && {
-          formattedAmount: `₦${invoice.amount.toLocaleString()}`,
-        }),
+        formattedAmount: `₦${invoice.total.toLocaleString()}`,
 
         ...(invoice.status !== "paid" && {
           daysUntilDue: Math.ceil(
@@ -79,19 +82,19 @@ export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
 export const invoicePaidStats = catchAsync(async (req, res, next) => {
   const [paidStat, unPaidStat] = await Promise.all([
     await prisma.invoice.aggregate({
-      _sum: { amount: true },
-      _avg: { amount: true },
+      _sum: { total: true },
+      _avg: { total: true },
       _count: { id: true },
-      _min: { amount: true },
-      _max: { amount: true },
+      _min: { total: true },
+      _max: { total: true },
       where: { status: "paid", userId: req.user.id },
     }),
     await prisma.invoice.aggregate({
-      _sum: { amount: true },
-      _avg: { amount: true },
+      _sum: { total: true },
+      _avg: { total: true },
       _count: { id: true },
-      _min: { amount: true },
-      _max: { amount: true },
+      _min: { total: true },
+      _max: { total: true },
       where: { status: "unpaid", userId: req.user.id },
     }),
   ]);
@@ -107,8 +110,8 @@ export const getMonthlyPlan = catchAsync(async (req, res, next) => {
   const monthlyPlan = await prisma.$queryRaw`
       SELECT
        TO_CHAR(DATE_TRUNC('month',"createdAt"),'Mon YYYY') as month,
-       SUM(amount) as totalAmount,
-       CONCAT('₦', TO_CHAR(SUM(amount), 'FM999,999,990')) as formatedTotalAmount,
+       SUM(total) as totalAmount,
+       CONCAT('₦', TO_CHAR(SUM(total), 'FM999,999,990')) as formatedTotalAmount,
        COUNT(*)::int as "invoiceCount"
       FROM "invoice"
       WHERE "userId"=${userId}

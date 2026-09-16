@@ -23,34 +23,44 @@ enum Role {
 }
 
 model invoice {
-  id        String   @id @default(cuid())
-  userId    String
-  clientId  String?
-  title     String 
-  amount    Float
-  status    status   @default(unpaid)
-  createdAt DateTime @default(now())
-  dueDate   DateTime
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  slug      String  @unique 
-  client    Client?  @relation(fields: [clientId], references: [id])
+  id               String             @id @default(cuid())
+  userId           String
+  clientId         String
+  number           String
+  title            String
+  status           status             @default(unpaid)
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client           Client             @relation(fields: [clientId], references: [id])
+  items            InvoiceLineItems[]
+  subtotal         Float
+  taxRate          Float              @default(0.0)
+  taxTotal         Float              @default(0.0)
+  discount         Float              @default(0.0)
+  total            Float
+  clientSnapshot   Json
+  businessSnapshot Json
+    createdAt        DateTime           @default(now())
+  slug             String             @unique
+  issueDate        DateTime
+  dueDate          DateTime
 
+  @@unique([userId, number])
   @@index([slug])
 }
 
 model User {
-  id                        String         @id @default(cuid())
+  id                        String        @id @default(cuid())
   name                      String
-  email                     String         @unique
+  email                     String        @unique
   password                  String
   photo                     String?
   changePasswordAt          DateTime?
-  createdAt                 DateTime       @default(now())
-  updatedAt                 DateTime       @updatedAt
+  createdAt                 DateTime      @default(now())
+  updatedAt                 DateTime      @updatedAt
   invoices                  invoice[]
   clients                   Client[]
-  role                      Role           @default(User)
-  active                    Boolean        @default(true)
+  role                      Role          @default(User)
+  active                    Boolean       @default(true)
   passwordResetToken        String?
   passwordResetTokenExpires DateTime?
   userSettings              UserSettings?
@@ -88,4 +98,14 @@ model UserSettings {
   defaultTaxRate  Float    @default(0.0)
   defaultNotes    String?  @default("Thanks for choosing us")
   updatedAt       DateTime @updatedAt
+}
+
+model InvoiceLineItems {
+  id          String  @id @default(cuid())
+  invoiceId   String
+  invoice     invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description String
+  quantity    Int
+  unitPrice      Decimal @default(0)
+   amount      Float
 }

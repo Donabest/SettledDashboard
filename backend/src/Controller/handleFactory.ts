@@ -1,6 +1,4 @@
 import type z from "zod";
-import slugify from "slugify";
-import { nanoid } from "nanoid";
 import type { Request } from "express";
 import type { paramId } from "../lib/type.ts";
 
@@ -34,15 +32,10 @@ export const createOne = (
       return next(new AppError(result.error.issues[0].message, 400));
     }
 
-    const slug =
-      result.data.title &&
-      slugify(`${result.data.title}-${nanoid(10)}`, { lower: true });
-
     const doc = await model.create({
       data: {
         ...result.data,
         userId: req.user.id,
-        slug,
       },
     });
 
