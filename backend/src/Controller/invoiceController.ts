@@ -6,8 +6,16 @@ import { APIquery, SendExtraInvoice } from "../helper/APIquery.ts";
 import * as factory from "./handleFactory.ts";
 import type { paramSlug } from "../lib/type.ts";
 import AppError from "../utils/appError.ts";
+import { invoiceService } from "../services/invoiceService.ts";
 
-export const createInvoice = factory.createOne(invoiceSchema, prisma.invoice);
+export const createInvoice = catchAsync(async (req: Request, res, next) => {
+  const invoice = await invoiceService(req);
+  res.status(200).json({
+    status: "success",
+    invoices: invoice,
+  });
+});
+
 export const getInvoice = factory.getOne(prisma.invoice);
 export const updateInvoice = factory.updateOne(
   prisma.invoice,
@@ -102,13 +110,8 @@ export const getMonthlyPlan = catchAsync(async (req, res, next) => {
   const monthlyPlan = await prisma.$queryRaw`
       SELECT
        TO_CHAR(DATE_TRUNC('month',"createdAt"),'Mon YYYY') as month,
-<<<<<<< HEAD
        SUM(total) as totalAmount,
        CONCAT('₦', TO_CHAR(SUM(total), 'FM999,999,990')) as formatedTotalAmount,
-=======
-       SUM(amount) as totalAmount,
-       CONCAT('₦', TO_CHAR(SUM(amount), 'FM999,999,990')) as formatedTotalAmount,
->>>>>>> a832b7bd6a87f9fefb1f57c51e57b32509989b76
        COUNT(*)::int as "invoiceCount"
       FROM "invoice"
       WHERE "userId"=${userId}
