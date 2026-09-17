@@ -94,10 +94,6 @@ export function SendExtraInvoice(invoices: invoice[], res: Response) {
       isOverdue: new Date(invoice.dueDate) < new Date(),
     }),
 
-    ...(invoice.total && {
-      formattedAmount: `₦${invoice.total.toLocaleString()}`,
-    }),
-
     ...(invoice.status !== "paid" &&
       invoice.dueDate && {
         daysUntilDue: Math.ceil(

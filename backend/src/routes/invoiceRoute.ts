@@ -13,8 +13,6 @@ router.get(
   authController.redirectTo("Admin"),
   invoiceController.getAllInvoice,
 );
-router.route("/invoiceStats").get(invoiceController.invoicePaidStats);
-router.route("/invoiceMonthlyPlan").get(invoiceController.getMonthlyPlan);
 
 router
   .route("/")

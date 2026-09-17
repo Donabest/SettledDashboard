@@ -16,8 +16,6 @@ export const createInvoice = catchAsync(async (req: Request, res, next) => {
   });
 });
 
-export const getInvoice = factory.getOne(prisma.invoice);
-
 export const updateInvoice = catchAsync(
   async (req: Request<paramId>, res, next) => {
     const updateInvoice = await service.updateInvoice(req);
@@ -27,6 +25,8 @@ export const updateInvoice = catchAsync(
     });
   },
 );
+
+export const getInvoice = factory.getOne(prisma.invoice);
 export const deleteInvoice = factory.deleteOne(prisma.invoice);
 
 export const getViewInvoice = catchAsync(
@@ -43,8 +43,6 @@ export const getViewInvoice = catchAsync(
         ...(invoice.status !== "paid" && {
           isOverdue: new Date(invoice.dueDate) < new Date(),
         }),
-
-        formattedAmount: `₦${invoice.total.toLocaleString()}`,
 
         ...(invoice.status !== "paid" && {
           daysUntilDue: Math.ceil(
@@ -89,51 +87,4 @@ export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
     },
   });
   SendExtraInvoice(invoices, res);
-});
-
-export const invoicePaidStats = catchAsync(async (req, res, next) => {
-  const [paidStat, unPaidStat] = await Promise.all([
-    await prisma.invoice.aggregate({
-      _sum: { total: true },
-      _avg: { total: true },
-      _count: { id: true },
-      _min: { total: true },
-      _max: { total: true },
-      where: { status: "paid", userId: req.user.id },
-    }),
-    await prisma.invoice.aggregate({
-      _sum: { total: true },
-      _avg: { total: true },
-      _count: { id: true },
-      _min: { total: true },
-      _max: { total: true },
-      where: { status: "unpaid", userId: req.user.id },
-    }),
-  ]);
-
-  res.status(200).json({
-    status: "success",
-    data: { paidStat, unPaidStat },
-  });
-});
-
-export const getMonthlyPlan = catchAsync(async (req, res, next) => {
-  const userId = req.user.id;
-  const monthlyPlan = await prisma.$queryRaw`
-      SELECT
-       TO_CHAR(DATE_TRUNC('month',"createdAt"),'Mon YYYY') as month,
-       SUM(total) as totalAmount,
-       CONCAT('₦', TO_CHAR(SUM(total), 'FM999,999,990')) as formatedTotalAmount,
-       COUNT(*)::int as "invoiceCount"
-      FROM "invoice"
-      WHERE "userId"=${userId}
-      GROUP BY DATE_TRUNC('month', "createdAt")
-      ORDER BY DATE_TRUNC('month', "createdAt")
-    `;
-  res.status(200).json({
-    status: "success",
-    data: {
-      InvoiceMonthlyPlan: monthlyPlan,
-    },
-  });
 });
