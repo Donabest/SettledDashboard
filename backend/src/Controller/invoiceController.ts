@@ -7,7 +7,6 @@ import * as factory from "./handleFactory.ts";
 import type { paramId, paramSlug } from "../lib/type.ts";
 import AppError from "../utils/appError.ts";
 import * as service from "../services/invoiceService.ts";
-import { calculateInvoiceTotal } from "../services/calculation.ts";
 
 export const createInvoice = catchAsync(async (req: Request, res, next) => {
   const invoice = await service.invoiceService(req);
