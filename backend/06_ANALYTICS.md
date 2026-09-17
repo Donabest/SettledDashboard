@@ -10,7 +10,7 @@ The Dashboard and Analytics module provides high-level business intelligence for
 
 [x] Monthly revenue statistics (GET /api/v1/invoices/monthly-stats)
 
-[ ] Needs improvement: Consolidate scattered metrics into a unified, single-endpoint aggregation (GET /api/v1/dashboard/stats) to prevent frontend API waterfall calls.
+[x] Needs improvement: Consolidate scattered metrics into a unified, single-endpoint aggregation (GET /api/v1/dashboard/stats) to prevent frontend API waterfall calls.
 
 3. Features Required
 
@@ -141,27 +141,27 @@ New User with Zero Invoices: Aggregations will return null for \_sum. Use fallba
 
 Logic & Controllers
 
-[ ] Create dashboardController.getDashboardStats.
+[x] Create dashboardController.getDashboardStats.
 
-[ ] Implement Promise.all aggregate queries in Prisma.
+[x] Implement Promise.all aggregate queries in Prisma.
 
-[ ] Handle nullish sum values gracefully.
+[x] Handle nullish sum values gracefully.
 
-[ ] Build monthly date-grouping transformer.
+[x] Build monthly date-grouping transformer.
 
 Routes
 
-[ ] Create dashboardRoutes.ts.
+[x] Create dashboardRoutes.ts.
 
-[ ] Register under /api/v1/dashboard.
+[x] Register under /api/v1/dashboard.
 
 13. Testing Checklist
 
-[ ] New accounts return $0.00 totals across all KPIs without crashing.
+[x] New accounts return $0.00 totals across all KPIs without crashing.
 
-[ ] Marking an invoice as PAID immediately updates total revenue count.
+[x] Marking an invoice as PAID immediately updates total revenue count.
 
-[ ] Draft and Cancelled invoices are excluded from total revenue.
+[] Draft and Cancelled invoices are excluded from total revenue.
 
 14. Definition of Done
 
