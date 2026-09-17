@@ -4,12 +4,13 @@ import { invoiceSchemaUpdate } from "../schemas/invoicezodSchema.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
 import { APIquery, SendExtraInvoice } from "../helper/APIquery.ts";
 import * as factory from "./handleFactory.ts";
-import type { paramSlug } from "../lib/type.ts";
+import type { paramId, paramSlug } from "../lib/type.ts";
 import AppError from "../utils/appError.ts";
-import { invoiceService } from "../services/invoiceService.ts";
+import * as service from "../services/invoiceService.ts";
+import { calculateInvoiceTotal } from "../services/calculation.ts";
 
 export const createInvoice = catchAsync(async (req: Request, res, next) => {
-  const invoice = await invoiceService(req);
+  const invoice = await service.invoiceService(req);
   res.status(200).json({
     status: "success",
     invoices: invoice,
@@ -17,9 +18,15 @@ export const createInvoice = catchAsync(async (req: Request, res, next) => {
 });
 
 export const getInvoice = factory.getOne(prisma.invoice);
-export const updateInvoice = factory.updateOne(
-  prisma.invoice,
-  invoiceSchemaUpdate,
+
+export const updateInvoice = catchAsync(
+  async (req: Request<paramId>, res, next) => {
+    const updateInvoice = await service.updateInvoice(req);
+    res.status(200).json({
+      status: "success",
+      updateInvoice,
+    });
+  },
 );
 export const deleteInvoice = factory.deleteOne(prisma.invoice);
 
@@ -53,14 +60,17 @@ export const getViewInvoice = catchAsync(
 
 export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
   const query = new APIquery(req).query();
-  const { where, ...invoiceQuery } = new APIquery(req).invoiceQuery();
+  const { where, orderBy } = new APIquery(req).invoiceQuery();
   const invoices = await prisma.invoice.findMany({
     where: {
       ...where,
       userId: req.user.id,
     },
-    ...invoiceQuery,
+    orderBy,
     ...query,
+    include: {
+      items: true,
+    },
   });
 
   SendExtraInvoice(invoices, res);
@@ -68,13 +78,16 @@ export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
 
 export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
   const query = new APIquery(req).query();
-  const { where, ...invoiceQuery } = new APIquery(req).invoiceQuery();
+  const { where, orderBy } = new APIquery(req).invoiceQuery();
   const invoices = await prisma.invoice.findMany({
     where: {
       ...where,
     },
-    ...invoiceQuery,
+    orderBy,
     ...query,
+    include: {
+      items: true,
+    },
   });
   SendExtraInvoice(invoices, res);
 });

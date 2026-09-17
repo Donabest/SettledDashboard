@@ -247,19 +247,19 @@ Controllers & Transactions
 
 [x] Build getPublicInvoiceBySlug.
 
-[ ] Build updateInvoice (with immutability lock check).
+[x] Build updateInvoice (with immutability lock check).
 
-[ ] Build deleteInvoice.
+[x] Build deleteInvoice.
 
 13. Testing Checklist
 
-[ ] Subtotal, tax total, and total calculate accurately on server.
+[x] Subtotal, tax total, and total calculate accurately on server.
 
-[ ] Modifying business settings after invoice creation leaves existing invoice unchanged.
+[x] Modifying business settings after invoice creation leaves existing invoice unchanged.
 
 [ ] Attempting to edit a PAID invoice returns 403 status.
 
-[ ] Public slug route returns invoice details without needing JWT.
+[x] Public slug route returns invoice details without needing JWT.
 
 14. Definition of Done
 

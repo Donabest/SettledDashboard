@@ -2,25 +2,26 @@ import { prisma } from "../lib/client.ts";
 import AppError from "../utils/appError.ts";
 import slugify from "slugify";
 import { nanoid } from "nanoid";
-import { invoiceSchema } from "../schemas/invoicezodSchema.ts";
+import {
+  invoiceSchema,
+  invoiceSchemaUpdate,
+} from "../schemas/invoicezodSchema.ts";
 import type { Request } from "express";
+import type { paramId } from "../lib/type.ts";
+import { calculateInvoiceTotal } from "./calculation.ts";
 
 export const invoiceService = async (req: Request) => {
   const result = invoiceSchema.safeParse(req.body);
 
   if (!result.success) throw new AppError(result.error.issues[0].message, 404);
 
-  const calculatedPrice = result.data.items.map((item) => ({
-    ...item,
-    amount: item.quantity * item.unitPrice,
-  }));
-
-  const subtotal = calculatedPrice.reduce((sum, item) => sum + item.amount, 0);
   const slug = slugify(`${result.data.title}-${nanoid(10)}`, { lower: true });
 
   const invoice = await prisma.$transaction(async (tx) => {
+    const { items, discount, number: num, clientId, notes } = result.data;
+
     const client = await tx.client.findUnique({
-      where: { id: result.data.clientId, userId: req.user.id },
+      where: { id: clientId, userId: req.user.id },
     });
 
     if (!client) throw new AppError("Client not found", 404);
@@ -31,10 +32,12 @@ export const invoiceService = async (req: Request) => {
 
     if (!userSetting) throw new AppError("user setting not found", 404);
 
+    const note = notes || userSetting.defaultNotes;
     const taxRate = result.data.taxRate ?? userSetting.defaultTaxRate;
-    const taxTotal = subtotal * (taxRate / 100);
-    const total = subtotal + taxTotal - result.data.discount;
-    const number = String(result.data.number ?? userSetting.invoiceNumber);
+    const number = String(num ?? userSetting.invoiceNumber);
+
+    const { calculatedItems, subtotal, taxTotal, total } =
+      calculateInvoiceTotal(items, taxRate, discount);
 
     await tx.userSettings.update({
       where: { userId: req.user.id },
@@ -50,19 +53,14 @@ export const invoiceService = async (req: Request) => {
         clientId: client.id,
         userId: req.user.id,
         slug,
-        clientSnapshot: {
-          name: client.name,
-          email: client.email,
-          phone: client.phone,
-          address: client.address,
-          city: client.city,
-          country: client.country,
-        },
         subtotal,
         taxRate,
         taxTotal,
         discount: result.data.discount,
         total,
+        notes: note,
+        items: { create: calculatedItems },
+        issueDate: new Date(),
         businessSnapshot: {
           businessName: userSetting.businessName,
           businessEmail: userSetting.businessEmail,
@@ -73,8 +71,17 @@ export const invoiceService = async (req: Request) => {
           invoiceNumber: userSetting.invoiceNumber,
           defaultTaxRate: userSetting.defaultTaxRate,
         },
-        items: { create: calculatedPrice },
-        issueDate: new Date(),
+        clientSnapshot: {
+          name: client.name,
+          email: client.email,
+          phone: client.phone,
+          address: client.address,
+          city: client.city,
+          country: client.country,
+        },
+      },
+      include: {
+        items: true,
       },
     });
 
@@ -82,4 +89,71 @@ export const invoiceService = async (req: Request) => {
   });
 
   return invoice;
+};
+
+export const updateInvoice = async (req: Request<paramId>) => {
+  const { id } = req.params;
+  const result = invoiceSchemaUpdate.safeParse(req.body);
+
+  if (!result.success) throw new AppError(result.error.issues[0].message, 404);
+
+  const invoiceUpdate = await prisma.$transaction(async (tx) => {
+    const existingInvoice = await tx.invoice.findUnique({
+      where: { id, userId: req.user.id },
+      include: { items: true },
+    });
+
+    if (!existingInvoice)
+      throw new AppError(`There is no invoice with id:(${id})`, 404);
+
+    const data: any = {
+      title: result.data.title ?? existingInvoice.title,
+      status: result.data.status ?? existingInvoice.status,
+      dueDate: result.data.dueDate ?? existingInvoice.dueDate,
+      clientId: result.data.clientId ?? existingInvoice.clientId,
+      notes: result.data.notes ?? existingInvoice.notes,
+    };
+    if (
+      result.data.items !== undefined ||
+      result.data.discount !== undefined ||
+      result.data.taxRate !== undefined
+    ) {
+      const items =
+        result.data.items ??
+        existingInvoice.items.map((item) => ({
+          description: item.description,
+          quantity: item.quantity,
+          unitPrice: Number(item.unitPrice),
+        }));
+      const taxRate = result.data.taxRate ?? existingInvoice.taxRate;
+      const discount = result.data.discount ?? existingInvoice.discount;
+      const { calculatedItems, taxTotal, total, subtotal } =
+        calculateInvoiceTotal(items, taxRate, discount);
+
+      data.taxTotal = taxTotal;
+      data.total = total;
+      data.subtotal = subtotal;
+      data.discount = discount;
+      data.taxRate = taxRate;
+
+      if (result.data.items !== undefined) {
+        await tx.invoiceLineItems.deleteMany({ where: { invoiceId: id } });
+        await tx.invoiceLineItems.createMany({
+          data: [
+            ...calculatedItems.map((item) => ({ invoiceId: id, ...item })),
+          ],
+        });
+      }
+    }
+
+    return await tx.invoice.update({
+      where: { id, userId: req.user.id },
+      data,
+      include: {
+        items: true,
+      },
+    });
+  });
+
+  return invoiceUpdate;
 };

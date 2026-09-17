@@ -37,6 +37,7 @@ model invoice {
   taxTotal         Float              @default(0.0)
   discount         Float              @default(0.0)
   total            Float
+  notes            String?
   clientSnapshot   Json
   businessSnapshot Json
     createdAt        DateTime           @default(now())

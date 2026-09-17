@@ -6,7 +6,9 @@ export const safeAPIquery = z.object({
 });
 
 export const safeInvoiceQuery = safeAPIquery.extend({
-  sort: z.enum(["createdAt", "total", "dueDate", "title", "status"]).optional(),
+  sort: z
+    .enum(["createdAt", "total", "dueDate", "title", "status", "number"])
+    .optional(),
   fields: z
     .string()
     .refine(
