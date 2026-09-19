@@ -22,6 +22,12 @@ enum Role {
   User
 }
 
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
 model invoice {
   id               String             @id @default(cuid())
   userId           String
@@ -40,10 +46,11 @@ model invoice {
   notes            String?
   clientSnapshot   Json
   businessSnapshot Json
-    createdAt        DateTime           @default(now())
+  createdAt        DateTime           @default(now())
   slug             String             @unique
   issueDate        DateTime
   dueDate          DateTime
+  payments         Payment[]
 
   @@unique([userId, number])
   @@index([slug])
@@ -107,6 +114,19 @@ model InvoiceLineItems {
   invoice     invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   description String
   quantity    Int
-  unitPrice      Decimal @default(0)
-   amount      Float
+  unitPrice   Decimal @default(0)
+  amount      Float
 }
+
+model Payment {
+  id         String        @id @default(uuid())
+  invoiceId  String
+  invoice    invoice       @relation(fields: [invoiceId], references: [id])
+  reference  String        @unique
+  amount     Float
+  channel    String?
+  status     PaymentStatus @default(PENDING)
+  rawPayload Json?
+  createdAt  DateTime      @default(now())
+}
+

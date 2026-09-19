@@ -8,8 +8,11 @@ import { router as invoiceRouter } from "./routes/invoiceRoute.ts";
 import { router as userRouter } from "./routes/userRoute.ts";
 import { router as clientRouter } from "./routes/clientRoute.ts";
 import { router as settingRouter } from "./routes/settingRoute.ts";
+import { router as paymentRouter } from "./routes/paymentRoute.ts";
 import { router as dashboardRouter } from "./routes/dashboardRoute.ts";
 import { globalErrorHandler } from "./Controller/globalErrorHandler.ts";
+import * as paymentController from "./Controller/paymentController.ts";
+
 import AppError from "./utils/appError.ts";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
@@ -20,6 +23,8 @@ export const app: Express = express();
 // security HTTP headers
 app.use(helmet());
 
+app.set("trust proxy", 1);
+
 const limiter = rateLimit({
   max: 1000,
   windowMs: 60 * 60 * 1000,
@@ -29,6 +34,12 @@ const limiter = rateLimit({
 //limit request from same ip
 app.use("/api", limiter);
 
+app.post(
+  "/api/v1/payments/paystack",
+  express.raw({ type: "application/json" }),
+  paymentController.handlePaystackWebhook,
+);
+
 // Express Middleware
 app.use(express.json({ limit: "10kb" }));
 
@@ -37,6 +48,7 @@ app.use("/api/v1/invoices", invoiceRouter);
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/clients", clientRouter);
 app.use("/api/v1/settings", settingRouter);
+app.use("/api/v1/payments", paymentRouter);
 app.use("/api/v1/dashboard", dashboardRouter);
 
 app.all("/{*path}", (req: Request, res: Response, next: NextFunction) => {

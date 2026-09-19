@@ -169,27 +169,27 @@ Amount Mismatch: Compare event.data.amount from Paystack (in kobo/cents) with ex
 
 Paystack Client Utility
 
-[ ] Create utils/paystack.ts for Paystack API HTTP calls.
+[x] Create utils/paystack.ts for Paystack API HTTP calls.
 
-[ ] Configure PAYSTACK_SECRET_KEY in environment config.
+[x] Configure PAYSTACK_SECRET_KEY in environment config.
 
 Controllers & Webhook
 
-[ ] Implement paymentController.initializePayment.
+[x] Implement paymentController.initializePayment.
 
-[ ] Build raw body signature verification middleware.
+[x] Build raw body signature verification middleware.
 
-[ ] Implement paymentController.handleWebhook.
+[x] Implement paymentController.handleWebhook.
 
-[ ] Implement Prisma transaction for idempotent payment recording and invoice state updates.
+[x] Implement Prisma transaction for idempotent payment recording and invoice state updates.
 
 13. Testing Checklist
 
-[ ] Unsigned webhook requests are rejected with 401 Unauthorized.
+[x] Unsigned webhook requests are rejected with 401 Unauthorized.
 
-[ ] Valid charge.success webhook payload transitions invoice from UNPAID to PAID.
+[x] Valid charge.success webhook payload transitions invoice from UNPAID to PAID.
 
-[ ] Duplicate webhooks do not duplicate payment or activity entries.
+[x] Duplicate webhooks do not duplicate payment or activity entries.
 
 14. Definition of Done
 
