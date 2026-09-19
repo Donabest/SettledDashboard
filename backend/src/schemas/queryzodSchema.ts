@@ -20,7 +20,7 @@ export const safeInvoiceQuery = safeAPIquery.extend({
     )
     .optional(),
 
-  status: z.enum(["paid", "unpaid"]).optional(),
+  status: z.enum(["PAID", "UNPAID", "PARTIALLY_PAID"]).optional(),
   minAmount: z.coerce.number().nonnegative().optional(),
 });
 

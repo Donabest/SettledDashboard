@@ -24,3 +24,23 @@ export function calculateInvoiceTotal(
     total,
   };
 }
+
+export function calculatePaymentSplitPer(
+  schedule: {
+    percentage: number;
+    description: string;
+  }[],
+  total: number,
+) {
+  const totalPercentage = schedule.reduce(
+    (sum, item) => sum + item.percentage,
+    0,
+  );
+
+  const schedulePay = schedule.map((pay) => ({
+    ...pay,
+    amount: total * (pay.percentage / 100),
+  }));
+
+  return { totalPercentage, schedulePay };
+}

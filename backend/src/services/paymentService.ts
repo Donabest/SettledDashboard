@@ -1,10 +1,12 @@
 import { prisma } from "../lib/client.ts";
 import AppError from "../utils/appError.ts";
 import { nanoid } from "nanoid";
+import { paystackInitialize } from "../utils/paystackInitialize.ts";
 
-const PAYSTACK_URL = "https://api.paystack.co";
-
-export const initializeTransaction = async (invoiceId: string) => {
+export const initializeTransaction = async (
+  invoiceId: string,
+  scheduleId?: string,
+) => {
   const invoice = await prisma.invoice.findUnique({
     where: {
       id: invoiceId,
@@ -34,30 +36,46 @@ export const initializeTransaction = async (invoiceId: string) => {
     throw new AppError("Invoice not found", 404);
   }
 
-  if (invoice.status === "paid") {
-    throw new AppError("Invoice has already been paid", 400);
+  if (invoice.status === "PAID") {
+    throw new AppError("Invoice has already been PAID", 400);
+  }
+
+  const reference = `SETTLED-${invoice.id}-${nanoid(15)}`;
+  const currency = invoice.user.userSettings?.currency ?? "NGN";
+  const email = invoice.client.email;
+
+  if (scheduleId) {
+    const schedule = await prisma.paymentSchedule.findFirst({
+      where: { id: scheduleId, invoiceId },
+    });
+
+    if (!schedule) {
+      throw new AppError("payment schedule not found", 404);
+    }
+
+    if (schedule.status !== "PENDING") {
+      throw new AppError("This payment installment is not available", 400);
+    }
+
+    const amount = Math.round(schedule.amount * 100);
+
+    const data = await paystackInitialize(email, amount, currency, reference);
+
+    await prisma.payment.create({
+      data: {
+        invoiceId: invoice.id,
+        paymentScheduleId: schedule.id,
+        reference: data.data.reference,
+        amount: schedule.amount,
+        status: "PENDING",
+      },
+    });
+
+    return data;
   }
 
   const amount = Math.round(invoice.total * 100);
-  const reference = `SETTLED-${invoice.id}-${nanoid(15)}`;
-
-  const res = await fetch(`${PAYSTACK_URL}/transaction/initialize`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      email: invoice.client.email,
-      amount,
-      currency: invoice.user.userSettings?.currency,
-      reference,
-    }),
-  });
-
-  const data = await res.json();
-
-  if (!data.status) throw new AppError(data.message, 400);
+  const data = await paystackInitialize(email, amount, currency, reference);
 
   await prisma.payment.create({
     data: {

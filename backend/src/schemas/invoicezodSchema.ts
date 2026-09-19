@@ -6,10 +6,20 @@ const invoiceListItem = z.object({
   unitPrice: z.number().int().positive("Unit price must be positive"),
 });
 
+const schedudlePayment = z.object({
+  percentage: z.int().min(1).max(100),
+  description: z.string(),
+});
+
 export const invoiceSchema = z
   .object({
     title: z.string().min(1, "Title is required"),
-    status: z.enum(["paid", "unpaid"], "Status is either:paid,unpaid"),
+    status: z
+      .enum(
+        ["PAID", "UNPAID", "PARTIALLY_PAID"],
+        "Status is either:PAID,UNPAID,PARTIALLY PAID",
+      )
+      .optional(),
     dueDate: z.iso.datetime(),
     number: z.string().optional(),
     clientId: z.cuid2(),
@@ -17,6 +27,11 @@ export const invoiceSchema = z
     taxRate: z.number().nonnegative().optional(),
     discount: z.number().nonnegative().default(0),
     notes: z.string().optional(),
+    splitPayment: z.boolean().optional(),
+    paymentSchedule: z
+      .array(schedudlePayment)
+      .min(2, "Atleast 2 split is required")
+      .optional(),
   })
   .strict();
 

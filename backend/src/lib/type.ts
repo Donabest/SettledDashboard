@@ -4,8 +4,9 @@ export interface paramId {
 export interface paramSlug {
   slug: string;
 }
-export interface paramInvoice {
+export interface paramPaymentId {
   invoiceId: string;
+  scheduleId: string;
 }
 
 export interface customHttpError extends Error {

@@ -13,8 +13,9 @@ datasource db {
 }
 
 enum status {
-  paid
-  unpaid
+  UNPAID
+  PAID
+  PARTIALLY_PAID
 }
 
 enum Role {
@@ -28,13 +29,19 @@ enum PaymentStatus {
   FAILED
 }
 
+enum PaymentScheduleStatus {
+  PENDING
+  ON_HOLD
+  PAID
+}
+
 model invoice {
   id               String             @id @default(cuid())
   userId           String
   clientId         String
   number           String
   title            String
-  status           status             @default(unpaid)
+  status           status             @default(UNPAID)
   user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   client           Client             @relation(fields: [clientId], references: [id])
   items            InvoiceLineItems[]
@@ -51,6 +58,9 @@ model invoice {
   issueDate        DateTime
   dueDate          DateTime
   payments         Payment[]
+  splitPayment     Boolean            @default(false)
+
+  paymentSchedule PaymentSchedule[]
 
   @@unique([userId, number])
   @@index([slug])
@@ -100,7 +110,7 @@ model UserSettings {
   businessPhone   String?
   businessAddress String?
   logoUrl         String?
-  currency        String   @default("USD")
+  currency        String   @default("NGN")
   invoicePrefix   String   @default("INV-")
   invoiceNumber   Int      @default(1000)
   defaultTaxRate  Float    @default(0.0)
@@ -118,15 +128,33 @@ model InvoiceLineItems {
   amount      Float
 }
 
-model Payment {
-  id         String        @id @default(uuid())
-  invoiceId  String
-  invoice    invoice       @relation(fields: [invoiceId], references: [id])
-  reference  String        @unique
-  amount     Float
-  channel    String?
-  status     PaymentStatus @default(PENDING)
-  rawPayload Json?
-  createdAt  DateTime      @default(now())
+model PaymentSchedule {
+  id          String                @id @default(uuid())
+  invoiceId   String
+  invoice     invoice               @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  percentage  Float
+  amount      Float
+  description String
+  dueDate     DateTime?
+  status      PaymentScheduleStatus @default(PENDING)
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  payments    Payment[]
 }
+
+model Payment {
+  id                String           @id @default(uuid())
+  invoiceId         String
+  invoice           invoice          @relation(fields: [invoiceId], references: [id])
+  reference         String           @unique
+  amount            Float
+  channel           String?
+  status            PaymentStatus    @default(PENDING)
+  rawPayload        Json?
+  paymentScheduleId String?
+  paymentSchedule   PaymentSchedule? @relation(fields: [paymentScheduleId], references: [id])
+  createdAt         DateTime         @default(now())
+}
+
+
 

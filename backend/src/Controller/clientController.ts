@@ -9,11 +9,8 @@ import { catchAsync } from "../utils/catchAsync.ts";
 import * as factory from "./handleFactory.ts";
 
 export const createClient = factory.createOne(safeClientQuery, prisma.client);
-
 export const getClient = factory.getOne(prisma.client);
-
 export const updateClient = factory.updateOne(prisma.client, safeClientUpdate);
-
 export const deleteClient = factory.deleteOne(prisma.client);
 
 export const getAllMyClient = catchAsync(async (req: Request, res, next) => {

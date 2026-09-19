@@ -8,7 +8,10 @@ import {
 } from "../schemas/invoicezodSchema.ts";
 import type { Request } from "express";
 import type { paramId } from "../lib/type.ts";
-import { calculateInvoiceTotal } from "./calculation.ts";
+import {
+  calculateInvoiceTotal,
+  calculatePaymentSplitPer,
+} from "./calculation.ts";
 
 export const invoiceService = async (req: Request) => {
   const result = invoiceSchema.safeParse(req.body);
@@ -18,7 +21,16 @@ export const invoiceService = async (req: Request) => {
   const slug = slugify(`${result.data.title}-${nanoid(10)}`, { lower: true });
 
   const invoice = await prisma.$transaction(async (tx) => {
-    const { items, discount, number: num, clientId, notes } = result.data;
+    const {
+      items,
+      discount,
+      number: num,
+      clientId,
+      notes,
+      splitPayment,
+      paymentSchedule,
+      ...invoiceData
+    } = result.data;
 
     const client = await tx.client.findUnique({
       where: { id: clientId, userId: req.user.id },
@@ -48,7 +60,7 @@ export const invoiceService = async (req: Request) => {
 
     const createInvoice = await tx.invoice.create({
       data: {
-        ...result.data,
+        ...invoiceData,
         number,
         clientId: client.id,
         userId: req.user.id,
@@ -56,9 +68,10 @@ export const invoiceService = async (req: Request) => {
         subtotal,
         taxRate,
         taxTotal,
-        discount: result.data.discount,
+        discount,
         total,
         notes: note,
+        splitPayment,
         items: { create: calculatedItems },
         issueDate: new Date(),
         businessSnapshot: {
@@ -85,7 +98,56 @@ export const invoiceService = async (req: Request) => {
       },
     });
 
-    return createInvoice;
+    if (splitPayment) {
+      if (paymentSchedule?.length) {
+        const { totalPercentage, schedulePay } = calculatePaymentSplitPer(
+          paymentSchedule,
+          total,
+        );
+
+        if (totalPercentage !== 100)
+          throw new AppError(
+            "Payment schedule percentages must equal 100%",
+            400,
+          );
+
+        await tx.paymentSchedule.createMany({
+          data: schedulePay.map((schedule) => ({
+            ...schedule,
+            invoiceId: createInvoice.id,
+          })),
+        });
+      } else {
+        await tx.paymentSchedule.createMany({
+          data: [
+            {
+              invoiceId: createInvoice.id,
+              percentage: 50,
+              amount: total * 0.5,
+              description: "Upfront Deposit",
+            },
+            {
+              invoiceId: createInvoice.id,
+              percentage: 50,
+              amount: total * 0.5,
+              description: "Final Balance",
+            },
+          ],
+        });
+      }
+    }
+
+    const invoiceWithRelations = await tx.invoice.findUnique({
+      where: {
+        id: createInvoice.id,
+      },
+      include: {
+        items: true,
+        paymentSchedule: true,
+      },
+    });
+
+    return invoiceWithRelations;
   });
 
   return invoice;
@@ -106,7 +168,7 @@ export const updateInvoice = async (req: Request<paramId>) => {
     if (!existingInvoice)
       throw new AppError(`There is no invoice with id:(${id})`, 404);
 
-    if (existingInvoice.status === "paid")
+    if (existingInvoice.status === "PAID")
       throw new AppError(
         "This invoice is already been paid,can't perform this action",
         404,
@@ -119,6 +181,7 @@ export const updateInvoice = async (req: Request<paramId>) => {
       clientId: result.data.clientId ?? existingInvoice.clientId,
       notes: result.data.notes ?? existingInvoice.notes,
     };
+
     if (
       result.data.items !== undefined ||
       result.data.discount !== undefined ||

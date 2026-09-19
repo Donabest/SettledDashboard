@@ -90,11 +90,11 @@ export class APIquery {
 export function SendExtraInvoice(invoices: invoice[], res: Response) {
   const invoiceWithExtra = invoices.map((invoice) => ({
     ...invoice,
-    ...(invoice.status !== "paid" && {
+    ...(invoice.status !== "PAID" && {
       isOverdue: new Date(invoice.dueDate) < new Date(),
     }),
 
-    ...(invoice.status !== "paid" &&
+    ...(invoice.status !== "PAID" &&
       invoice.dueDate && {
         daysUntilDue: Math.ceil(
           (new Date(invoice.dueDate).getTime() - new Date().getTime()) /

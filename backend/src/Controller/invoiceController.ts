@@ -9,6 +9,7 @@ import * as service from "../services/invoiceService.ts";
 
 export const createInvoice = catchAsync(async (req: Request, res, next) => {
   const invoice = await service.invoiceService(req);
+
   res.status(200).json({
     status: "success",
     invoices: invoice,
@@ -25,7 +26,27 @@ export const updateInvoice = catchAsync(
   },
 );
 
-export const getInvoice = factory.getOne(prisma.invoice);
+export const getInvoice = catchAsync(
+  async (req: Request<paramId>, res, next) => {
+    const { id } = req.params;
+
+    const invoice = await prisma.invoice.findUnique({
+      where: { id, userId: req.user.id },
+      include: {
+        items: true,
+        paymentSchedule: true,
+      },
+    });
+
+    if (!invoice)
+      return next(new AppError(`There is no invoice with id: ${id}`, 400));
+
+    res.status(200).json({
+      status: "success",
+      data: invoice,
+    });
+  },
+);
 export const deleteInvoice = factory.deleteOne(prisma.invoice);
 
 export const getViewInvoice = catchAsync(
@@ -39,11 +60,11 @@ export const getViewInvoice = catchAsync(
       status: "success",
       invoice: {
         ...invoice,
-        ...(invoice.status !== "paid" && {
+        ...(invoice.status !== "PAID" && {
           isOverdue: new Date(invoice.dueDate) < new Date(),
         }),
 
-        ...(invoice.status !== "paid" && {
+        ...(invoice.status !== "PAID" && {
           daysUntilDue: Math.ceil(
             (new Date(invoice.dueDate).getTime() - new Date().getTime()) /
               (1000 * 60 * 60 * 24),
@@ -66,6 +87,7 @@ export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
     ...query,
     include: {
       items: true,
+      paymentSchedule: true,
     },
   });
 
@@ -83,6 +105,7 @@ export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
     ...query,
     include: {
       items: true,
+      paymentSchedule: true,
     },
   });
   SendExtraInvoice(invoices, res);

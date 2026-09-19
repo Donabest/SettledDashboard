@@ -103,7 +103,7 @@ export const deleteOne = (model: findAndDeleteModel) =>
       return next(new AppError(`Can't find an doc with an ID:${id}`, 404));
     }
 
-    if (doc.status && doc.status === "paid")
+    if (doc.status && doc.status === "PAID")
       throw new AppError("Can't delete already paid invoice", 404);
 
     await model.delete({

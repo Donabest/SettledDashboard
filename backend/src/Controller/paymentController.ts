@@ -1,19 +1,30 @@
 import type { Request } from "express";
 import { initializeTransaction } from "../services/paymentService.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
-import type { paramInvoice } from "../lib/type.ts";
+import type { paramPaymentId } from "../lib/type.ts";
 import crypto from "node:crypto";
 import AppError from "../utils/appError.ts";
 import { prisma } from "../lib/client.ts";
 
 export const initializePayment = catchAsync(
-  async (req: Request<paramInvoice>, res, next) => {
-    const initialize = await initializeTransaction(req.params.invoiceId);
+  async (req: Request<paramPaymentId>, res) => {
+    const { invoiceId, scheduleId } = req.params;
+    if (!scheduleId) {
+      const initialize = await initializeTransaction(invoiceId);
 
-    res.status(200).json({
-      status: "success",
-      data: initialize,
-    });
+      res.status(200).json({
+        status: "success",
+        data: initialize,
+      });
+    }
+
+    if (scheduleId) {
+      const initialize = await initializeTransaction(invoiceId, scheduleId);
+      res.status(200).json({
+        status: "success",
+        data: initialize,
+      });
+    }
   },
 );
 
@@ -71,7 +82,7 @@ export const handlePaystackWebhook = catchAsync(async (req, res) => {
           id: payment.invoiceId,
         },
         data: {
-          status: "paid",
+          status: "PAID",
         },
       });
     });
