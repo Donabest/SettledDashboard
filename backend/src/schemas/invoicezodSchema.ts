@@ -6,10 +6,12 @@ const invoiceListItem = z.object({
   unitPrice: z.number().int().positive("Unit price must be positive"),
 });
 
-const schedudlePayment = z.object({
-  percentage: z.int().min(1).max(100),
-  description: z.string(),
-});
+const schedulePayment = z
+  .object({
+    percentage: z.int().min(1).max(100),
+    description: z.string(),
+  })
+  .strict();
 
 export const invoiceSchema = z
   .object({
@@ -29,7 +31,7 @@ export const invoiceSchema = z
     notes: z.string().optional(),
     splitPayment: z.boolean().optional(),
     paymentSchedule: z
-      .array(schedudlePayment)
+      .array(schedulePayment)
       .min(2, "Atleast 2 split is required")
       .optional(),
   })
