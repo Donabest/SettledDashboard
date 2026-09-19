@@ -106,6 +106,12 @@ export const updateInvoice = async (req: Request<paramId>) => {
     if (!existingInvoice)
       throw new AppError(`There is no invoice with id:(${id})`, 404);
 
+    if (existingInvoice.status === "paid")
+      throw new AppError(
+        "This invoice is already been paid,can't perform this action",
+        404,
+      );
+
     const data: any = {
       title: result.data.title ?? existingInvoice.title,
       status: result.data.status ?? existingInvoice.status,
