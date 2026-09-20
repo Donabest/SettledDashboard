@@ -112,9 +112,10 @@ export const invoiceService = async (req: Request) => {
           );
 
         await tx.paymentSchedule.createMany({
-          data: schedulePay.map((schedule) => ({
+          data: schedulePay.map((schedule, i) => ({
             ...schedule,
             invoiceId: createInvoice.id,
+            order: i + 1,
           })),
         });
       } else {
@@ -123,11 +124,13 @@ export const invoiceService = async (req: Request) => {
             {
               invoiceId: createInvoice.id,
               percentage: 50,
+              order: 1,
               amount: total * 0.5,
               description: "Upfront Deposit",
             },
             {
               invoiceId: createInvoice.id,
+              order: 2,
               percentage: 50,
               amount: total * 0.5,
               description: "Final Balance",

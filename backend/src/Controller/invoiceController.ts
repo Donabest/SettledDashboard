@@ -7,7 +7,7 @@ import type { paramId, paramSlug } from "../lib/type.ts";
 import AppError from "../utils/appError.ts";
 import * as service from "../services/invoiceService.ts";
 
-export const createInvoice = catchAsync(async (req: Request, res, next) => {
+export const createInvoice = catchAsync(async (req: Request, res) => {
   const invoice = await service.invoiceService(req);
 
   res.status(200).json({
@@ -16,15 +16,13 @@ export const createInvoice = catchAsync(async (req: Request, res, next) => {
   });
 });
 
-export const updateInvoice = catchAsync(
-  async (req: Request<paramId>, res, next) => {
-    const updateInvoice = await service.updateInvoice(req);
-    res.status(200).json({
-      status: "success",
-      updateInvoice,
-    });
-  },
-);
+export const updateInvoice = catchAsync(async (req: Request<paramId>, res) => {
+  const updateInvoice = await service.updateInvoice(req);
+  res.status(200).json({
+    status: "success",
+    updateInvoice,
+  });
+});
 
 export const getInvoice = catchAsync(
   async (req: Request<paramId>, res, next) => {
@@ -35,6 +33,16 @@ export const getInvoice = catchAsync(
       include: {
         items: true,
         paymentSchedule: true,
+        payments: {
+          select: {
+            status: true,
+            id: true,
+            invoiceId: true,
+            reference: true,
+            amount: true,
+            channel: true,
+          },
+        },
       },
     });
 
@@ -88,6 +96,16 @@ export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
     include: {
       items: true,
       paymentSchedule: true,
+      payments: {
+        select: {
+          status: true,
+          id: true,
+          invoiceId: true,
+          reference: true,
+          amount: true,
+          channel: true,
+        },
+      },
     },
   });
 
@@ -106,6 +124,16 @@ export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
     include: {
       items: true,
       paymentSchedule: true,
+      payments: {
+        select: {
+          status: true,
+          id: true,
+          invoiceId: true,
+          reference: true,
+          amount: true,
+          channel: true,
+        },
+      },
     },
   });
   SendExtraInvoice(invoices, res);

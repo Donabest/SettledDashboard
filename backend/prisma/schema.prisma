@@ -129,7 +129,7 @@ model InvoiceLineItems {
 }
 
 model PaymentSchedule {
-  id          String                @id @default(uuid())
+  id          String                @id @default(cuid())
   invoiceId   String
   invoice     invoice               @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   percentage  Float
@@ -139,7 +139,10 @@ model PaymentSchedule {
   status      PaymentScheduleStatus @default(PENDING)
   createdAt   DateTime              @default(now())
   updatedAt   DateTime              @updatedAt
+  order       Int
   payments    Payment[]
+
+  @@unique([invoiceId,order])
 }
 
 model Payment {

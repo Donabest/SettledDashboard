@@ -67,25 +67,75 @@ export const handlePaystackWebhook = catchAsync(async (req, res) => {
       throw new AppError("Payment amount mismatch", 400);
     }
 
-    await prisma.$transaction(async (tx) => {
-      await tx.payment.update({
-        where: { id: payment.id },
-        data: {
-          status: "SUCCESS",
-          channel: event.data.channel,
-          rawPayload: event,
-        },
-      });
+    if (payment.paymentScheduleId) {
+      await prisma.$transaction(async (tx) => {
+        // 1. Mark actual payment as successful
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: {
+            status: "SUCCESS",
+            channel: event.data.channel,
+            rawPayload: event,
+          },
+        });
+        // 2. Mark this installment as paid
+        await tx.paymentSchedule.update({
+          where: { id: payment.paymentScheduleId! },
+          data: {
+            status: "PAID",
+          },
+        });
 
-      await tx.invoice.update({
-        where: {
-          id: payment.invoiceId,
-        },
-        data: {
-          status: "PAID",
-        },
+        // 3. Find the next installment
+        const nextSchedule = await tx.paymentSchedule.findFirst({
+          where: { invoiceId: payment.invoiceId, status: "ON_HOLD" },
+          orderBy: { order: "asc" },
+        });
+
+        // 4. Activate it
+        if (nextSchedule) {
+          await tx.paymentSchedule.update({
+            where: { id: nextSchedule.id },
+            data: {
+              status: "PENDING",
+            },
+          });
+        }
+
+        // 5. If there are no remaining unpaid schedules,  invoice becomes PAID.
+        const remainingSchedules = await tx.paymentSchedule.count({
+          where: { invoiceId: payment.invoiceId, status: { not: "PAID" } },
+        });
+
+        await tx.invoice.update({
+          where: { id: payment.invoiceId },
+          data: {
+            status: remainingSchedules === 0 ? "PAID" : "PARTIALLY_PAID",
+          },
+        });
       });
-    });
+    } else {
+      await prisma.$transaction(async (tx) => {
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: {
+            status: "SUCCESS",
+            channel: event.data.channel,
+            rawPayload: event,
+          },
+        });
+
+        await tx.invoice.update({
+          where: {
+            id: payment.invoiceId,
+          },
+          data: {
+            status: "PAID",
+          },
+        });
+      });
+    }
   }
+
   res.sendStatus(200);
 });
