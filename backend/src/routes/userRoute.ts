@@ -20,19 +20,8 @@ router.get("/me", authController.protect, UserController.getMe);
 router.patch("/updateMe", authController.protect, UserController.updateMe);
 router.patch("/deleteMe", authController.protect, UserController.deleteMe);
 
-router
-  .route("/")
-  .get(
-    authController.protect,
-    authController.redirectTo("Admin"),
-    UserController.getAllUser,
-  );
+router.use(authController.protect, authController.redirectTo("Admin"));
 
-router
-  .route("/:id")
-  // .patch(UserController.updateUser)
-  .delete(
-    authController.protect,
-    authController.redirectTo("Admin"),
-    UserController.deleteUser,
-  );
+router.route("/").get(UserController.getAllUser);
+
+router.route("/:id").delete(UserController.deleteUser);

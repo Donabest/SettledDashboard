@@ -45,11 +45,11 @@ model invoice {
   user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   client           Client             @relation(fields: [clientId], references: [id])
   items            InvoiceLineItems[]
-  subtotal         Float
-  taxRate          Float              @default(0.0)
-  taxTotal         Float              @default(0.0)
-  discount         Float              @default(0.0)
-  total            Float
+  subtotal         Decimal
+  taxRate          Decimal              @default(0.0)
+  taxTotal         Decimal              @default(0.0)
+  discount         Decimal              @default(0.0)
+  total            Decimal
   notes            String?
   clientSnapshot   Json
   businessSnapshot Json
@@ -123,17 +123,17 @@ model InvoiceLineItems {
   invoiceId   String
   invoice     invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   description String
-  quantity    Int
-  unitPrice   Decimal @default(0)
-  amount      Float
+  quantity    Decimal
+  unitPrice   Decimal 
+  amount      Decimal
 }
 
 model PaymentSchedule {
   id          String                @id @default(cuid())
   invoiceId   String
   invoice     invoice               @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  percentage  Float
-  amount      Float
+  percentage  Decimal
+  amount      Decimal
   description String
   dueDate     DateTime?
   status      PaymentScheduleStatus @default(PENDING)
@@ -150,7 +150,7 @@ model Payment {
   invoiceId         String
   invoice           invoice          @relation(fields: [invoiceId], references: [id])
   reference         String           @unique
-  amount            Float
+  amount            Decimal
   channel           String?
   status            PaymentStatus    @default(PENDING)
   rawPayload        Json?

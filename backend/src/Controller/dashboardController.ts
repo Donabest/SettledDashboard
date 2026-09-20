@@ -26,7 +26,7 @@ export const getDashboardStats = catchAsync(async (req, res, next) => {
         _count: { id: true },
         _avg: { total: true },
         where: {
-          status: "paid",
+          status: "PAID",
           userId,
           createdAt: {
             gte: start,
@@ -38,7 +38,7 @@ export const getDashboardStats = catchAsync(async (req, res, next) => {
         _sum: { total: true },
         _count: { id: true },
         where: {
-          status: "unpaid",
+          status: "UNPAID",
           userId,
           createdAt: {
             gte: start,
@@ -50,7 +50,7 @@ export const getDashboardStats = catchAsync(async (req, res, next) => {
         _sum: { total: true },
         _count: { id: true },
         where: {
-          status: "unpaid",
+          status: "UNPAID",
           userId,
           dueDate: { lt: new Date() },
           createdAt: {
@@ -72,7 +72,7 @@ export const getDashboardStats = catchAsync(async (req, res, next) => {
        SUM(total) AS revenue,
        COUNT(*)::int AS "invoiceCount"
       FROM "invoice"
-      WHERE "userId"=${userId} AND status = 'paid' AND "createdAt" >= ${start} AND "createdAt" < ${end}
+      WHERE "userId"=${userId} AND status = 'PAID' AND "createdAt" >= ${start} AND "createdAt" < ${end}
       GROUP BY DATE_TRUNC('month', "createdAt")
       ORDER BY DATE_TRUNC('month', "createdAt")
     `,

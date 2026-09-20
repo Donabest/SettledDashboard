@@ -1,30 +1,28 @@
 import type { Request } from "express";
 import { initializeTransaction } from "../services/paymentService.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
-import type { paramPaymentId } from "../lib/type.ts";
+import type { paramInvoice } from "../lib/type.ts";
 import crypto from "node:crypto";
 import AppError from "../utils/appError.ts";
 import { prisma } from "../lib/client.ts";
+import { paymentQuerySchema } from "../schemas/paymentzodSchema.ts";
 
 export const initializePayment = catchAsync(
-  async (req: Request<paramPaymentId>, res) => {
-    const { invoiceId, scheduleId } = req.params;
-    if (!scheduleId) {
-      const initialize = await initializeTransaction(invoiceId);
+  async (req: Request<paramInvoice>, res) => {
+    const { invoiceId } = req.params;
+    const result = paymentQuerySchema.safeParse(req.query);
 
-      res.status(200).json({
-        status: "success",
-        data: initialize,
-      });
+    if (!result.success) {
+      throw new AppError(result.error.issues[0].message, 400);
     }
+    const { scheduleId } = result.data;
 
-    if (scheduleId) {
-      const initialize = await initializeTransaction(invoiceId, scheduleId);
-      res.status(200).json({
-        status: "success",
-        data: initialize,
-      });
-    }
+    const initialize = await initializeTransaction(invoiceId, scheduleId);
+
+    res.status(200).json({
+      status: "success",
+      data: initialize,
+    });
   },
 );
 
@@ -63,7 +61,7 @@ export const handlePaystackWebhook = catchAsync(async (req, res) => {
       return res.sendStatus(200);
     }
 
-    if (event.data.amount !== Math.round(payment.amount * 100)) {
+    if (event.data.amount !== payment.amount.mul(100).toNumber()) {
       throw new AppError("Payment amount mismatch", 400);
     }
 

@@ -1,3 +1,5 @@
+import { Prisma } from "../../generated/prisma/client.ts";
+
 export function calculateInvoiceTotal(
   items: {
     description: string;
@@ -7,15 +9,27 @@ export function calculateInvoiceTotal(
   taxRate: number,
   discount: number,
 ) {
-  const calculatedItems = items.map((item) => ({
-    ...item,
-    amount: item.quantity * item.unitPrice,
-  }));
+  const calculatedItems = items.map((item) => {
+    const quantity = new Prisma.Decimal(item.quantity);
+    const unitPrice = new Prisma.Decimal(item.unitPrice);
 
-  const subtotal = calculatedItems.reduce((sum, item) => sum + item.amount, 0);
+    return {
+      description: item.description,
+      quantity,
+      unitPrice,
+      amount: quantity.mul(unitPrice),
+    };
+  });
 
-  const taxTotal = subtotal * (taxRate / 100);
-  const total = subtotal + taxTotal - discount;
+  const subtotal = calculatedItems.reduce(
+    (sum, item) => sum.add(item.amount),
+    new Prisma.Decimal(0),
+  );
+
+  const decimalTaxRate = new Prisma.Decimal(taxRate);
+  const decimalDiscount = new Prisma.Decimal(discount);
+  const taxTotal = subtotal.mul(decimalTaxRate).div(100);
+  const total = subtotal.add(taxTotal).sub(decimalDiscount);
 
   return {
     calculatedItems,
@@ -26,11 +40,8 @@ export function calculateInvoiceTotal(
 }
 
 export function calculatePaymentSplitPer(
-  schedule: {
-    percentage: number;
-    description: string;
-  }[],
-  total: number,
+  schedule: { percentage: number; description: string }[],
+  total: Prisma.Decimal,
 ) {
   const totalPercentage = schedule.reduce(
     (sum, item) => sum + item.percentage,
@@ -39,8 +50,11 @@ export function calculatePaymentSplitPer(
 
   const schedulePay = schedule.map((pay) => ({
     ...pay,
-    amount: total * (pay.percentage / 100),
+    amount: total.mul(pay.percentage).div(100),
   }));
 
-  return { totalPercentage, schedulePay };
+  return {
+    totalPercentage,
+    schedulePay,
+  };
 }

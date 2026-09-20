@@ -15,6 +15,7 @@ export const initializeTransaction = async (
       id: true,
       total: true,
       status: true,
+      splitPayment: true,
       client: {
         select: {
           email: true,
@@ -40,6 +41,16 @@ export const initializeTransaction = async (
     throw new AppError("Invoice has already been PAID", 400);
   }
 
+  // Dont allow full payment when agree to make intallment
+  if (invoice.splitPayment && !scheduleId) {
+    throw new AppError("This invoice requires installment payment", 400);
+  }
+
+  // Dont allow installment when agree to full payment
+  if (!invoice.splitPayment && scheduleId) {
+    throw new AppError("This invoice does not use installment payments", 400);
+  }
+
   const reference = `SETTLED-${invoice.id}-${nanoid(15)}`;
   const currency = invoice.user.userSettings?.currency ?? "NGN";
   const email = invoice.client.email;
@@ -57,7 +68,7 @@ export const initializeTransaction = async (
       throw new AppError("This payment installment is not available", 400);
     }
 
-    const amount = Math.round(schedule.amount * 100);
+    const amount = schedule.amount.mul(100).toNumber();
 
     const data = await paystackInitialize(email, amount, currency, reference);
 
@@ -74,7 +85,7 @@ export const initializeTransaction = async (
     return data;
   }
 
-  const amount = Math.round(invoice.total * 100);
+  const amount = invoice.total.mul(100).toNumber();
   const data = await paystackInitialize(email, amount, currency, reference);
 
   await prisma.payment.create({

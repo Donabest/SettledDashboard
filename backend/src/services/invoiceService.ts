@@ -115,6 +115,7 @@ export const invoiceService = async (req: Request) => {
           data: schedulePay.map((schedule, i) => ({
             ...schedule,
             invoiceId: createInvoice.id,
+            status: i === 0 ? "PENDING" : "ON_HOLD",
             order: i + 1,
           })),
         });
@@ -125,15 +126,17 @@ export const invoiceService = async (req: Request) => {
               invoiceId: createInvoice.id,
               percentage: 50,
               order: 1,
-              amount: total * 0.5,
+              amount: total.mul(0.5),
               description: "Upfront Deposit",
+              status: "PENDING",
             },
             {
               invoiceId: createInvoice.id,
               order: 2,
               percentage: 50,
-              amount: total * 0.5,
+              amount: total.mul(0.5),
               description: "Final Balance",
+              status: "ON_HOLD",
             },
           ],
         });
@@ -194,11 +197,12 @@ export const updateInvoice = async (req: Request<paramId>) => {
         result.data.items ??
         existingInvoice.items.map((item) => ({
           description: item.description,
-          quantity: item.quantity,
+          quantity: Number(item.quantity),
           unitPrice: Number(item.unitPrice),
         }));
-      const taxRate = result.data.taxRate ?? existingInvoice.taxRate;
-      const discount = result.data.discount ?? existingInvoice.discount;
+
+      const taxRate = result.data.taxRate ?? +existingInvoice.taxRate;
+      const discount = result.data.discount ?? +existingInvoice.discount;
       const { calculatedItems, taxTotal, total, subtotal } =
         calculateInvoiceTotal(items, taxRate, discount);
 
