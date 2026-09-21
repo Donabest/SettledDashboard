@@ -94,25 +94,25 @@ Missing Business Logo: Handle missing image URLs gracefully without breaking PDF
 
 Document Engine Setup
 
-[ ] Install pdfkit and @types/pdfkit.
+[x] Install pdfkit and @types/pdfkit.
 
-[ ] Create services/pdf.service.ts.
+[x] Create services/pdf.service.ts.
 
-[ ] Build layout utility (header, billing info, line-item grid, summary table, footer).
+[x] Build layout utility (header, billing info, line-item grid, summary table, footer).
 
 Controller & Wiring
 
-[ ] Build pdfController.downloadInvoicePDF.
+[x] Build pdfController.downloadInvoicePDF.
 
-[ ] Set appropriate HTTP streaming headers on res.
+[x] Set appropriate HTTP streaming headers on res.
 
-[ ] Register route in invoiceRoutes.ts.
+[x] Register route in invoiceRoutes.ts.
 
 11. Testing Checklist
 
-[ ] Endpoint returns binary stream with Content-Type: application/pdf.
+[x] Endpoint returns binary stream with Content-Type: application/pdf.
 
-[ ] PDF opens in web browser or PDF viewer without corruption.
+[x] PDF opens in web browser or PDF viewer without corruption.
 
 12. Definition of Done
 
