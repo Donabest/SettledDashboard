@@ -1,6 +1,7 @@
 import express from "express";
 import * as authController from "../Controller/authController.ts";
 import * as invoiceController from "../Controller/invoiceController.ts";
+import * as invoicePdfController from "../Controller/invoicePdfController.ts";
 
 export const router = express.Router();
 
@@ -18,6 +19,8 @@ router
   .route("/")
   .get(invoiceController.getAllMyInvoice)
   .post(invoiceController.createInvoice);
+
+router.get("/:invoiceId/pdf", invoicePdfController.downloadInvoicePdf);
 router
   .route("/:id")
   .get(invoiceController.getInvoice)
