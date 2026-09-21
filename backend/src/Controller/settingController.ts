@@ -2,6 +2,10 @@ import { prisma } from "../lib/client.ts";
 import { safeSettingUpdate } from "../schemas/userSettingZodSchema.ts";
 import AppError from "../utils/appError.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
+import { S3Client } from "@aws-sdk/client-s3";
+import multerS3 from "multer-s3";
+import multer from "multer";
+import path from "path";
 
 export const getUserSetting = catchAsync(async (req, res, next) => {
   const userSetting = await prisma.userSettings.findUnique({
@@ -26,5 +30,44 @@ export const updateUserSetting = catchAsync(async (req, res, next) => {
   res.status(200).json({
     status: "success",
     data: userSetting,
+  });
+});
+
+// 1. Initialize AWS S3 Client (v3)
+const s3 = new S3Client({
+  region: process.env.AWS_REGION,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID || "",
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || "",
+  },
+});
+
+// 2. Configure Multer-S3 Storage Engine
+export const upload = multer({
+  storage: multerS3({
+    s3,
+    bucket: process.env.AWS_BUCKET_NAME || "",
+    contentType: multerS3.AUTO_CONTENT_TYPE,
+    metadata: (req, file, cb) => {
+      cb(null, { fieldName: file.fieldname });
+    },
+    key: (req, file, cb) => {
+      const fileName = `logo/${req.user.id}/${Date.now()}${path.extname(file.originalname)}`;
+      cb(null, fileName);
+    },
+  }),
+  limits: { fileSize: 3 * 1024 * 1024 },
+});
+
+export const uploadBusinessLogo = catchAsync(async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: "No file uploaded." });
+  }
+
+  //req.file.location is valid TypeScript because of type augmentation!
+  res.status(200).json({
+    message: "File successfully uploaded to AWS S3!",
+    fileUrl: req.file.location,
+    s3Key: req.file.key,
   });
 });

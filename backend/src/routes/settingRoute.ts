@@ -10,3 +10,10 @@ router
   .route("/")
   .get(settingController.getUserSetting)
   .patch(settingController.updateUserSetting);
+
+router
+  .route("/uploadlogo")
+  .post(
+    settingController.upload.single("image"),
+    settingController.uploadBusinessLogo,
+  );

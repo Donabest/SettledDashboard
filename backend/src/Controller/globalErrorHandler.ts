@@ -2,6 +2,7 @@ import type { ErrorRequestHandler, Response } from "express";
 import { Prisma } from "../../generated/prisma/client.ts";
 import type { customHttpError } from "../lib/type.ts";
 import AppError from "../utils/appError.ts";
+import multer from "multer";
 
 interface prismDuplicateError {
   driverAdapterError?: {
@@ -65,6 +66,9 @@ export const globalErrorHandler: ErrorRequestHandler = (
     let error = err;
     if (error.code === "P2002") {
       error = handleDuplicateDb(error);
+    }
+    if (err instanceof multer.MulterError) {
+      return new AppError(`Multer configuration error: ${err.message}`, 400);
     }
     sendErrorProd(error, res);
   }
