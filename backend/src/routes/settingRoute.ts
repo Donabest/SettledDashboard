@@ -13,7 +13,7 @@ router
 
 router
   .route("/uploadlogo")
-  .post(
+  .patch(
     settingController.upload.single("image"),
     settingController.uploadBusinessLogo,
   );

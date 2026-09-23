@@ -32,6 +32,7 @@ export const updateUserSetting = catchAsync(async (req, res, next) => {
     data: userSetting,
   });
 });
+const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
 // 1. Initialize AWS S3 Client (v3)
 const s3 = new S3Client({
@@ -52,21 +53,35 @@ export const upload = multer({
       cb(null, { fieldName: file.fieldname });
     },
     key: (req, file, cb) => {
-      const fileName = `logo/${req.user.id}/${Date.now()}${path.extname(file.originalname)}`;
+      const fileName = `logo/${req.user.id}/business-logo`;
       cb(null, fileName);
     },
   }),
-  limits: { fileSize: 3 * 1024 * 1024 },
+  limits: { fileSize: 2 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(null, false);
+    }
+  },
 });
 
 export const uploadBusinessLogo = catchAsync(async (req, res) => {
   if (!req.file) {
-    return res.status(400).json({ error: "No file uploaded." });
+    throw new AppError("Please upload a valid JPEG, PNG, or WebP image.", 400);
   }
+
+  // update usersetting database
+  await prisma.userSettings.update({
+    where: { userId: req.user.id },
+    data: { logoUrl: req.file.location },
+  });
 
   //req.file.location is valid TypeScript because of type augmentation!
   res.status(200).json({
-    message: "File successfully uploaded to AWS S3!",
+    status: "success",
+    message: "Business logo uploaded successfully.",
     fileUrl: req.file.location,
     s3Key: req.file.key,
   });
