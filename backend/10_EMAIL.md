@@ -1,150 +1,121 @@
-10-EMAIL.md: Transactional Email Engine Module
+EMAIL MODULE
 
 1. Purpose
 
-The Transactional Email module delivers system communications for Settled. It sends password reset links, invoice dispatch messages with PDF attachments,fromovery mechanisms, ato business logic.
+The Email module handles transactional email communications across Settled, including account authentication links, password reset tokens, invoice dispatches to clients, and payment receipts.
 
-2. Wrrent feature set:
+2. What I Already Have
 
-[ ] Ne Email providere abstra (Resend/SendGrid/Nodemailer), HTML email templates, Dispatch endpointsctds implementation: POST /api/v).entional providers.
+[x] Send password reset email (Triggered during Auth forgotPassword)
+
+[ ] Send welcome email on signup (POST /api/v1/auth/signup)
+
+[ ] Send invoice email to client (POST /api/v1/invoices/:id/send)
+
+[ ] Send payment confirmation receipt
 
 3. Features Required
 
-Transactional service wrapper isolated from Express controllers.
+MVP / Required
 
-HTML Email Templates:
+Decoupled Email Service provider wrapper (Resend, SendGrid, or Nodemailer).
 
-Password Reset Link email.
+HTML email rendering templates.
 
-Invoice Dispatch email (with attached PDF buffer).
+Password Reset Token dispatch.
 
-Payment Receipt confirmation email.
-
-Endpoint: et Email: Delivers secure sinund deliver invoices directly to client emails.
+Send Invoice to Client with custom message and public access link.
 
 Important
 
-Asynchronous non-blocking dispatch (email processing should not delay HTTP response cycles unnecessarily).tiows invoice owners to manually trigger payment reminder emails to ents.
+Attach dynamically generated invoice PDF directly to outgoing invoice emails.
 
-via email to recipient client.
+Email dispatch failure logging that does not crash parent API transactions.
 
-Authentication: Required (protect).isetch with robust error logging is cleane "client@example.com", zooks: Processing bounce/open hooks from emai latest invoice."
+Later / Optional
 
-Pyo5",
-"status": "UNPAI1Controller Trigger
+Automated payment reminder schedules (e.g., 3 days before due date).
 
-oem ▼
-Generate PDF Buffer on-the-fly (`pdfService`)n:horie
-emailService.sendInvoiceEmail({ta to: clientEmail,
-subject: "Invoice INV-0001 from Acme Inc",
-html: compiledTemplate,
-attachments: [{ filename: "INV-0001.pdf", content: pdfBuffer }]
-})ce
+4. Endpoint Map
 
-──
-Email Provider API (Resend / SendGrid / SMTP)E─
-a Email
+POST /api/v1/invoices/:id/send
 
-Client estEmail dispatch logic must be abstracted into a dedicated email.service.ts.
+Access: Authenticated (Invoice Owner)
 
-Failures in sending emails should throw catchable errors without leaving incomplete background operations.
+Purpose: Dispatches invoice notification email to client contact address.
 
-7. Implementation Checklist
+Body: { recipientEmail?, subject?, customMessage?, attachPdf?: boolean }
 
-Email Engine Setup
+Response: 200 OK — { status: "success", message: "Invoice sent successfully" }
 
-[ ] Installong').opt SDKional()mresendtrinnodemailer).
+5. Architectural Pattern: Decoupled Service Integration
 
-[ ] Create services/email.service.tsUSEMIN)
+Email dispatch logic must never be written directly inside Express controller functions. Wrap email handling in a standalone EmailService class.
 
-clean
+Controller / Business Logic
+│
+├── 1. Execute DB Mutation
+│
+└── 2. Call EmailService.sendInvoiceEmail({ invoice, recipient })
+│
+├── Build HTML template string
+├── Attach PDF Buffer (if enabled)
+└── Dispatch to Provider API (Resend / SendGrid)
+│
+└── Try / Catch Block (Log error without aborting parent DB record)
 
-POSices/:id/srovi Password Reset and Invoice Delivery.de: Controller Integration
+6. Business Rules
 
-[ ] Buildd giolation
+Email dispatch failures should be caught gracefully. If an email fails to send, return an informative response to the user without rolling back a successfully created database record.
 
-Attempting to dispatch an email for an invoice belonging to another user.
+Always retrieve API credentials (RESEND_API_KEY, EMAIL_FROM) safely from validated environment variables.
 
-404 Not Found
+7. Validation
 
-Entity Missing
+Validate target recipient email addresses using Zod email schema before attempting API network dispatch.
 
-Target invoiceId does not exist in PostgreSQL.
+8. Authorization
 
-502 Bad Gateway
+Action
 
-Vendor Error
+Invoice Owner
 
-External email provider API unreachable or rejected API credentials.
+Other User
 
-12. Implementation Checklist
+Send Invoice Email
 
-Setup & Configuration
+Yes
 
-[ ] Choose transactional provider (e.g., Resend via @resend/node or Nodemailer via standard SMTP).
+No
 
-[ ] Add provider API key and sender metadata to environment variables (RESEND_API_KEY, EMAIL_FROM).
+9. Edge Cases
 
-[ ] Validate environment variables inside config/env.ts.
+Invalid Client Email: Address format caught by Zod before calling provider.
 
-Service & Templates
+Provider API Outage / Rate Limit: Catch block catches provider error, records incident in logs, and informs user email delivery failed.
 
-[ ] Build services/email.service.ts module interface.
+10. Errors
 
-[ ] Build reusable responsive HTML layout templates using clean inline CSS styling.
+400 Bad Request — Recipient email missing or invalid.
 
-[ ] Implement sendPasswordResetEmail method.
+502 Bad Gateway / 500 Internal Error — Mail provider server rejected transmission.
 
-[ ] Implement sendWelcomeEmail method.
+11. Implementation Checklist
 
-[ ] Implement sendInvoiceEmail method with binary attachment handling.
+[ ] Install provider library (e.g., resend or nodemailer).
 
-[ ] Implement sendPaymentReceiptEmail method.
+[ ] Build reusable HTML email template generator (src/utils/emailTemplates.ts).
 
-Controllers & Routes
+[ ] Implement EmailService class (src/services/email.service.ts).
 
-[ ] Implement Zod validation schema for invoice dispatch.
+[ ] Wire sendInvoice endpoint controller to EmailService.
 
-[ ] Implement sendInvoiceEmailController in invoice.controller.ts.
+12. Testing Checklist
 
-[ ] Connect PDF buffer generation service to email dispatcher.
+[ ] Triggering password reset dispatches email with valid token link.
 
-[ ] Wire up route POST /api/v1/invoices/:id/send.
+[ ] Dispatching invoice to valid email address delivers message containing public invoice URL.
 
-[ ] Wire up route POST /api/v1/invoices/:id/remind.
+13. Definition of Done
 
-13. Testing Checklist
-
-Password Reset Flow
-
-[ ] Requesting password reset sends email containing correct unhashed token URL.
-
-Invoice Delivery Endpoint
-
-[ ] Calling POST /api/v1/invoices/:id/send delivers email with valid PDF attachment.
-
-[ ] Email recipient defaults to client's email if body parameter is omitted.
-
-[ ] Custom message and subject override defaults when provided in body.
-
-[ ] Sending invoice updates status from DRAFT to UNPAID and logs activity.
-
-[ ] Attempting to send an invoice belonging to another user returns 403 Forbidden.
-
-Robustness
-
-[ ] Invalid email address payload returns 400 Bad Request.
-
-[ ] Simulated email provider network failure returns 502 Bad Gateway with clear messaging.
-
-14. Definition of Done
-
-The Email module is complete when:
-
-All transactional emails (password reset, welcome, invoice dispatch, receipt confirmation) deliver reliably to inbox targets.
-
-Invoices are attached to outbound messages as valid binary PDF buffers without writing temporary files to disk.
-
-Express controllers are isolated from third-party vendor SDK implementations.
-
-Ownership rules and validation schemas block unauthorized or malformed requests.
+The module is complete when transactional emails for authentication, password recovery, and invoice delivery are dispatched cleanly through an external provider without blocking core controller flows on failure.

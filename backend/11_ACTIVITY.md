@@ -1,143 +1,137 @@
-Markdown# 11 - ACTIVITY AUDIT TRAIL MODULE
+ACTIVITY MODULE
 
-## 1. Purpose
+1. Purpose
 
-The **Activity Audit Trail Module** is responsible for recording, persisting, and retrieving a chronological ledger of all key business events and user operations within the Settled SaaS invoicing system.
+The Activity module records an immutable audit log of important system actions (e.g., invoice created, payment received, client updated, password changed) to give users full historical visibility over their business operations.
 
-### Why Settled Needs It
+2. What I Already Have
 
-In a business invoicing platform, trust, accountability, and traceability are essential:
+[ ] Get activity logs (GET /api/v1/activities)
 
-- **Accountability & Compliance:** Users must know _who_ created, updated, sent, paid, or deleted an invoice or client record, and _when_ the action took place.
-- **Support & Troubleshooting:** When a payment discrepancy arises or a client claims they never received an invoice, activity logs provide an immutable timeline of events.
-- **Contextual Insights:** Gives business owners a unified feed of daily business activity across team members, clients, and payment events.
+[ ] Internal Activity Logging Service engine
 
----
+3. Features Required
 
-## 2. What I Already Have
+MVP / Required
 
-Based on existing endpoints:
+Activity Prisma Model for persisting system events.
 
-- [ ] Needs implementation (No activity audit features exist in the baseline route map)
+Internal service helper (ActivityService.log()) invoked by core business modules.
 
----
+Paginated listing endpoint for displaying audit activity feeds to users.
 
-## 3. Features Required
+Important
 
-### MVP / Required
+Filtering activity feeds by event type (INVOICE_CREATED, PAYMENT_RECEIVED, CLIENT_CREATED).
 
-- System-wide activity event logging service (`ActivityService.log()`).
-- Immutable activity log records tied to `userId` and workspace context.
-- Support for key invoice lifecycle events (created, updated, sent, marked as paid, cancelled, deleted).
-- Support for client lifecycle events (created, updated, deleted).
-- Endpoint to retrieve paginated activity streams for the authenticated user.
+Later / Optional
 
-### Important
+Export activity audit logs to CSV.
 
-- Metadata snapshotting (e.g., storing IP address, user agent, old vs. new values for updates).
-- Activity filtering by entity type (`INVOICE`, `CLIENT`, `PAYMENT`, `USER`, `SETTINGS`).
-- Search activity feed by entity title or keyword.
+4. Endpoint Map
 
-### Later / Optional
+GET /api/v1/activities
 
-- Workspace team-member attribution (showing which sub-user performed which action).
-- Export activity logs to CSV/JSON for compliance auditing.
+Access: Authenticated (protect)
 
----
+Purpose: Retrieve paginated audit history for logged-in user.
 
-## 4. Endpoint Map
+Query Params: ?page=1&limit=20&type=PAYMENT_RECEIVED
 
-### GET /api/v1/activity
+Response: 200 OK — { status: "success", results: N, data: { activities } }
 
-- **Purpose:** Retrieve paginated activity feed for the authenticated user.
-- **Authentication:** Required (JWT).
-- **Authorization:** Authenticated user can only view activities linked to their own account (`userId`).
-- **Query Parameters:**
-  - `page` (optional, default: `1`): Page number.
-  - `limit` (optional, default: `20`): Items per page.
-  - `entityType` (optional, enum: `INVOICE`, `CLIENT`, `PAYMENT`, `USER`, `SETTINGS`): Filter by resource.
-  - `startDate` / `endDate` (optional, ISO date string): Range filtering.
-- **Response (`200 OK`):**
-  ```json
-  {
-    "status": "success",
-    "data": {
-      "activities": [
-        {
-          "id": "act_8f91a2b3",
-          "action": "INVOICE_SENT",
-          "entityType": "INVOICE",
-          "entityId": "inv_99201",
-          "description": "Sent Invoice #INV-2026-001 to ACME Corp",
-          "metadata": {
-            "clientEmail": "billing@acme.com",
-            "amount": 250000
-          },
-          "createdAt": "2026-09-12T14:30:00.000Z"
-        }
-      ],
-      "pagination": {
-        "page": 1,
-        "limit": 20,
-        "total": 45,
-        "totalPages": 3
-      }
-    }
-  }
-  ```
+5. Database Requirements
 
-5. Database RequirementsPrisma Schema DefinitionCode snippetenum ActivityEntityType {
-   USER
-   CLIENT
-   INVOICE
-   PAYMENT
-   SETTINGS
-   }
+User (1) ──── (N) Activity
 
-model Activity {
-id String @id @default(cuid())
-userId String
-user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-action String // e.g., "INVOICE_CREATED", "PAYMENT_RECEIVED"
-entityType ActivityEntityType
-entityId String? // Associated entity ID (e.g., invoiceId)
-description String
-metadata Json? // Flexible contextual JSON data
-ipAddress String?
-userAgent String?
-createdAt DateTime @default(now())
+Activity Model:
+├── id (UUID)
+├── userId (UUID, Foreign Key)
+├── type (String) <-- e.g., "INVOICE_CREATED", "PAYMENT_RECEIVED"
+├── description (String) <-- e.g., "Invoice #INV-001 sent to Acme Corp"
+├── metadata (Json, Optional) <-- { invoiceId, amount, clientId }
+├── createdAt (DateTime)
 
-@@index([userId, createdAt(sort: Desc)])
-@@index([userId, entityType])
-@@index([entityType, entityId])
-}
+Indexes: Index on (userId, createdAt) for rapid timeline sorting.
 
-6.  Data FlowInternal Service Action (e.g., Payment Verified)
-    ↓
-    ActivityService.log({ userId, action, entityType, entityId, description, metadata })
-    ↓
-    Prisma (Async non-blocking write or transaction inclusion)
-    ↓
-    PostgreSQL (`Activity` table)
-    ↓
-    Activity feed updated in DB 7. Business RulesImmutability: Activity logs can NEVER be updated or deleted by normal users or clients.Non-Blocking Execution: Logging operations should fail gracefully without breaking the primary business operation (e.g., failing to create an activity entry must not abort a successful payment capture).Strict Data Isolation: Users must never be able to view activities belonging to another userId.8. ValidationQuery Schema (Zod)TypeScriptimport { z } from 'zod';
+6. System Architecture: Activity vs. Notification
 
-export const activityQuerySchema = z.object({
-query: z.object({
-page: z.string().optional().transform((val) => (val ? parseInt(val, 10) : 1)),
-limit: z.string().optional().transform((val) => (val ? parseInt(val, 10) : 20)),
-entityType: z.enum(['USER', 'CLIENT', 'INVOICE', 'PAYMENT', 'SETTINGS']).optional(),
-startDate: z.string().datetime().optional(),
-endDate: z.string().datetime().optional(),
-}),
-}); 9. Authorization MatrixActionNormal UserAdminView own activitiesYesYesView another user's activitiesNoYesClear / delete activity logsNoNo (System system-only purge)
+It is critical to distinguish between Activity and Notification:
 
-10. Edge CasesMissing Associated Entity: An entity (e.g., Client) is deleted after an activity is logged.Resolution: Keep entityId as a plain string rather than a hard foreign key with RESTRICT, or set onDelete: SetNull/preserve plain ID so history remains intact.High Volume Activity Logs: DB table scaling.Resolution: Index on (userId, createdAt) is mandatory for efficient pagination.
+Aspect
 
-11. Errors & HTTP Status Codes400 Bad Request — Invalid filter dates or pagination params.401 Unauthorized — Missing or invalid JWT.500 Internal Server Error — Database query failure.
+Activity Log
 
-12. Implementation ChecklistFoundation[ ] Add ActivityEntityType enum and Activity model to schema.prisma.[ ] Run npx prisma migrate dev --name init_activity_module.[ ] Create ActivityService with decoupled .log() helper function.API & Endpoints[ ] Create activityQuerySchema with Zod.[ ] Create ActivityController.getUserActivities.[ ] Create route GET /api/v1/activity protected by auth middleware.Service Integration[ ] Hook ActivityService.log() into AuthService (login, password reset).[ ] Hook ActivityService.log() into ClientService (created, updated, deleted).[ ] Hook ActivityService.log() into InvoiceService (created, sent, paid, deleted).[ ] Hook ActivityService.log() into PaymentService (payment received).
+Notification
 
-13. Testing Checklist[ ] GET /api/v1/activity returns 200 OK with paginated records.[ ] Perform an action (e.g., create invoice) and confirm a new record appears in activity feed.[ ] Verify filtering by entityType=INVOICE returns only invoice events.[ ] Verify user cannot retrieve another user's activity logs (403 / isolated data).
+Definition
 
-14. Definition of DoneThis module is complete when every critical state change across Settled triggers a non-blocking activity log write, and users can retrieve a paginated history of their account events via the /api/v1/activity endpoint.
+An audit trail of what happened in the system.
+
+An intentional alert of what needs attention.
+
+Target Audience
+
+User reviewing system operations timeline.
+
+Actionable badge prompt requiring user acknowledgment.
+
+Mutable State
+
+Immutable (No read/unread status).
+
+Mutable (isRead = true / false).
+
+7. Business Rules
+
+Activity records are strictly read-only once written. No UPDATE or DELETE endpoints shall exist for activity logs.
+
+Logging failures should run asynchronously or catch internal exceptions so that audit logging never blocks core business operations.
+
+8. Validation
+
+Query Params: page (int >= 1), limit (int 1..100), type (string).
+
+9. Authorization
+
+Action
+
+Owner
+
+Other User
+
+Admin
+
+View Activity Feed
+
+Yes
+
+No
+
+Yes
+
+10. Edge Cases
+
+High volume activity generation: Add proper database indexing on userId and createdAt to maintain query performance.
+
+11. Implementation Checklist
+
+[ ] Add Activity model to schema.prisma.
+
+[ ] Migrate database.
+
+[ ] Build central ActivityService.log({ userId, type, description, metadata }).
+
+[ ] Attach activity logging calls to Invoice creation, Payment confirmation, and Client updates.
+
+[ ] Implement GET /api/v1/activities route.
+
+12. Testing Checklist
+
+[ ] Creating an invoice generates an INVOICE_CREATED activity record automatically.
+
+[ ] User can fetch paginated activity records via API.
+
+13. Definition of Done
+
+The module is complete when critical application events automatically write immutable audit records to the database and users can view their operational feed via paginated API calls.

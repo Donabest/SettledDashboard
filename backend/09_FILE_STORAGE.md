@@ -85,25 +85,25 @@ Upload Storage Outage: Catch cloud provider errors and return 502 Bad Gateway wi
 
 Upload Middleware & Service
 
-[ ] Configure multer with memory storage and limits in middleware/upload.ts.
+[x] Configure multer with memory storage and limits in middleware/upload.ts.
 
-[ ] Create cloud storage wrapper in services/storage.service.ts (S3 or Supabase Storage client).
+[x] Create cloud storage wrapper in services/storage.service.ts (S3 or Supabase Storage client).
 
 Controller
 
-[ ] Build settingsController.uploadLogo.
+[x] Build settingsController.uploadLogo.
 
-[ ] Implement old image deletion logic.
+[x] Implement old image deletion logic.
 
-[ ] Attach upload.single('logo') middleware to logo update route.
+[x] Attach upload.single('logo') middleware to logo update route.
 
 9. Testing Checklist
 
-[ ] PNG and JPEG images under 2MB upload successfully and return a valid public URL.
+[x] PNG and JPEG images under 2MB upload successfully and return a valid public URL.
 
-[ ] Uploading non-image files (.pdf, .exe) triggers 400 Bad Request.
+[x] Uploading non-image files (.pdf, .exe) triggers 400 Bad Request.
 
-[ ] Replacing a logo deletes the previous file key from cloud storage.
+[x] Replacing a logo deletes the previous file key from cloud storage.
 
 10. Definition of Done
 
