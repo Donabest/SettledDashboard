@@ -202,30 +202,32 @@ export const forgetPassword = catchAsync(async (req, res, next) => {
 
   const resetURL = `${req.protocol}://${req.get("host")}/api/v1/user/resetPassword/${resetToken}`;
 
-  const message = `Forgot your password?No worries. A password reset was requested for your account. Use the link below to password by submitting your new password and confirming it:${resetURL}. \nIf you didn't request this password reset, please ignore this email. Your account is still secure and no changes have been made.`;
+  try {
+    await new Email({
+      name: currentUser.name,
+      email: req.body.email,
+      subject: "Your password reset token (valid for 10min)",
+    }).sendResetPasswordEmail({
+      name: currentUser.name,
+      resetURL,
+      expiresIn: "10min",
+    });
 
-  // try {
-  //   await sendEmail({
-  //     email: req.body.email,
-  //     subject: "Your password reset token (valid for 10min)",
-  //     message,
-  //   });
+    res.status(200).json({
+      status: "success",
+      message: "Please check your inbox for link to reset your password",
+    });
+  } catch (err) {
+    currentUser.passwordResetToken = null;
+    currentUser.passwordResetTokenExpires = null;
 
-  //   res.status(200).json({
-  //     status: "success",
-  //     message: "Please check your inbox for link to reset your password",
-  //   });
-  // } catch (err) {
-  //   currentUser.passwordResetToken = null;
-  //   currentUser.passwordResetTokenExpires = null;
-
-  //   return next(
-  //     new AppError(
-  //       "There was an error sending email,Please try again later!",
-  //       500,
-  //     ),
-  //   );
-  // }
+    return next(
+      new AppError(
+        "There was an error sending email,Please try again later!",
+        500,
+      ),
+    );
+  }
 });
 
 export const resetPassword = catchAsync(

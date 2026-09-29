@@ -29,3 +29,9 @@ export type invoiceEmailType = {
   businessName: string;
   note: string | null;
 };
+
+export type resetPassswordType = {
+  name: string;
+  resetURL: string;
+  expiresIn: string;
+};

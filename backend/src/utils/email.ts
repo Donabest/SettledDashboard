@@ -2,7 +2,8 @@ import { Resend } from "resend";
 import { emailWelcomeTemplate } from "../template/emails/emailWelcomeTemplate.ts";
 import AppError from "./appError.ts";
 import { sendInvoiceEmailTemplate } from "../template/emails/emailInvoiceTemplate.ts";
-import type { invoiceEmailType } from "../lib/type.ts";
+import type { invoiceEmailType, resetPassswordType } from "../lib/type.ts";
+import { forgetPasswordTemplate } from "../template/emails/forgetPasswordEmailTemplate.ts";
 type optionsType = {
   name: string;
   email: string;
@@ -51,6 +52,17 @@ class Email {
       to: this.email,
       subject: this.subject,
       html: sendInvoiceEmailTemplate(invoice),
+    });
+
+    if (error) throw new AppError(error.message, 400);
+  }
+
+  async sendResetPasswordEmail(resetPass: resetPassswordType) {
+    const { error } = await resend.emails.send({
+      from: process.env.RESEND_FROM! || "Acme <onboarding@resend.dev>",
+      to: this.email,
+      subject: this.subject,
+      html: forgetPasswordTemplate(resetPass),
     });
 
     if (error) throw new AppError(error.message, 400);

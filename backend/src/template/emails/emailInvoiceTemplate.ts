@@ -45,18 +45,44 @@ export const sendInvoiceEmailTemplate = (invoice: invoiceEmailType) => `
               overflow: hidden;
             "
           >
-            <!-- Header -->
             <tr>
               <td style="padding: 28px 32px; border-bottom: 1px solid #eeeeee">
-                <div
-                  style="
-                    font-size: 22px;
-                    font-weight: 700;
-                    letter-spacing: -0.5px;
-                  "
+                <!-- Logo -->
+                <table
+                  role="presentation"
+                  cellspacing="0"
+                  cellpadding="0"
+                  border="0"
                 >
-                  Sett<span style="color: #00c853">✓</span>ed
-                </div>
+                  <tr>
+                    <td
+                      style="
+                        width: 36px;
+                        height: 36px;
+                        background-color: #17181c;
+                        border-radius: 8px;
+                        text-align: center;
+                        vertical-align: middle;
+                        color: #ffffff;
+                        font-size: 18px;
+                        font-weight: bold;
+                      "
+                    >
+                      S
+                    </td>
+
+                    <td
+                      style="
+                        padding-left: 10px;
+                        font-size: 20px;
+                        font-weight: 700;
+                        color: #17181c;
+                      "
+                    >
+                      Sett<span style="color: #00c853">✓</span>ed
+                    </td>
+                  </tr>
+                </table>
               </td>
             </tr>
 
