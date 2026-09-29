@@ -6,14 +6,13 @@ import { prisma } from "../lib/client.ts";
 import { correctPassword } from "../lib/passwordCompare.ts";
 import AppError from "../utils/appError.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
-
 import crypto from "crypto";
-import { sendEmail } from "../utils/email.ts";
 import {
   resetPasswordSchema,
   signUpUserSchema,
   updateMypasswordSchema,
 } from "../schemas/authzodSchema.ts";
+import Email from "../utils/email.ts";
 
 type tokenType = {
   token: string;
@@ -82,6 +81,12 @@ export const signUp = catchAsync(async (req, res, next) => {
     },
     select: safeUserSelect,
   });
+
+  await new Email({
+    email,
+    subject: "Account Creation",
+    name,
+  }).sendWelcomeEmail();
 
   createSignIn(newUser, res, 201);
 });
@@ -199,28 +204,28 @@ export const forgetPassword = catchAsync(async (req, res, next) => {
 
   const message = `Forgot your password?No worries. A password reset was requested for your account. Use the link below to password by submitting your new password and confirming it:${resetURL}. \nIf you didn't request this password reset, please ignore this email. Your account is still secure and no changes have been made.`;
 
-  try {
-    await sendEmail({
-      email: req.body.email,
-      subject: "Your password reset token (valid for 10min)",
-      message,
-    });
+  // try {
+  //   await sendEmail({
+  //     email: req.body.email,
+  //     subject: "Your password reset token (valid for 10min)",
+  //     message,
+  //   });
 
-    res.status(200).json({
-      status: "success",
-      message: "Please check your inbox for link to reset your password",
-    });
-  } catch (err) {
-    currentUser.passwordResetToken = null;
-    currentUser.passwordResetTokenExpires = null;
+  //   res.status(200).json({
+  //     status: "success",
+  //     message: "Please check your inbox for link to reset your password",
+  //   });
+  // } catch (err) {
+  //   currentUser.passwordResetToken = null;
+  //   currentUser.passwordResetTokenExpires = null;
 
-    return next(
-      new AppError(
-        "There was an error sending email,Please try again later!",
-        500,
-      ),
-    );
-  }
+  //   return next(
+  //     new AppError(
+  //       "There was an error sending email,Please try again later!",
+  //       500,
+  //     ),
+  //   );
+  // }
 });
 
 export const resetPassword = catchAsync(
