@@ -6,6 +6,18 @@ import * as factory from "./handleFactory.ts";
 import type { paramId, paramSlug } from "../lib/type.ts";
 import AppError from "../utils/appError.ts";
 import * as service from "../services/invoiceService.ts";
+import Email from "../utils/email.ts";
+
+type BusinessSnapshot = {
+  businessName: string;
+  invoicePrefix: string;
+  invoiceNumber: string;
+};
+
+type clientSnapshot = {
+  name: string;
+  email: string;
+};
 
 export const createInvoice = catchAsync(async (req: Request, res) => {
   const invoice = await service.invoiceService(req);
@@ -138,3 +150,47 @@ export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
   });
   SendExtraInvoice(invoices, res);
 });
+
+export const sendInvoiceEmailToClient = catchAsync(
+  async (req: Request<paramId>, res, next) => {
+    const invoice = await prisma.invoice.findFirst({
+      where: { id: req.params.id, userId: req.user.id },
+      include: {
+        user: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    if (!invoice)
+      throw new AppError(`No invoice with an id: ${req.params.id}`, 400);
+
+    const business = invoice.businessSnapshot as BusinessSnapshot;
+    const client = invoice.clientSnapshot as clientSnapshot;
+    const emailInvoice = {
+      clientName: client.name,
+      invoiceNumber: business.invoiceNumber,
+      invoicePrefix: business.invoicePrefix,
+      status: invoice.status,
+      invoiceTitle: invoice.title,
+      total: invoice.total,
+      dueDate: invoice.dueDate.toLocaleString(),
+      businessName: business.businessName ?? invoice.user.name,
+      note: invoice.notes,
+    };
+
+    await new Email({
+      name: business.businessName ?? invoice.user.name,
+      email: client.email,
+      subject: "You have received an invoice",
+    }).sendInvoiceEmail(emailInvoice);
+
+    res.status(200).json({
+      status: "success",
+      message: "Invoice sent successfully",
+    });
+  },
+);

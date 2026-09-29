@@ -1,6 +1,10 @@
+import type { Prisma } from "../../generated/prisma/client.ts";
+import type { status } from "../../generated/prisma/enums.ts";
+
 export interface paramId {
   id: string;
 }
+
 export interface paramSlug {
   slug: string;
 }
@@ -13,3 +17,15 @@ export interface customHttpError extends Error {
   status: string;
   isOperational: boolean;
 }
+
+export type invoiceEmailType = {
+  clientName: string;
+  invoiceNumber: string;
+  invoicePrefix: string;
+  status: status;
+  invoiceTitle: string;
+  total: Prisma.Decimal;
+  dueDate: string;
+  businessName: string;
+  note: string | null;
+};

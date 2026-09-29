@@ -1,4 +1,4 @@
-export const emailTemplate = (content: string) => `
+export const emailWelcomeTemplate = (content: string) => `
 <!doctype html>
 <html lang="en">
   <head>
@@ -134,11 +134,6 @@ export const emailTemplate = (content: string) => `
         </div>
         <!-- Main Content -->
         <div class="content">
-          <img
-            src="https://logo-287238357808-eu-north-1-an.s3.eu-north-1.amazonaws.com/email-asset/undraw_welcome-cats_tw36.svg"
-            alt="Welcome to Settled"
-            class="welcome-svg"
-          />
           ${content}
           <!-- Support -->
           <div class="support">

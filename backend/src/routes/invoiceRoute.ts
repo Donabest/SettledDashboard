@@ -21,6 +21,9 @@ router
   .post(invoiceController.createInvoice);
 
 router.get("/:invoiceId/pdf", invoicePdfController.downloadInvoicePdf);
+
+router.post("/:id/send", invoiceController.sendInvoiceEmailToClient);
+
 router
   .route("/:id")
   .get(invoiceController.getInvoice)

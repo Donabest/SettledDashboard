@@ -6,11 +6,11 @@ The Email module handles transactional email communications across Settled, incl
 
 2. What I Already Have
 
-[x] Send password reset email (Triggered during Auth forgotPassword)
+[] Send password reset email (Triggered during Auth forgotPassword)
 
-[ ] Send welcome email on signup (POST /api/v1/auth/signup)
+[x] Send welcome email on signup (POST /api/v1/auth/signup)
 
-[ ] Send invoice email to client (POST /api/v1/invoices/:id/send)
+[x] Send invoice email to client (POST /api/v1/invoices/:id/send)
 
 [ ] Send payment confirmation receipt
 

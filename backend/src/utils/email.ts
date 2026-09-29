@@ -1,11 +1,14 @@
 import { Resend } from "resend";
-import { emailTemplate } from "../template/emailTemplate.ts";
+import { emailWelcomeTemplate } from "../template/emails/emailWelcomeTemplate.ts";
 import AppError from "./appError.ts";
+import { sendInvoiceEmailTemplate } from "../template/emails/emailInvoiceTemplate.ts";
+import type { invoiceEmailType } from "../lib/type.ts";
 type optionsType = {
   name: string;
   email: string;
   subject: string;
 };
+
 const resend = new Resend(process.env.RESED_API_KEY);
 
 class Email {
@@ -23,7 +26,8 @@ class Email {
       from: process.env.RESEND_FROM! || "Acme <onboarding@resend.dev>",
       to: this.email,
       subject: this.subject,
-      html: emailTemplate(`
+      html: emailWelcomeTemplate(`
+        <img src="https://logo-287238357808-eu-north-1-an.s3.eu-north-1.amazonaws.com/email-asset/undraw_welcome-cats_tw36.svg" alt="Welcome to Settled" class="welcome-svg"/>
         <h1>Welcome to Settled, ${this.name}</h1>
         <p>
           Your account has been successfully created.
@@ -38,7 +42,18 @@ class Email {
         </div>`),
     });
 
-    if (error) return new AppError(error.message, 400);
+    if (error) throw new AppError(error.message, 400);
+  }
+
+  async sendInvoiceEmail(invoice: invoiceEmailType) {
+    const { error } = await resend.emails.send({
+      from: process.env.RESEND_FROM! || "Acme <onboarding@resend.dev>",
+      to: this.email,
+      subject: this.subject,
+      html: sendInvoiceEmailTemplate(invoice),
+    });
+
+    if (error) throw new AppError(error.message, 400);
   }
 }
 

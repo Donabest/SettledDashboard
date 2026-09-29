@@ -23,5 +23,4 @@ router.patch("/deleteMe", authController.protect, UserController.deleteMe);
 router.use(authController.protect, authController.redirectTo("Admin"));
 
 router.route("/").get(UserController.getAllUser);
-
 router.route("/:id").delete(UserController.deleteUser);
