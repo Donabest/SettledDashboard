@@ -57,22 +57,6 @@ export const sendInvoiceEmailTemplate = (invoice: invoiceEmailType) => `
                   <tr>
                     <td
                       style="
-                        width: 36px;
-                        height: 36px;
-                        background-color: #17181c;
-                        border-radius: 8px;
-                        text-align: center;
-                        vertical-align: middle;
-                        color: #ffffff;
-                        font-size: 18px;
-                        font-weight: bold;
-                      "
-                    >
-                      S
-                    </td>
-
-                    <td
-                      style="
                         padding-left: 10px;
                         font-size: 20px;
                         font-weight: 700;

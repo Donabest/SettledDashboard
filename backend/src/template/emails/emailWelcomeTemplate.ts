@@ -1,4 +1,4 @@
-export const emailWelcomeTemplate = (content: string) => `
+export const emailWelcomeTemplate = (name: string) => `
 <!doctype html>
 <html lang="en">
   <head>
@@ -134,7 +134,19 @@ export const emailWelcomeTemplate = (content: string) => `
         </div>
         <!-- Main Content -->
         <div class="content">
-          ${content}
+            <img src="https://logo-287238357808-eu-north-1-an.s3.eu-north-1.amazonaws.com/email-asset/undraw_welcome-cats_tw36.svg" alt="Welcome to Settled" class="welcome-svg"/>
+        <h1>Welcome to Settled, ${name}</h1>
+        <p>
+          Your account has been successfully created.
+          You're ready to start creating invoices and keeping your
+          business payments organized.
+        </p>
+
+        <div class="button-wrapper">
+          <a href="http://localhost:3000" class="button">
+            Go to dashboard
+          </a>
+        </div>
           <!-- Support -->
           <div class="support">
             <h2>Need help?</h2>

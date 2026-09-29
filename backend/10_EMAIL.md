@@ -12,7 +12,7 @@ The Email module handles transactional email communications across Settled, incl
 
 [x] Send invoice email to client (POST /api/v1/invoices/:id/send)
 
-[ ] Send payment confirmation receipt
+[] Send payment confirmation receipt
 
 3. Features Required
 
