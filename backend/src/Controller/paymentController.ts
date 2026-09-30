@@ -6,6 +6,23 @@ import crypto from "node:crypto";
 import AppError from "../utils/appError.ts";
 import { prisma } from "../lib/client.ts";
 import { paymentQuerySchema } from "../schemas/paymentzodSchema.ts";
+import { sendPaymentConfirmationEmail } from "../services/sendPaymentConfirmationEmail.ts";
+
+const selectInvoice = {
+  select: {
+    user: {
+      select: {
+        name: true,
+        email: true,
+      },
+    },
+    total: true,
+    paidAt: true,
+    id: true,
+    businessSnapshot: true,
+    clientSnapshot: true,
+  },
+};
 
 export const initializePayment = catchAsync(
   async (req: Request<paramInvoice>, res) => {
@@ -66,7 +83,7 @@ export const handlePaystackWebhook = catchAsync(async (req, res) => {
     }
 
     if (payment.paymentScheduleId) {
-      await prisma.$transaction(async (tx) => {
+      const invoice = await prisma.$transaction(async (tx) => {
         // 1. Mark actual payment as successful
         await tx.payment.update({
           where: { id: payment.id },
@@ -105,15 +122,19 @@ export const handlePaystackWebhook = catchAsync(async (req, res) => {
           where: { invoiceId: payment.invoiceId, status: { not: "PAID" } },
         });
 
-        await tx.invoice.update({
+        const updatedInvoice = await tx.invoice.update({
           where: { id: payment.invoiceId },
           data: {
             status: remainingSchedules === 0 ? "PAID" : "PARTIALLY_PAID",
+            paidAt: new Date(),
           },
+          ...selectInvoice,
         });
+        return updatedInvoice;
       });
+      sendPaymentConfirmationEmail(invoice);
     } else {
-      await prisma.$transaction(async (tx) => {
+      const invoice = await prisma.$transaction(async (tx) => {
         await tx.payment.update({
           where: { id: payment.id },
           data: {
@@ -123,15 +144,19 @@ export const handlePaystackWebhook = catchAsync(async (req, res) => {
           },
         });
 
-        await tx.invoice.update({
+        const updatedInvoice = await tx.invoice.update({
           where: {
             id: payment.invoiceId,
           },
           data: {
             status: "PAID",
+            paidAt: new Date(),
           },
+          ...selectInvoice,
         });
+        return updatedInvoice;
       });
+      sendPaymentConfirmationEmail(invoice);
     }
   }
 

@@ -70,6 +70,7 @@ export const invoiceService = async (req: Request) => {
         taxTotal,
         discount,
         total,
+        paidAt: null,
         notes: note,
         splitPayment,
         items: { create: calculatedItems },

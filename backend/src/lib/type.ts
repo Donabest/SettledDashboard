@@ -35,3 +35,14 @@ export type resetPassswordType = {
   resetURL: string;
   expiresIn: string;
 };
+
+export type paymentEmailType = {
+  name: string;
+  invoiceNumber: string;
+  invoicePrefix: string;
+  clientName: string;
+  currency: string;
+  total: Prisma.Decimal;
+  paidAt: string | undefined;
+  invoiceUrl: string;
+};

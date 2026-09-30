@@ -59,7 +59,7 @@ model invoice {
   dueDate          DateTime
   payments         Payment[]
   splitPayment     Boolean            @default(false)
-
+  paidAt            DateTime?         
   paymentSchedule PaymentSchedule[]
 
   @@unique([userId, number])
