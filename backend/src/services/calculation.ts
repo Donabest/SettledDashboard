@@ -40,7 +40,7 @@ export function calculateInvoiceTotal(
 }
 
 export function calculatePaymentSplitPer(
-  schedule: { percentage: number; description: string }[],
+  schedule: { percentage: number; description: string; dueDate: string }[],
   total: Prisma.Decimal,
 ) {
   const totalPercentage = schedule.reduce(

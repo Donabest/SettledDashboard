@@ -10,6 +10,7 @@ const schedulePayment = z
   .object({
     percentage: z.int().min(1).max(100),
     description: z.string(),
+    dueDate: z.iso.datetime(),
   })
   .strict();
 

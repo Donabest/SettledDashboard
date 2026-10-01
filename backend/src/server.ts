@@ -1,4 +1,5 @@
 import { app } from "./app.ts";
+import { startReminderJob } from "./jobs/reminderJob.ts";
 
 process.on("uncaughtException", (err) => {
   console.log(err.name, err.message);
@@ -10,6 +11,8 @@ const PORT = 2000;
 const server = app.listen(PORT, () =>
   console.log(`Settled running at ${PORT}`),
 );
+
+startReminderJob();
 
 process.on("unhandledRejection", (err: Error) => {
   console.log(err.name, err.message);

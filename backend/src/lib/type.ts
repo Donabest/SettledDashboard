@@ -46,3 +46,14 @@ export type paymentEmailType = {
   paidAt: string | undefined;
   invoiceUrl: string;
 };
+
+export type invoiceReminderType = {
+  clientName: string;
+  businessName: string;
+  invoiceNumber: string;
+  invoicePrefix: string;
+  total: Prisma.Decimal;
+  currency: string;
+  dueDate: string;
+  paymentUrl: string;
+};

@@ -4,11 +4,13 @@ import AppError from "./appError.ts";
 import { sendInvoiceEmailTemplate } from "../template/emails/emailInvoiceTemplate.ts";
 import type {
   invoiceEmailType,
+  invoiceReminderType,
   paymentEmailType,
   resetPassswordType,
 } from "../lib/type.ts";
 import { forgetPasswordTemplate } from "../template/emails/forgetPasswordEmailTemplate.ts";
 import { paymentTemplate } from "../template/emails/paymentEmailTemplate.ts";
+import { reminderTemplate } from "../template/emails/reminderEmailTemplate.ts";
 type optionsType = {
   name: string;
   email: string;
@@ -66,6 +68,17 @@ class Email {
       to: this.email,
       subject: this.subject,
       html: paymentTemplate(inv),
+    });
+
+    if (error) throw new AppError(error.message, 400);
+  }
+
+  async sendReminderEmail(inv: invoiceReminderType, isOverdue = false) {
+    const { error } = await resend.emails.send({
+      from: process.env.RESEND_FROM! || "Acme <onboarding@resend.dev>",
+      to: this.email,
+      subject: this.subject,
+      html: reminderTemplate(inv, isOverdue),
     });
 
     if (error) throw new AppError(error.message, 400);

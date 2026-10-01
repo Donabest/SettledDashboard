@@ -35,6 +35,11 @@ enum PaymentScheduleStatus {
   PAID
 }
 
+enum ReminderType {
+  BEFORE_DUE
+  OVERDUE
+}
+
 model invoice {
   id               String             @id @default(cuid())
   userId           String
@@ -46,9 +51,9 @@ model invoice {
   client           Client             @relation(fields: [clientId], references: [id])
   items            InvoiceLineItems[]
   subtotal         Decimal
-  taxRate          Decimal              @default(0.0)
-  taxTotal         Decimal              @default(0.0)
-  discount         Decimal              @default(0.0)
+  taxRate          Decimal            @default(0.0)
+  taxTotal         Decimal            @default(0.0)
+  discount         Decimal            @default(0.0)
   total            Decimal
   notes            String?
   clientSnapshot   Json
@@ -59,8 +64,9 @@ model invoice {
   dueDate          DateTime
   payments         Payment[]
   splitPayment     Boolean            @default(false)
-  paidAt            DateTime?         
-  paymentSchedule PaymentSchedule[]
+  paidAt           DateTime?
+  paymentSchedule  PaymentSchedule[]
+  invoiceReminders InvoiceReminder[]
 
   @@unique([userId, number])
   @@index([slug])
@@ -124,7 +130,7 @@ model InvoiceLineItems {
   invoice     invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   description String
   quantity    Decimal
-  unitPrice   Decimal 
+  unitPrice   Decimal
   amount      Decimal
 }
 
@@ -135,14 +141,16 @@ model PaymentSchedule {
   percentage  Decimal
   amount      Decimal
   description String
-  dueDate     DateTime?
+  dueDate     DateTime
   status      PaymentScheduleStatus @default(PENDING)
   createdAt   DateTime              @default(now())
   updatedAt   DateTime              @updatedAt
   order       Int
   payments    Payment[]
+  invoiceReminders InvoiceReminder[]
 
-  @@unique([invoiceId,order])
+
+  @@unique([invoiceId, order])
 }
 
 model Payment {
@@ -159,5 +167,18 @@ model Payment {
   createdAt         DateTime         @default(now())
 }
 
+model InvoiceReminder {
+  id        String       @id @default(uuid())
+  invoiceId String
+  paymentScheduleId String?
+  type      ReminderType
+  sentAt    DateTime     @default(now())
+  automatic Boolean      @default(true)
+  invoice   invoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  paymentSchedule PaymentSchedule? @relation(fields: [paymentScheduleId], references: [id], onDelete:Cascade)
 
+
+  @@index([invoiceId])
+  @@index([paymentScheduleId,sentAt])
+}
 

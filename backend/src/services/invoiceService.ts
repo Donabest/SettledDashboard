@@ -12,6 +12,7 @@ import {
   calculateInvoiceTotal,
   calculatePaymentSplitPer,
 } from "./calculation.ts";
+import { addDays } from "date-fns";
 
 export const invoiceService = async (req: Request) => {
   const result = invoiceSchema.safeParse(req.body);
@@ -130,6 +131,7 @@ export const invoiceService = async (req: Request) => {
               amount: total.mul(0.5),
               description: "Upfront Deposit",
               status: "PENDING",
+              dueDate: createInvoice.createdAt,
             },
             {
               invoiceId: createInvoice.id,
@@ -138,6 +140,7 @@ export const invoiceService = async (req: Request) => {
               amount: total.mul(0.5),
               description: "Final Balance",
               status: "ON_HOLD",
+              dueDate: addDays(createInvoice.createdAt, 30),
             },
           ],
         });
