@@ -1,4 +1,4 @@
-import { addDays, differenceInMinutes, startOfDay } from "date-fns";
+import { addDays, differenceInDays, startOfDay } from "date-fns";
 import { prisma } from "../lib/client.ts";
 import { sendInvoiceReminder } from "../helper/sendInvoiceReminder.ts";
 
@@ -108,7 +108,7 @@ export async function remindOverDue() {
     });
 
     const shouldSend =
-      !lastReminder || differenceInMinutes(now, lastReminder.sentAt) >= 2;
+      !lastReminder || differenceInDays(now, lastReminder.sentAt) >= 2;
 
     if (!shouldSend) continue;
 
@@ -126,7 +126,7 @@ export async function remindOverDue() {
     });
 
     const shouldSend =
-      !lastReminder || differenceInMinutes(now, lastReminder.sentAt) >= 2;
+      !lastReminder || differenceInDays(now, lastReminder.sentAt) >= 2;
 
     if (!shouldSend) continue;
 
