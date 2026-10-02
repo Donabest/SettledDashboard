@@ -29,59 +29,35 @@ class Email {
     this.subject = options.subject;
   }
 
-  async sendWelcomeEmail() {
+  private async sendEmail(html: string) {
     const { error } = await resend.emails.send({
       from: process.env.RESEND_FROM! || "Acme <onboarding@resend.dev>",
       to: this.email,
       subject: this.subject,
-      html: emailWelcomeTemplate(this.name),
+      html,
     });
 
     if (error) throw new AppError(error.message, 400);
+  }
+
+  async sendWelcomeEmail() {
+    this.sendEmail(emailWelcomeTemplate(this.name));
   }
 
   async sendInvoiceEmail(invoice: invoiceEmailType) {
-    const { error } = await resend.emails.send({
-      from: process.env.RESEND_FROM! || "Acme <onboarding@resend.dev>",
-      to: this.email,
-      subject: this.subject,
-      html: sendInvoiceEmailTemplate(invoice),
-    });
-
-    if (error) throw new AppError(error.message, 400);
+    this.sendEmail(sendInvoiceEmailTemplate(invoice));
   }
 
   async sendResetPasswordEmail(resetPass: resetPassswordType) {
-    const { error } = await resend.emails.send({
-      from: process.env.RESEND_FROM! || "Acme <onboarding@resend.dev>",
-      to: this.email,
-      subject: this.subject,
-      html: forgetPasswordTemplate(resetPass),
-    });
-
-    if (error) throw new AppError(error.message, 400);
+    this.sendEmail(forgetPasswordTemplate(resetPass));
   }
 
   async sendPaymentEmail(inv: paymentEmailType) {
-    const { error } = await resend.emails.send({
-      from: process.env.RESEND_FROM! || "Acme <onboarding@resend.dev>",
-      to: this.email,
-      subject: this.subject,
-      html: paymentTemplate(inv),
-    });
-
-    if (error) throw new AppError(error.message, 400);
+    this.sendEmail(paymentTemplate(inv));
   }
 
   async sendReminderEmail(inv: invoiceReminderType, isOverdue = false) {
-    const { error } = await resend.emails.send({
-      from: process.env.RESEND_FROM! || "Acme <onboarding@resend.dev>",
-      to: this.email,
-      subject: this.subject,
-      html: reminderTemplate(inv, isOverdue),
-    });
-
-    if (error) throw new AppError(error.message, 400);
+    this.sendEmail(reminderTemplate(inv, isOverdue));
   }
 }
 

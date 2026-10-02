@@ -57,3 +57,15 @@ export type invoiceReminderType = {
   dueDate: string;
   paymentUrl: string;
 };
+
+export type BusinessSnapshot = {
+  businessName: string;
+  invoicePrefix: string;
+  invoiceNumber: string;
+  currency: string;
+};
+
+export type clientSnapshot = {
+  name: string;
+  email: string;
+};

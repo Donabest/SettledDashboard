@@ -2,18 +2,7 @@ import type { JsonValue } from "@prisma/client/runtime/client";
 import type { Prisma, ReminderType } from "../../generated/prisma/client.ts";
 import Email from "../utils/email.ts";
 import { prisma } from "../lib/client.ts";
-
-type BusinessSnapshot = {
-  businessName: string;
-  invoicePrefix: string;
-  invoiceNumber: string;
-  currency: string;
-};
-
-type clientSnapshot = {
-  name: string;
-  email: string;
-};
+import type { BusinessSnapshot, clientSnapshot } from "../lib/type.ts";
 
 type Schedule = {
   id: string;

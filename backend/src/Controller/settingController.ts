@@ -5,9 +5,8 @@ import { catchAsync } from "../utils/catchAsync.ts";
 import { S3Client } from "@aws-sdk/client-s3";
 import multerS3 from "multer-s3";
 import multer from "multer";
-import path from "path";
 
-export const getUserSetting = catchAsync(async (req, res, next) => {
+export const getUserSetting = catchAsync(async (req, res) => {
   const userSetting = await prisma.userSettings.findUnique({
     where: { userId: req.user.id },
   });

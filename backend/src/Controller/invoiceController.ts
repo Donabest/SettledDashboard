@@ -3,21 +3,15 @@ import { prisma } from "../lib/client.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
 import { APIquery, SendExtraInvoice } from "../helper/APIquery.ts";
 import * as factory from "./handleFactory.ts";
-import type { paramId, paramSlug } from "../lib/type.ts";
+import type {
+  BusinessSnapshot,
+  clientSnapshot,
+  paramId,
+  paramSlug,
+} from "../lib/type.ts";
 import AppError from "../utils/appError.ts";
 import * as service from "../services/invoiceService.ts";
 import Email from "../utils/email.ts";
-
-type BusinessSnapshot = {
-  businessName: string;
-  invoicePrefix: string;
-  invoiceNumber: string;
-};
-
-type clientSnapshot = {
-  name: string;
-  email: string;
-};
 
 export const createInvoice = catchAsync(async (req: Request, res) => {
   const invoice = await service.invoiceService(req);
