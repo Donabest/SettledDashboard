@@ -6,7 +6,7 @@ The Email module handles transactional email communications across Settled, incl
 
 2. What I Already Have
 
-[] Send password reset email (Triggered during Auth forgotPassword)
+[x] Send password reset email (Triggered during Auth forgotPassword)
 
 [x] Send welcome email on signup (POST /api/v1/auth/signup)
 
@@ -102,19 +102,19 @@ Provider API Outage / Rate Limit: Catch block catches provider error, records in
 
 11. Implementation Checklist
 
-[ ] Install provider library (e.g., resend or nodemailer).
+[x] Install provider library (e.g., resend or nodemailer).
 
-[ ] Build reusable HTML email template generator (src/utils/emailTemplates.ts).
+[x] Build reusable HTML email template generator (src/utils/emailTemplates.ts).
 
-[ ] Implement EmailService class (src/services/email.service.ts).
+[x] Implement EmailService class (src/services/email.service.ts).
 
-[ ] Wire sendInvoice endpoint controller to EmailService.
+[x] Wire sendInvoice endpoint controller to EmailService.
 
 12. Testing Checklist
 
-[ ] Triggering password reset dispatches email with valid token link.
+[x] Triggering password reset dispatches email with valid token link.
 
-[ ] Dispatching invoice to valid email address delivers message containing public invoice URL.
+[x] Dispatching invoice to valid email address delivers message containing public invoice URL.
 
 13. Definition of Done
 
