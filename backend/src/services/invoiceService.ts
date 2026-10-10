@@ -172,44 +172,92 @@ export const updateInvoice = async (req: Request<paramId>) => {
   const invoiceUpdate = await prisma.$transaction(async (tx) => {
     const existingInvoice = await tx.invoice.findUnique({
       where: { id, userId: req.user.id },
-      include: { items: true },
+      include: { items: true, paymentSchedule: true },
     });
 
+    // checking invoice existence
     if (!existingInvoice)
       throw new AppError(`There is no invoice with id:(${id})`, 404);
 
+    // guard for checking paid invoice
     if (existingInvoice.status === "PAID")
       throw new AppError(
         "This invoice is already been paid,can't perform this action",
         404,
       );
 
+    //check for the client Identity provided
+    if (result.data.clientId !== undefined) {
+      const client = await tx.client.findUnique({
+        where: {
+          id: result.data.clientId,
+          userId: req.user.id,
+        },
+      });
+
+      if (!client) {
+        throw new AppError("Client not found", 404);
+      }
+    }
+
+    // save old or new items update
+    const financialFieldsChanged =
+      result.data.items !== undefined ||
+      result.data.discount !== undefined ||
+      result.data.taxRate !== undefined;
+
+    const hasPaidSchedule = existingInvoice.paymentSchedule.some(
+      (schedule) => schedule.status === "PAID",
+    );
+
+    if (hasPaidSchedule && financialFieldsChanged) {
+      throw new AppError(
+        "Invoice financial details cannot be changed after a payment has been made",
+        400,
+      );
+    }
+
+    const items =
+      result.data.items ??
+      existingInvoice.items.map((item) => ({
+        description: item.description,
+        quantity: Number(item.quantity),
+        unitPrice: Number(item.unitPrice),
+      }));
+
+    const taxRate = result.data.taxRate ?? +existingInvoice.taxRate;
+    const discount = result.data.discount ?? +existingInvoice.discount;
+
+    const { calculatedItems, taxTotal, total, subtotal } =
+      calculateInvoiceTotal(items, taxRate, discount);
+
+    const newTotal = financialFieldsChanged ? total : existingInvoice.total;
+
+    if (
+      financialFieldsChanged &&
+      existingInvoice.splitPayment &&
+      result.data.paymentSchedule === undefined
+    ) {
+      await Promise.all(
+        existingInvoice.paymentSchedule.map((schedule) =>
+          tx.paymentSchedule.update({
+            where: { id: schedule.id },
+            data: {
+              amount: newTotal.mul(schedule.percentage).div(100),
+            },
+          }),
+        ),
+      );
+    }
     const data: any = {
       title: result.data.title ?? existingInvoice.title,
-      status: result.data.status ?? existingInvoice.status,
       dueDate: result.data.dueDate ?? existingInvoice.dueDate,
       clientId: result.data.clientId ?? existingInvoice.clientId,
       notes: result.data.notes ?? existingInvoice.notes,
     };
 
-    if (
-      result.data.items !== undefined ||
-      result.data.discount !== undefined ||
-      result.data.taxRate !== undefined
-    ) {
-      const items =
-        result.data.items ??
-        existingInvoice.items.map((item) => ({
-          description: item.description,
-          quantity: Number(item.quantity),
-          unitPrice: Number(item.unitPrice),
-        }));
-
-      const taxRate = result.data.taxRate ?? +existingInvoice.taxRate;
-      const discount = result.data.discount ?? +existingInvoice.discount;
-      const { calculatedItems, taxTotal, total, subtotal } =
-        calculateInvoiceTotal(items, taxRate, discount);
-
+    // recalculate items update
+    if (financialFieldsChanged) {
       data.taxTotal = taxTotal;
       data.total = total;
       data.subtotal = subtotal;
@@ -226,11 +274,114 @@ export const updateInvoice = async (req: Request<paramId>) => {
       }
     }
 
+    // split to split update
+    if (existingInvoice.splitPayment && result.data.splitPayment) {
+      if (result.data.paymentSchedule !== undefined) {
+        if (hasPaidSchedule)
+          throw new AppError(
+            "This part of schedule invoice is already been paid,can't perform this action",
+            404,
+          );
+        const { totalPercentage, schedulePay } = calculatePaymentSplitPer(
+          result.data.paymentSchedule,
+          newTotal,
+        );
+
+        if (totalPercentage !== 100)
+          throw new AppError(
+            "Payment schedule percentages must equal 100%",
+            400,
+          );
+
+        await tx.paymentSchedule.deleteMany({ where: { invoiceId: id } });
+
+        await tx.paymentSchedule.createMany({
+          data: schedulePay.map((schedule, i) => ({
+            ...schedule,
+            invoiceId: id,
+            status: i === 0 ? "PENDING" : "ON_HOLD",
+            order: i + 1,
+          })),
+        });
+      }
+    }
+
+    // normal to split update
+    if (!existingInvoice.splitPayment && result.data.splitPayment) {
+      if (hasPaidSchedule) {
+        throw new AppError(
+          "This part of the schedule invoice has already been paid",
+          400,
+        );
+      }
+      if (result.data.paymentSchedule !== undefined) {
+        const { totalPercentage, schedulePay } = calculatePaymentSplitPer(
+          result.data.paymentSchedule,
+          newTotal,
+        );
+
+        if (totalPercentage !== 100)
+          throw new AppError(
+            "Payment schedule percentages must equal 100%",
+            400,
+          );
+
+        await tx.paymentSchedule.createMany({
+          data: schedulePay.map((schedule, i) => ({
+            ...schedule,
+            invoiceId: id,
+            status: i === 0 ? "PENDING" : "ON_HOLD",
+            order: i + 1,
+          })),
+        });
+      } else if (result.data.paymentSchedule === undefined) {
+        await tx.paymentSchedule.createMany({
+          data: [
+            {
+              invoiceId: existingInvoice.id,
+              percentage: 50,
+              order: 1,
+              amount: newTotal.mul(0.5),
+              description: "Upfront Deposit",
+              status: "PENDING",
+              dueDate: existingInvoice.dueDate,
+            },
+            {
+              invoiceId: existingInvoice.id,
+              order: 2,
+              percentage: 50,
+              amount: newTotal.mul(0.5),
+              description: "Final Balance",
+              status: "ON_HOLD",
+              dueDate: addDays(existingInvoice.dueDate, 30),
+            },
+          ],
+        });
+      }
+    }
+
+    // split to normal
+    if (existingInvoice.splitPayment && result.data.splitPayment === false) {
+      if (hasPaidSchedule) {
+        throw new AppError(
+          "Split payment cannot be disabled because a schedule has already been paid",
+          400,
+        );
+      }
+      await tx.paymentSchedule.deleteMany({ where: { invoiceId: id } });
+    }
+
+    if (result.data.splitPayment !== undefined) {
+      data.splitPayment = result.data.splitPayment;
+    }
+
+    // update
     return await tx.invoice.update({
       where: { id, userId: req.user.id },
       data,
       include: {
         items: true,
+        paymentSchedule: true,
       },
     });
   });
