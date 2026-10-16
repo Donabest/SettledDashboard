@@ -14,7 +14,7 @@ import NotificationSetting from "../components/notificationSetting";
 import InvocingSettings from "../components/invocingSettings";
 import BussinessSettings from "../components/bussinessSettings";
 import ProfileSettings from "../components/profileSettings";
-import { cn } from "@/lib/utils";
+import { cn } from "../lib/utils";
 import PageHeader from "../components/pageHeader";
 import DangerSettings from "../components/dangerSettings";
 import SecuritySetting from "../components/securitySetting";

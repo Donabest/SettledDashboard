@@ -13,6 +13,7 @@ import {
   updateMypasswordSchema,
 } from "../schemas/authzodSchema.ts";
 import Email from "../utils/email.ts";
+import { activityLog } from "../services/activityLog.ts";
 
 type tokenType = {
   token: string;
@@ -68,18 +69,30 @@ export const signUp = catchAsync(async (req, res, next) => {
   const { name, email, password } = safeUser.data;
   const hashPassword = await hash(password, 12);
 
-  const newUser = await prisma.user.create({
-    data: {
-      name,
-      email,
-      password: hashPassword,
+  const newUser = await prisma.$transaction(async (tx) => {
+    const user = await tx.user.create({
+      data: {
+        name,
+        email,
+        password: hashPassword,
 
-      // Create default user settings
-      userSettings: {
-        create: {},
+        // Create default user settings
+        userSettings: {
+          create: {},
+        },
       },
-    },
-    select: safeUserSelect,
+      select: safeUserSelect,
+    });
+
+    await activityLog(
+      {
+        userId: user.id,
+        type: "USER_SIGNED_UP",
+        description: "Created a Settled account",
+      },
+      tx,
+    );
+    return user;
   });
 
   await new Email({
@@ -87,7 +100,6 @@ export const signUp = catchAsync(async (req, res, next) => {
     subject: "Account Creation",
     name,
   }).sendWelcomeEmail();
-
   createSignIn(newUser, res, 201);
 });
 
@@ -260,15 +272,28 @@ export const resetPassword = catchAsync(
 
     const hashpassword = await hash(safeResetPasswordInput.data.password, 12);
 
-    const updatedUser = await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        password: hashpassword,
-        passwordResetTokenExpires: null,
-        passwordResetToken: null,
-        changePasswordAt: new Date(),
-      },
-      select: safeUserSelect,
+    const updatedUser = await prisma.$transaction(async (tx) => {
+      const userToUpdate = await tx.user.update({
+        where: { id: user.id },
+        data: {
+          password: hashpassword,
+          passwordResetTokenExpires: null,
+          passwordResetToken: null,
+          changePasswordAt: new Date(),
+        },
+        select: safeUserSelect,
+      });
+
+      await activityLog(
+        {
+          userId: user.id,
+          description: "Password Reset Successfully",
+          type: "PASSWORD_RESET_COMPLETED",
+        },
+        tx,
+      );
+
+      return userToUpdate;
     });
 
     createSignIn(updatedUser, res, 200);
@@ -293,12 +318,26 @@ export const updateMypassword = catchAsync(async (req, res, next) => {
     return next(new AppError("Please provide correct password or email", 400));
   }
 
-  const updateUser = await prisma.user.update({
-    where: { id: req.user.id },
-    data: {
-      password,
-    },
-    select: safeUserSelect,
+  const hashpassword = await hash(password, 12);
+
+  const updateUser = await prisma.$transaction(async (tx) => {
+    const userToUpdate = await tx.user.update({
+      where: { id: req.user.id },
+      data: {
+        password: hashpassword,
+      },
+      select: safeUserSelect,
+    });
+    await activityLog(
+      {
+        userId: req.user.id,
+        description: "Password Successfully Changed ",
+        type: "PASSWORD_CHANGED",
+      },
+      tx,
+    );
+
+    return userToUpdate;
   });
 
   createSignIn(updateUser, res, 200);

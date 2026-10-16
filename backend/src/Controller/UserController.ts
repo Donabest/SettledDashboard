@@ -1,10 +1,11 @@
-import type { Request, Response } from "express";
+import type { Request } from "express";
 import { prisma } from "../lib/client.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
 import AppError from "../utils/appError.ts";
 import { safeUserSelect } from "../helper/userSelect.ts";
 import { updateMeSchema } from "../schemas/authzodSchema.ts";
 import type { paramId } from "../lib/type.ts";
+import { activityLog } from "../services/activityLog.ts";
 
 export const getAllUser = catchAsync(async (req, res) => {
   const User = await prisma.user.findMany({
@@ -36,12 +37,25 @@ export const updateMe = catchAsync(async (req, res, next) => {
     return next(new AppError(safeUpdateUser.error.issues[0].message, 400));
   }
 
-  const updateUser = await prisma.user.update({
-    where: {
-      id: req.user.id,
-    },
-    data: safeUpdateUser.data,
-    select: safeUserSelect,
+  const updateUser = await prisma.$transaction(async (tx) => {
+    const userToUpdate = await tx.user.update({
+      where: {
+        id: req.user.id,
+      },
+      data: safeUpdateUser.data,
+      select: safeUserSelect,
+    });
+
+    await activityLog(
+      {
+        userId: req.user.id,
+        description: "Updated account details",
+        type: "USER_PROFILE_UPDATED",
+      },
+      tx,
+    );
+
+    return userToUpdate;
   });
 
   res.status(200).json({

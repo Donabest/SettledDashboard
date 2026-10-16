@@ -2,6 +2,8 @@ import { prisma } from "../lib/client.ts";
 import AppError from "../utils/appError.ts";
 import { nanoid } from "nanoid";
 import { paystackInitialize } from "../utils/paystackInitialize.ts";
+import { activityLog } from "./activityLog.ts";
+import type { BusinessSnapshot } from "../lib/type.ts";
 
 export const initializeTransaction = async (
   invoiceId: string,
@@ -15,6 +17,7 @@ export const initializeTransaction = async (
       id: true,
       total: true,
       status: true,
+      businessSnapshot: true,
       splitPayment: true,
       client: {
         select: {
@@ -23,6 +26,7 @@ export const initializeTransaction = async (
       },
       user: {
         select: {
+          id: true,
           userSettings: {
             select: {
               currency: true,
@@ -72,14 +76,31 @@ export const initializeTransaction = async (
 
     const data = await paystackInitialize(email, amount, currency, reference);
 
-    await prisma.payment.create({
-      data: {
-        invoiceId: invoice.id,
-        paymentScheduleId: schedule.id,
-        reference: data.data.reference,
-        amount: schedule.amount,
-        status: "PENDING",
-      },
+    const bussiness = invoice.businessSnapshot as BusinessSnapshot;
+    await prisma.$transaction(async (tx) => {
+      const payment = await prisma.payment.create({
+        data: {
+          invoiceId: invoice.id,
+          paymentScheduleId: schedule.id,
+          reference: data.data.reference,
+          amount: schedule.amount,
+          status: "PENDING",
+        },
+      });
+      await activityLog(
+        {
+          userId: invoice.user.id,
+          type: "PAYMENT_INITIALIZED",
+          description: `Initialized payment for invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}`,
+          metadata: {
+            invoiceId: invoice.id,
+            paymentId: payment.id,
+            paymentScheduleId: schedule.id,
+            amount: payment.amount,
+          },
+        },
+        tx,
+      );
     });
 
     return data;
@@ -88,13 +109,31 @@ export const initializeTransaction = async (
   const amount = invoice.total.mul(100).toNumber();
   const data = await paystackInitialize(email, amount, currency, reference);
 
-  await prisma.payment.create({
-    data: {
-      invoiceId: invoice.id,
-      reference: data.data.reference,
-      amount: invoice.total,
-      status: "PENDING",
-    },
+  await prisma.$transaction(async (tx) => {
+    const newPayment = await tx.payment.create({
+      data: {
+        invoiceId: invoice.id,
+        reference: data.data.reference,
+        amount: invoice.total,
+        status: "PENDING",
+      },
+    });
+
+    await activityLog(
+      {
+        userId: invoice.user.id,
+        type: "PAYMENT_INITIALIZED",
+        description: `Initialized payment for invoice ${invoice.id}`,
+        metadata: {
+          invoiceId: invoice.id,
+          paymentId: newPayment.id,
+          amount: newPayment.amount,
+        },
+      },
+      tx,
+    );
+
+    return newPayment;
   });
 
   return data;

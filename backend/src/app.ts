@@ -10,6 +10,7 @@ import { router as clientRouter } from "./routes/clientRoute.ts";
 import { router as settingRouter } from "./routes/settingRoute.ts";
 import { router as paymentRouter } from "./routes/paymentRoute.ts";
 import { router as dashboardRouter } from "./routes/dashboardRoute.ts";
+import { router as activityRouter } from "./routes/activityRoute.ts";
 import { globalErrorHandler } from "./Controller/globalErrorHandler.ts";
 import * as paymentController from "./Controller/paymentController.ts";
 
@@ -50,6 +51,7 @@ app.use("/api/v1/clients", clientRouter);
 app.use("/api/v1/settings", settingRouter);
 app.use("/api/v1/payments", paymentRouter);
 app.use("/api/v1/dashboard", dashboardRouter);
+app.use("/api/v1/activity", activityRouter);
 
 app.all("/{*path}", (req: Request, res: Response, next: NextFunction) => {
   next(

@@ -3,6 +3,7 @@ import type { Prisma, ReminderType } from "../../generated/prisma/client.ts";
 import Email from "../utils/email.ts";
 import { prisma } from "../lib/client.ts";
 import type { BusinessSnapshot, clientSnapshot } from "../lib/type.ts";
+import { activityLog } from "../services/activityLog.ts";
 
 type Schedule = {
   id: string;
@@ -12,6 +13,7 @@ type Schedule = {
 type invoice = {
   id: string;
   user: {
+    id: string;
     name: string;
   };
   client: {
@@ -52,13 +54,32 @@ export async function sendInvoiceReminder(
     subject: "Invoice Reminder",
   }).sendReminderEmail(inv, overdue);
 
-  await prisma.invoiceReminder.create({
-    data: {
-      type,
-      sentAt: new Date(),
-      automatic: true,
-      invoiceId: invoice.id,
-      ...(schedule && { paymentScheduleId: schedule.id }),
-    },
+  await prisma.$transaction(async (tx) => {
+    await tx.invoiceReminder.create({
+      data: {
+        type,
+        sentAt: new Date(),
+        automatic: true,
+        invoiceId: invoice.id,
+        ...(schedule && { paymentScheduleId: schedule.id }),
+      },
+    });
+
+    await activityLog(
+      {
+        userId: invoice.user.id,
+        type: "INVOICE_REMINDER_SENT",
+        description: overdue
+          ? `Sent an overdue payment reminder for invoice ${inv.invoicePrefix}${inv.invoiceNumber}`
+          : `Sent a payment reminder for invoice ${inv.invoicePrefix}${inv.invoiceNumber}`,
+
+        metadata: {
+          invoiceId: invoice.id,
+          reminderType: overdue ? "OVERDUE" : "BEFORE_DUE",
+          automatic: true,
+        },
+      },
+      tx,
+    );
   });
 }

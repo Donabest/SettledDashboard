@@ -7,12 +7,13 @@ import {
   invoiceSchemaUpdate,
 } from "../schemas/invoicezodSchema.ts";
 import type { Request } from "express";
-import type { paramId } from "../lib/type.ts";
+import type { BusinessSnapshot, paramId } from "../lib/type.ts";
 import {
   calculateInvoiceTotal,
   calculatePaymentSplitPer,
 } from "./calculation.ts";
 import { addDays } from "date-fns";
+import { activityLog } from "./activityLog.ts";
 
 export const invoiceService = async (req: Request) => {
   const result = invoiceSchema.safeParse(req.body);
@@ -97,6 +98,7 @@ export const invoiceService = async (req: Request) => {
       },
       include: {
         items: true,
+        paymentSchedule: true,
       },
     });
 
@@ -147,17 +149,20 @@ export const invoiceService = async (req: Request) => {
       }
     }
 
-    const invoiceWithRelations = await tx.invoice.findUnique({
-      where: {
-        id: createInvoice.id,
+    await activityLog(
+      {
+        userId: req.user.id,
+        type: "INVOICE_CREATED",
+        description: `Created invoice ${createInvoice.number}`,
+        metadata: {
+          invoiceId: createInvoice.id,
+          invoiceNumber: createInvoice.number,
+        },
       },
-      include: {
-        items: true,
-        paymentSchedule: true,
-      },
-    });
+      tx,
+    );
 
-    return invoiceWithRelations;
+    return createInvoice;
   });
 
   return invoice;
@@ -376,7 +381,7 @@ export const updateInvoice = async (req: Request<paramId>) => {
     }
 
     // update
-    return await tx.invoice.update({
+    const invoiceToUpdate = await tx.invoice.update({
       where: { id, userId: req.user.id },
       data,
       include: {
@@ -384,6 +389,22 @@ export const updateInvoice = async (req: Request<paramId>) => {
         paymentSchedule: true,
       },
     });
+
+    const business = invoiceToUpdate.businessSnapshot as BusinessSnapshot;
+
+    await activityLog(
+      {
+        userId: req.user.id,
+        description: `Updated invoice ${business.invoicePrefix}${business.invoiceNumber}`,
+        type: "INVOICE_UPDATED",
+        metadata: {
+          invoiceId: invoiceToUpdate.id,
+        },
+      },
+      tx,
+    );
+
+    return invoiceToUpdate;
   });
 
   return invoiceUpdate;

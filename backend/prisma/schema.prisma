@@ -40,6 +40,31 @@ enum ReminderType {
   OVERDUE
 }
 
+enum ActivityType {
+  USER_SIGNED_UP
+  PASSWORD_CHANGED
+  PASSWORD_RESET_COMPLETED
+
+  CLIENT_CREATED
+  CLIENT_UPDATED
+  CLIENT_DELETED
+
+  INVOICE_CREATED
+  INVOICE_UPDATED
+  INVOICE_DELETED
+  INVOICE_SENT
+  INVOICE_VIEWED
+
+  PAYMENT_INITIALIZED
+  PAYMENT_RECEIVED
+  PAYMENT_FAILED
+
+  INVOICE_REMINDER_SENT
+
+  SETTINGS_UPDATED
+  USER_PROFILE_UPDATED
+}
+
 model invoice {
   id               String             @id @default(cuid())
   userId           String
@@ -65,6 +90,7 @@ model invoice {
   payments         Payment[]
   splitPayment     Boolean            @default(false)
   paidAt           DateTime?
+  invoiceViewAt    DateTime?
   paymentSchedule  PaymentSchedule[]
   invoiceReminders InvoiceReminder[]
 
@@ -83,6 +109,7 @@ model User {
   updatedAt                 DateTime      @updatedAt
   invoices                  invoice[]
   clients                   Client[]
+  activities Activity[]
   role                      Role          @default(User)
   active                    Boolean       @default(true)
   passwordResetToken        String?
@@ -182,3 +209,15 @@ model InvoiceReminder {
   @@index([paymentScheduleId,sentAt])
 }
 
+
+model Activity {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        ActivityType
+  description String
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

@@ -12,6 +12,7 @@ import type {
 import AppError from "../utils/appError.ts";
 import * as service from "../services/invoiceService.ts";
 import Email from "../utils/email.ts";
+import { activityLog } from "../services/activityLog.ts";
 
 export const createInvoice = catchAsync(async (req: Request, res) => {
   const invoice = await service.invoiceService(req);
@@ -61,14 +62,79 @@ export const getInvoice = catchAsync(
     });
   },
 );
-export const deleteInvoice = factory.deleteOne(prisma.invoice);
+
+export const deleteInvoice = catchAsync(
+  async (req: Request<paramId>, res, next) => {
+    const id = req.params.id;
+
+    const invoice = await prisma.invoice.findUnique({
+      where: { id, userId: req.user.id },
+    });
+
+    if (!invoice) {
+      return next(new AppError(`Can't find an invoice with an ID:${id}`, 404));
+    }
+
+    if (invoice.status === "PAID")
+      throw new AppError("Can't delete already paid invoice", 404);
+
+    const business = invoice.businessSnapshot as BusinessSnapshot;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.invoice.delete({
+        where: { id, userId: req.user.id },
+      });
+      await activityLog(
+        {
+          userId: req.user.id,
+          type: "INVOICE_DELETED",
+          description: `Deleted invoice ${business.invoicePrefix}${business.invoiceNumber}`,
+        },
+        tx,
+      );
+    });
+
+    res.status(204).json({
+      status: "success",
+      data: null,
+    });
+  },
+);
 
 export const getViewInvoice = catchAsync(
   async (req: Request<paramSlug>, res, next) => {
     const { slug } = req.params;
     const invoice = await prisma.invoice.findUnique({ where: { slug } });
+
     if (!invoice)
       return next(new AppError(`Invoice with (${slug}) doesn't exist`, 400));
+
+    await prisma.$transaction(async (tx) => {
+      const viewInvoice = await tx.invoice.updateMany({
+        where: {
+          id: invoice.id,
+          invoiceViewAt: null,
+        },
+        data: {
+          invoiceViewAt: new Date(),
+        },
+      });
+
+      if (viewInvoice.count === 1) {
+        const business = invoice.businessSnapshot as BusinessSnapshot;
+        await activityLog(
+          {
+            userId: invoice.userId,
+            type: "INVOICE_VIEWED",
+            description: `Invoice ${business.invoicePrefix}${business.invoiceNumber} was viewed`,
+            metadata: {
+              invoiceId: invoice.id,
+            },
+          },
+          tx,
+        );
+      }
+    });
 
     res.status(200).json({
       status: "success",
@@ -164,6 +230,7 @@ export const sendInvoiceEmailToClient = catchAsync(
 
     const business = invoice.businessSnapshot as BusinessSnapshot;
     const client = invoice.clientSnapshot as clientSnapshot;
+
     const emailInvoice = {
       clientName: client.name,
       invoiceNumber: business.invoiceNumber,
@@ -182,6 +249,14 @@ export const sendInvoiceEmailToClient = catchAsync(
       subject: "You have received an invoice",
     }).sendInvoiceEmail(emailInvoice);
 
+    await activityLog(
+      {
+        userId: req.user.id,
+        description: `${emailInvoice.invoicePrefix}${emailInvoice.invoiceNumber} sent to ${emailInvoice.clientName}`,
+        type: "INVOICE_SENT",
+      },
+      prisma,
+    );
     res.status(200).json({
       status: "success",
       message: "Invoice sent successfully",

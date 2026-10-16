@@ -5,6 +5,7 @@ import { catchAsync } from "../utils/catchAsync.ts";
 import { S3Client } from "@aws-sdk/client-s3";
 import multerS3 from "multer-s3";
 import multer from "multer";
+import { activityLog } from "../services/activityLog.ts";
 
 export const getUserSetting = catchAsync(async (req, res) => {
   const userSetting = await prisma.userSettings.findUnique({
@@ -22,15 +23,29 @@ export const updateUserSetting = catchAsync(async (req, res, next) => {
   if (!result.success)
     return next(new AppError(result.error.issues[0].message, 400));
 
-  const userSetting = await prisma.userSettings.update({
-    where: { userId: req.user.id },
-    data: { ...result.data },
+  const userSetting = await prisma.$transaction(async (tx) => {
+    const userSettingToUpdate = tx.userSettings.update({
+      where: { userId: req.user.id },
+      data: { ...result.data },
+    });
+
+    await activityLog(
+      {
+        userId: req.user.id,
+        type: "SETTINGS_UPDATED",
+        description: "Updated account details",
+      },
+      tx,
+    );
+
+    return userSettingToUpdate;
   });
   res.status(200).json({
     status: "success",
     data: userSetting,
   });
 });
+
 const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
 // 1. Initialize AWS S3 Client (v3)

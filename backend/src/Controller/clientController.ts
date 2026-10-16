@@ -7,11 +7,120 @@ import {
 } from "../schemas/clientzodSchema.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
 import * as factory from "./handleFactory.ts";
+import AppError from "../utils/appError.ts";
+import { activityLog } from "../services/activityLog.ts";
+import type { paramId } from "../lib/type.ts";
 
-export const createClient = factory.createOne(safeClientQuery, prisma.client);
 export const getClient = factory.getOne(prisma.client);
-export const updateClient = factory.updateOne(prisma.client, safeClientUpdate);
-export const deleteClient = factory.deleteOne(prisma.client);
+
+export const createClient = catchAsync(async (req, res, next) => {
+  const result = safeClientQuery.safeParse(req.body);
+
+  if (!result.success) {
+    return next(new AppError(result.error.issues[0].message, 400));
+  }
+
+  const newClient = await prisma.$transaction(async (tx) => {
+    const client = await tx.client.create({
+      data: {
+        ...result.data,
+        userId: req.user.id,
+      },
+    });
+
+    await activityLog(
+      {
+        userId: req.user.id,
+        description: `${client.name} was added to your client list.`,
+        type: "CLIENT_CREATED",
+      },
+      tx,
+    );
+
+    return client;
+  });
+
+  res.status(201).json({
+    status: "success",
+    data: newClient,
+  });
+});
+
+export const updateClient = catchAsync(
+  async (req: Request<paramId>, res, next) => {
+    const client = await prisma.client.findUnique({
+      where: { id: req.params.id, userId: req.user.id },
+    });
+
+    if (!client) {
+      return next(
+        new AppError(`Can't find client with an ID:${req.params.id}`, 404),
+      );
+    }
+
+    const result = safeClientUpdate.safeParse(req.body);
+
+    if (!result.success)
+      return next(new AppError(result.error.issues[0].message, 400));
+
+    const updatedClient = await prisma.$transaction(async (tx) => {
+      const clientToUpdate = await tx.client.update({
+        where: { id: req.params.id, userId: req.user.id },
+        data: result.data,
+      });
+
+      await activityLog(
+        {
+          userId: req.user.id,
+          description: `${client.name} was information was updataed.`,
+          type: "CLIENT_UPDATED",
+        },
+        tx,
+      );
+
+      return clientToUpdate;
+    });
+
+    res.status(200).json({
+      status: "success",
+      data: updatedClient,
+    });
+  },
+);
+
+export const deleteClient = catchAsync(
+  async (req: Request<paramId>, res, next) => {
+    const client = await prisma.client.findUnique({
+      where: { id: req.params.id, userId: req.user.id },
+    });
+
+    if (!client) {
+      return next(
+        new AppError(`Can't find client with an ID:${req.params.id}`, 404),
+      );
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.client.delete({
+        where: { id: req.params.id, userId: req.user.id },
+      });
+
+      await activityLog(
+        {
+          userId: req.user.id,
+          description: `${client.name} was removed from your client list.`,
+          type: "CLIENT_DELETED",
+        },
+        tx,
+      );
+    });
+
+    res.status(204).json({
+      status: "success",
+      data: null,
+    });
+  },
+);
 
 export const getAllMyClient = catchAsync(async (req: Request, res, next) => {
   const query = new APIquery(req).query();

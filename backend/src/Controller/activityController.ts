@@ -1,0 +1,21 @@
+import type { Request } from "express";
+import { APIquery } from "../helper/APIquery.ts";
+import { prisma } from "../lib/client.ts";
+import { catchAsync } from "../utils/catchAsync.ts";
+
+export const getAllInvoiceActivity = catchAsync(
+  async (req: Request, res, next) => {
+    const query = new APIquery(req).query();
+
+    const activity = await prisma.activity.findMany({
+      where: { userId: req.user.id },
+      ...query,
+    });
+
+    res.status(200).json({
+      status: "succcess",
+      length: activity.length,
+      activities: activity,
+    });
+  },
+);

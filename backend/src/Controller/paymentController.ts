@@ -1,17 +1,19 @@
 import type { Request } from "express";
 import { initializeTransaction } from "../services/paymentService.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
-import type { paramInvoice } from "../lib/type.ts";
+import type { BusinessSnapshot, paramInvoice } from "../lib/type.ts";
 import crypto from "node:crypto";
 import AppError from "../utils/appError.ts";
 import { prisma } from "../lib/client.ts";
 import { paymentQuerySchema } from "../schemas/paymentzodSchema.ts";
 import { sendPaymentConfirmationEmail } from "../services/sendPaymentConfirmationEmail.ts";
+import { activityLog } from "../services/activityLog.ts";
 
 const selectInvoice = {
   select: {
     user: {
       select: {
+        id: true,
         name: true,
         email: true,
       },
@@ -68,6 +70,9 @@ export const handlePaystackWebhook = catchAsync(async (req, res) => {
       where: {
         reference,
       },
+      include: {
+        invoice: { select: { userId: true, businessSnapshot: true } },
+      },
     });
 
     if (!payment) {
@@ -78,9 +83,11 @@ export const handlePaystackWebhook = catchAsync(async (req, res) => {
       return res.sendStatus(200);
     }
 
-    if (event.data.amount !== payment.amount.mul(100).toNumber()) {
+    if (event.data.amount !== Number(payment.amount) * 100) {
       throw new AppError("Payment amount mismatch", 400);
     }
+
+    const bussiness = payment.invoice.businessSnapshot as BusinessSnapshot;
 
     if (payment.paymentScheduleId) {
       const invoice = await prisma.$transaction(async (tx) => {
@@ -94,12 +101,22 @@ export const handlePaystackWebhook = catchAsync(async (req, res) => {
           },
         });
         // 2. Mark this installment as paid
-        await tx.paymentSchedule.update({
+        const schedule = await tx.paymentSchedule.update({
           where: { id: payment.paymentScheduleId! },
           data: {
             status: "PAID",
           },
         });
+
+        // Log activity for schedule payment
+        await activityLog(
+          {
+            userId: payment.invoice.userId,
+            type: "PAYMENT_RECEIVED",
+            description: `Received payment for ${schedule.description} on invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}`,
+          },
+          tx,
+        );
 
         // 3. Find the next installment
         const nextSchedule = await tx.paymentSchedule.findFirst({
@@ -130,6 +147,19 @@ export const handlePaystackWebhook = catchAsync(async (req, res) => {
           },
           ...selectInvoice,
         });
+
+        //Record a full payment on installment payment
+        if (remainingSchedules === 0) {
+          await activityLog(
+            {
+              userId: updatedInvoice.user.id,
+              type: "PAYMENT_RECEIVED",
+              description: `Received payment for ${schedule.description} on invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}`,
+            },
+            tx,
+          );
+        }
+
         return updatedInvoice;
       });
       sendPaymentConfirmationEmail(invoice);
@@ -154,6 +184,15 @@ export const handlePaystackWebhook = catchAsync(async (req, res) => {
           },
           ...selectInvoice,
         });
+
+        await activityLog(
+          {
+            userId: req.user.id,
+            type: "PAYMENT_RECEIVED",
+            description: `Received payment for invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}`,
+          },
+          tx,
+        );
         return updatedInvoice;
       });
       sendPaymentConfirmationEmail(invoice);
