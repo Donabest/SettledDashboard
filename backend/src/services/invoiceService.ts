@@ -14,6 +14,7 @@ import {
 } from "./calculation.ts";
 import { addDays } from "date-fns";
 import { activityLog } from "./activityLog.ts";
+import { createNotication } from "./notification.ts";
 
 export const invoiceService = async (req: Request) => {
   const result = invoiceSchema.safeParse(req.body);
@@ -102,6 +103,8 @@ export const invoiceService = async (req: Request) => {
       },
     });
 
+    const bussiness = createInvoice.businessSnapshot as BusinessSnapshot;
+
     if (splitPayment) {
       if (paymentSchedule?.length) {
         const { totalPercentage, schedulePay } = calculatePaymentSplitPer(
@@ -153,11 +156,24 @@ export const invoiceService = async (req: Request) => {
       {
         userId: req.user.id,
         type: "INVOICE_CREATED",
-        description: `Created invoice ${createInvoice.number}`,
+        description: `Created invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}`,
         metadata: {
           invoiceId: createInvoice.id,
           invoiceNumber: createInvoice.number,
+          invoicePrefix: bussiness.invoicePrefix,
         },
+      },
+      tx,
+    );
+
+    await createNotication(
+      {
+        userId: req.user.id,
+        title: "Invoice created",
+        type: "INVOICE_CREATED",
+        message: `Created invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}`,
+        actionUrl: `invoices/${createInvoice.id}`,
+        referenceId: createInvoice.id,
       },
       tx,
     );

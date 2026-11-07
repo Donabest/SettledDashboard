@@ -102,9 +102,9 @@ export async function remindOverDue() {
     },
   });
 
-  for (const overdueinvoice of overdueInvoices) {
+  for (const overdueInvoice of overdueInvoices) {
     const lastReminder = await prisma.invoiceReminder.findFirst({
-      where: { invoiceId: overdueinvoice.id, type: "OVERDUE" },
+      where: { invoiceId: overdueInvoice.id, type: "OVERDUE" },
       orderBy: { sentAt: "desc" },
     });
 
@@ -113,7 +113,7 @@ export async function remindOverDue() {
 
     if (!shouldSend) continue;
 
-    await sendInvoiceReminder(overdueinvoice, "OVERDUE", true);
+    await sendInvoiceReminder(overdueInvoice, "OVERDUE", true);
   }
 
   for (const overdueScheduleInvoice of overdueScheduleInvoices) {

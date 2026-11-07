@@ -58,11 +58,24 @@ enum ActivityType {
   PAYMENT_INITIALIZED
   PAYMENT_RECEIVED
   PAYMENT_FAILED
+  PAYMENT_PAID
 
   INVOICE_REMINDER_SENT
 
   SETTINGS_UPDATED
   USER_PROFILE_UPDATED
+}
+
+enum NotificationType {
+  INVOICE_OVERDUE
+  INVOICE_CREATED
+
+  PAYMENT_RECEIVED
+  PAYMENT_PAID
+  PAYMENT_FAILED
+  
+  REMINDER_SENT
+  INVOICE_DUE_SOON
 }
 
 model invoice {
@@ -110,6 +123,7 @@ model User {
   invoices                  invoice[]
   clients                   Client[]
   activities Activity[]
+  notification  Notification[]
   role                      Role          @default(User)
   active                    Boolean       @default(true)
   passwordResetToken        String?
@@ -219,5 +233,24 @@ model Activity {
   metadata    Json?
   createdAt   DateTime @default(now())
 
+  @@index([userId, createdAt])
+}
+
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      NotificationType
+  actionUrl String?
+  referenceId String?
+  deduplicationKey  String? @unique
+
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead])
   @@index([userId, createdAt])
 }

@@ -78,7 +78,7 @@ export const initializeTransaction = async (
 
     const bussiness = invoice.businessSnapshot as BusinessSnapshot;
     await prisma.$transaction(async (tx) => {
-      const payment = await prisma.payment.create({
+      const payment = await tx.payment.create({
         data: {
           invoiceId: invoice.id,
           paymentScheduleId: schedule.id,

@@ -11,6 +11,7 @@ import { router as settingRouter } from "./routes/settingRoute.ts";
 import { router as paymentRouter } from "./routes/paymentRoute.ts";
 import { router as dashboardRouter } from "./routes/dashboardRoute.ts";
 import { router as activityRouter } from "./routes/activityRoute.ts";
+import { router as notificationRouter } from "./routes/notificationRoutes.ts";
 import { globalErrorHandler } from "./Controller/globalErrorHandler.ts";
 import * as paymentController from "./Controller/paymentController.ts";
 
@@ -30,6 +31,7 @@ const limiter = rateLimit({
   max: 1000,
   windowMs: 60 * 60 * 1000,
   message: "Too many request from this Ip please try again later",
+  skipSuccessfulRequests: true, // only failed attempts count
 });
 
 //limit request from same ip
@@ -52,6 +54,7 @@ app.use("/api/v1/settings", settingRouter);
 app.use("/api/v1/payments", paymentRouter);
 app.use("/api/v1/dashboard", dashboardRouter);
 app.use("/api/v1/activity", activityRouter);
+app.use("/api/v1/notifications", notificationRouter);
 
 app.all("/{*path}", (req: Request, res: Response, next: NextFunction) => {
   next(

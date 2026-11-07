@@ -1,9 +1,13 @@
 import type { JsonValue } from "@prisma/client/runtime/client";
-import type { Prisma, ReminderType } from "../../generated/prisma/client.ts";
+import {
+  type Prisma,
+  type ReminderType,
+} from "../../generated/prisma/client.ts";
 import Email from "../utils/email.ts";
 import { prisma } from "../lib/client.ts";
 import type { BusinessSnapshot, clientSnapshot } from "../lib/type.ts";
 import { activityLog } from "../services/activityLog.ts";
+import { notifyInvoiceOverdue } from "../services/notification.ts";
 
 type Schedule = {
   id: string;
@@ -81,5 +85,12 @@ export async function sendInvoiceReminder(
       },
       tx,
     );
+
+    // send notification for overdue imvoice
+    await notifyInvoiceOverdue(tx, overdue, {
+      id: invoice.id,
+      userId: invoice.user.id,
+      businessSnapshot: invoice.businessSnapshot,
+    });
   });
 }

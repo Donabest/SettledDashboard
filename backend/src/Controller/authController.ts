@@ -55,7 +55,7 @@ function createSignIn(user: AuthUser, res: Response, statusCode: number) {
   res.status(statusCode).json({
     token,
     status: "Success",
-    user: user,
+    user,
   });
 }
 
