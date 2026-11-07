@@ -5,4 +5,10 @@ export const router = express.Router();
 
 router.use(authController.protect);
 
-router.route("/").get(notificationController.getAllInvoiceNotications);
+router.get("/", notificationController.getAllInvoiceNotications);
+router.get("/unread", notificationController.getUnreadInvoiceNotification);
+router.patch("/readAll", notificationController.markAllNotificationAsRead);
+router
+  .route("/:id")
+  .patch(notificationController.markNotificationAsRead)
+  .delete(notificationController.deleteNotification);
