@@ -269,7 +269,7 @@ export const sendInvoiceEmailTemplate = (invoice: invoiceEmailType) => `
                   <tr>
                     <td align="center">
                       <a
-                        href="https://settled.example.com/invoices/website-and-design-w1tlkbc1dj"
+                        href="${process.env.FRONTEND_URL}/invoices/public/${invoice.id}/${invoice.slug}"
                         style="
                           display: inline-block;
                           padding: 13px 24px;

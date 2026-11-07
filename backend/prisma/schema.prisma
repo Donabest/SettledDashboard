@@ -162,6 +162,11 @@ model UserSettings {
   invoiceNumber   Int      @default(1000)
   defaultTaxRate  Float    @default(0.0)
   defaultNotes    String?  @default("Thanks for choosing us")
+  bankName     String?
+  accountName        String?
+  accountNumber      String?
+  BTCAddress        String?
+  paymentInstructions  String? @default("send a screenshot after the payment is made")
   updatedAt       DateTime @updatedAt
 }
 

@@ -1,14 +1,10 @@
 import type { Request } from "express";
 import { initializeTransaction } from "../services/paymentService.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
-import type { BusinessSnapshot, paramInvoice } from "../lib/type.ts";
+import type { paramInvoice } from "../lib/type.ts";
 import crypto from "node:crypto";
 import AppError from "../utils/appError.ts";
-import { prisma } from "../lib/client.ts";
 import { paymentQuerySchema } from "../schemas/paymentzodSchema.ts";
-import { activityLog } from "../services/activityLog.ts";
-import { createNotication } from "../services/notification.ts";
-import { NotificationType } from "../../generated/prisma/enums.ts";
 import { processSuccessfulPayment } from "../helper/processSuccessfulPayment.ts";
 import { processFailedPayment } from "../helper/processFailedPayment.ts";
 

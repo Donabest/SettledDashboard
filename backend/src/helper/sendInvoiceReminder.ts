@@ -48,8 +48,8 @@ export async function sendInvoiceReminder(
     currency: business.currency ?? "NGN",
     businessName: business.businessName ?? invoice.user.name,
     paymentUrl: schedule
-      ? `https://settled.com/api/v1/${invoice.id}/pay?scheduleId=${schedule.id}`
-      : `https://settled.com/api/v1/${invoice.id}/pay`,
+      ? `${process.env.FRONTEND_URL}/${invoice.id}/pay?scheduleId=${schedule.id}`
+      : `${process.env.FRONTEND_URL}/${invoice.id}/pay`,
   };
 
   await new Email({

@@ -19,6 +19,7 @@ export interface customHttpError extends Error {
 }
 
 export type invoiceEmailType = {
+  id: string;
   clientName: string;
   invoiceNumber: string;
   invoicePrefix: string;
@@ -28,6 +29,7 @@ export type invoiceEmailType = {
   dueDate: string;
   businessName: string;
   note: string | null;
+  slug: string;
 };
 
 export type resetPassswordType = {

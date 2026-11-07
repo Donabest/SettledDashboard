@@ -40,7 +40,7 @@ export const sendPaymentConfirmationEmail = async (
     currency: business.currency,
     total: invoice.total,
     paidAt: invoice.paidAt?.toLocaleString(),
-    invoiceUrl: `https://settled.com/api/v1/invoices/${invoice.id}`,
+    invoiceUrl: `${process.env.FRONTEND_URL}/invoices/${invoice.id}`,
   };
 
   await new Email({

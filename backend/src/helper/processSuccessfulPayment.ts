@@ -51,6 +51,13 @@ export async function processSuccessfulPayment(event: any) {
 
     const bussiness = payment.invoice.businessSnapshot as BusinessSnapshot;
 
+    if (bussiness.currency !== "NGN") {
+      throw new AppError(
+        "Online payment is currently available for NGN invoices only. Please use the manual payment instructions.",
+        400,
+      );
+    }
+
     if (payment.paymentScheduleId) {
       const invoice = await prisma.$transaction(async (tx) => {
         // 1. Mark actual payment as successful

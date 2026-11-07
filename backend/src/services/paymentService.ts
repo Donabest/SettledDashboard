@@ -55,8 +55,17 @@ export const initializeTransaction = async (
     throw new AppError("This invoice does not use installment payments", 400);
   }
 
+  const bussiness = invoice.businessSnapshot as BusinessSnapshot;
+
+  if (bussiness.currency !== "NGN") {
+    throw new AppError(
+      "Online payment is currently available for NGN invoices only. Please use the manual payment instructions.",
+      400,
+    );
+  }
+
   const reference = `SETTLED-${invoice.id}-${nanoid(15)}`;
-  const currency = invoice.user.userSettings?.currency ?? "NGN";
+  const currency = bussiness.currency;
   const email = invoice.client.email;
 
   if (scheduleId) {
@@ -76,7 +85,6 @@ export const initializeTransaction = async (
 
     const data = await paystackInitialize(email, amount, currency, reference);
 
-    const bussiness = invoice.businessSnapshot as BusinessSnapshot;
     await prisma.$transaction(async (tx) => {
       const payment = await tx.payment.create({
         data: {

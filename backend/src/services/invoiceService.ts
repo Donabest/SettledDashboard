@@ -87,6 +87,10 @@ export const invoiceService = async (req: Request) => {
           invoicePrefix: userSetting.invoicePrefix,
           invoiceNumber: userSetting.invoiceNumber,
           defaultTaxRate: userSetting.defaultTaxRate,
+          bankName: userSetting.bankName,
+          accountName: userSetting.accountName,
+          accountNumber: userSetting.accountNumber,
+          paymentInstructions: userSetting.paymentInstructions,
         },
         clientSnapshot: {
           name: client.name,

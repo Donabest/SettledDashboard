@@ -24,7 +24,7 @@ export const updateUserSetting = catchAsync(async (req, res, next) => {
     return next(new AppError(result.error.issues[0].message, 400));
 
   const userSetting = await prisma.$transaction(async (tx) => {
-    const userSettingToUpdate = tx.userSettings.update({
+    const userSettingToUpdate = await tx.userSettings.update({
       where: { userId: req.user.id },
       data: { ...result.data },
     });

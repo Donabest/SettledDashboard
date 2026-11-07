@@ -12,5 +12,10 @@ export const safeSettingUpdate = z
     invoiceNumber: z.int().optional(),
     defaultTaxRate: z.float32().optional(),
     defaultNotes: z.string().optional(),
+    bankName: z.string().optional(),
+    accountName: z.string().optional(),
+    accountNumber: z.string().optional(),
+    BTCAddress: z.string().optional(),
+    paymentInstructions: z.string().optional(),
   })
   .strict();

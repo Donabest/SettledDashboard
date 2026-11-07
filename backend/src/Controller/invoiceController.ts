@@ -231,6 +231,7 @@ export const sendInvoiceEmailToClient = catchAsync(
     const client = invoice.clientSnapshot as clientSnapshot;
 
     const emailInvoice = {
+      id: invoice.id,
       clientName: client.name,
       invoiceNumber: business.invoiceNumber,
       invoicePrefix: business.invoicePrefix,
@@ -240,6 +241,7 @@ export const sendInvoiceEmailToClient = catchAsync(
       dueDate: invoice.dueDate.toLocaleString(),
       businessName: business.businessName ?? invoice.user.name,
       note: invoice.notes,
+      slug: invoice.slug,
     };
 
     await new Email({
