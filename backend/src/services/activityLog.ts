@@ -1,4 +1,8 @@
-import { Prisma, type ActivityType } from "../../generated/prisma/client.js";
+import {
+  Prisma,
+  PrismaClient,
+  type ActivityType,
+} from "../../generated/prisma/client.js";
 
 type activityLogType = {
   userId: string;
@@ -9,7 +13,7 @@ type activityLogType = {
 
 export async function activityLog(
   data: activityLogType,
-  db: Prisma.TransactionClient,
+  db: Prisma.TransactionClient | PrismaClient,
 ) {
   await db.activity.create({
     data,

@@ -7,3 +7,20 @@ export const safeUserSelect = {
   clients: true,
   createdAt: true,
 };
+
+export const selectInvoice = {
+  select: {
+    user: {
+      select: {
+        id: true,
+        name: true,
+        email: true,
+      },
+    },
+    total: true,
+    paidAt: true,
+    id: true,
+    businessSnapshot: true,
+    clientSnapshot: true,
+  },
+};

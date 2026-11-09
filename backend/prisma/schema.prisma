@@ -78,6 +78,13 @@ enum NotificationType {
   INVOICE_DUE_SOON
 }
 
+enum PaymentMethodType{
+  BANK_TRANSFER
+  BITCOIN
+  CASH
+  OTHER
+}
+
 model invoice {
   id               String             @id @default(cuid())
   userId           String
@@ -210,6 +217,7 @@ model Payment {
   rawPayload        Json?
   paymentScheduleId String?
   paymentSchedule   PaymentSchedule? @relation(fields: [paymentScheduleId], references: [id])
+  paymentMethod     PaymentMethodType?
   createdAt         DateTime         @default(now())
 }
 

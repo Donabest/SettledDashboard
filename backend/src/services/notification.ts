@@ -1,5 +1,5 @@
 import type { JsonValue } from "@prisma/client/runtime/client";
-import type { Prisma } from "../../generated/prisma/client.ts";
+import type { Prisma, PrismaClient } from "../../generated/prisma/client.ts";
 import { NotificationType } from "../../generated/prisma/enums.js";
 import type { BusinessSnapshot } from "../lib/type.ts";
 
@@ -15,7 +15,7 @@ type dataType = {
 
 export const createNotication = async (
   { userId, title, message, actionUrl, type, referenceId }: dataType,
-  tx: Prisma.TransactionClient,
+  tx: Prisma.TransactionClient | PrismaClient,
 ) => {
   return await tx.notification.create({
     data: {
@@ -30,7 +30,7 @@ export const createNotication = async (
 };
 
 export const notifyInvoiceOverdue = async (
-  tx: Prisma.TransactionClient,
+  tx: Prisma.TransactionClient | PrismaClient,
   overdue: boolean,
   invoice: {
     id: string;

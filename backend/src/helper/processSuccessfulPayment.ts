@@ -8,23 +8,7 @@ import {
   ActivityType,
   NotificationType,
 } from "../../generated/prisma/enums.ts";
-
-const selectInvoice = {
-  select: {
-    user: {
-      select: {
-        id: true,
-        name: true,
-        email: true,
-      },
-    },
-    total: true,
-    paidAt: true,
-    id: true,
-    businessSnapshot: true,
-    clientSnapshot: true,
-  },
-};
+import { selectInvoice } from "./userSelect.ts";
 
 export async function processSuccessfulPayment(event: any) {
   if (event.event === "charge.success") {
@@ -168,12 +152,24 @@ export async function processSuccessfulPayment(event: any) {
           );
         }
 
-        return updatedInvoice;
+        const inv = {
+          user: {
+            name: updatedInvoice.user.name,
+            email: updatedInvoice.user.email,
+          },
+          id: updatedInvoice.id,
+          total: schedule.amount,
+          clientSnapshot: updatedInvoice.clientSnapshot,
+          businessSnapshot: updatedInvoice.businessSnapshot,
+          paidAt: updatedInvoice.paidAt,
+        };
+
+        return inv;
       });
 
       if (!invoice) return;
 
-      sendPaymentConfirmationEmail(invoice);
+      await sendPaymentConfirmationEmail(invoice);
     } else {
       const invoice = await prisma.$transaction(async (tx) => {
         const paymentUpdate = await tx.payment.updateMany({
@@ -223,7 +219,7 @@ export async function processSuccessfulPayment(event: any) {
       });
 
       if (!invoice) return;
-      sendPaymentConfirmationEmail(invoice);
+      await sendPaymentConfirmationEmail(invoice);
     }
   }
 }

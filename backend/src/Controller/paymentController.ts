@@ -1,12 +1,21 @@
 import type { Request } from "express";
 import { initializeTransaction } from "../services/paymentService.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
-import type { paramInvoice } from "../lib/type.ts";
+import type { BusinessSnapshot, paramInvoice } from "../lib/type.ts";
 import crypto from "node:crypto";
 import AppError from "../utils/appError.ts";
-import { paymentQuerySchema } from "../schemas/paymentzodSchema.ts";
+import {
+  paymentQuerySchema,
+  paymentRecordSchema,
+} from "../schemas/paymentzodSchema.ts";
 import { processSuccessfulPayment } from "../helper/processSuccessfulPayment.ts";
 import { processFailedPayment } from "../helper/processFailedPayment.ts";
+import { prisma } from "../lib/client.ts";
+import { nanoid } from "nanoid";
+import { createNotication } from "../services/notification.ts";
+import { activityLog } from "../services/activityLog.ts";
+import { sendPaymentConfirmationEmail } from "../services/sendPaymentConfirmationEmail.ts";
+import { selectInvoice } from "../helper/userSelect.ts";
 
 export const initializePayment = catchAsync(
   async (req: Request<paramInvoice>, res) => {
@@ -51,3 +60,261 @@ export const handlePaystackWebhook = catchAsync(async (req, res) => {
 
   res.sendStatus(200);
 });
+
+export const recordPayment = catchAsync(
+  async (req: Request<paramInvoice>, res, next) => {
+    const { invoiceId } = req.params;
+    const query = paymentQuerySchema.safeParse(req.query);
+
+    if (!query.success) {
+      throw new AppError(query.error.issues[0].message, 400);
+    }
+    const { scheduleId } = query.data;
+
+    const result = paymentRecordSchema.safeParse(req.body);
+
+    if (!result.success)
+      throw new AppError(result.error.issues[0].message, 400);
+
+    const invoice = await prisma.invoice.findFirst({
+      where: { id: invoiceId, userId: req.user.id },
+    });
+
+    if (!invoice) throw new AppError("This invoice does not exist", 404);
+
+    if (invoice.status === "PAID")
+      throw new AppError("This invoice is already been paid", 400);
+
+    if (invoice.splitPayment && !scheduleId)
+      throw new AppError("This invoice requires installment payment", 400);
+
+    if (!invoice.splitPayment && scheduleId)
+      throw new AppError("This invoice does not use installment payments", 400);
+
+    const bussiness = invoice.businessSnapshot as BusinessSnapshot;
+
+    if (scheduleId) {
+      const scheduleInvoice = await prisma.$transaction(
+        async (tx) => {
+          const schedule = await prisma.paymentSchedule.findFirst({
+            where: { id: scheduleId, invoiceId },
+          });
+
+          if (!schedule) {
+            throw new AppError("payment schedule not found", 404);
+          }
+
+          if (schedule.status !== "PENDING") {
+            throw new AppError(
+              "This payment installment is not available",
+              400,
+            );
+          }
+          const payment = await tx.payment.create({
+            data: {
+              invoiceId: invoice.id,
+              paymentScheduleId: schedule.id,
+              reference: result.data.reference || `MANUAL-${nanoid(12)}`,
+              amount: schedule.amount,
+              status: "SUCCESS",
+              paymentMethod: result.data.paymentMethod,
+            },
+          });
+
+          const updatedSchedule = await tx.paymentSchedule.updateMany({
+            where: {
+              id: scheduleId,
+              invoiceId,
+              status: "PENDING",
+            },
+            data: {
+              status: "PAID",
+            },
+          });
+
+          if (updatedSchedule.count === 0) {
+            throw new AppError(
+              "This payment installment is no longer available",
+              409,
+            );
+          }
+
+          const paymentUpdated = await tx.paymentSchedule.findUniqueOrThrow({
+            where: { id: scheduleId },
+          });
+
+          const nextSchedule = await tx.paymentSchedule.findFirst({
+            where: { invoiceId: payment.invoiceId, status: "ON_HOLD" },
+            orderBy: { order: "asc" },
+          });
+
+          if (nextSchedule) {
+            await tx.paymentSchedule.update({
+              where: { id: nextSchedule.id },
+              data: {
+                status: "PENDING",
+              },
+            });
+          }
+
+          const remainingSchedules = await tx.paymentSchedule.count({
+            where: { invoiceId: payment.invoiceId, status: { not: "PAID" } },
+          });
+
+          const updatedInvoice = await tx.invoice.update({
+            where: { id: payment.invoiceId },
+            data: {
+              status: remainingSchedules === 0 ? "PAID" : "PARTIALLY_PAID",
+              paidAt: remainingSchedules === 0 ? new Date() : null,
+            },
+            ...selectInvoice,
+          });
+
+          const label = `${bussiness.invoicePrefix}${bussiness.invoiceNumber}`;
+
+          //Record a full payment on installment payment
+          void Promise.all([
+            activityLog(
+              {
+                userId: req.user.id,
+                type: "PAYMENT_RECEIVED",
+                description: `Received payment for ${schedule.description} on invoice ${label}`,
+              },
+              prisma,
+            ),
+            createNotication(
+              {
+                userId: req.user.id,
+                type: "PAYMENT_RECEIVED",
+                title: "Payment received",
+                message: `Received payment for ${schedule.description} on invoice ${label}`,
+                actionUrl: `/invoices/${invoiceId}`,
+                referenceId: invoiceId,
+              },
+              prisma,
+            ),
+            ...(remainingSchedules === 0
+              ? [
+                  activityLog(
+                    {
+                      userId: req.user.id,
+                      type: "PAYMENT_PAID",
+                      description: `Invoice ${label} has been fully paid.`,
+                    },
+                    prisma,
+                  ),
+                  createNotication(
+                    {
+                      userId: req.user.id,
+                      type: "PAYMENT_PAID",
+                      title: "Payment received",
+                      message: `Invoice ${label} has been paid.`,
+                      actionUrl: `/invoices/${invoiceId}`,
+                      referenceId: invoiceId,
+                    },
+                    prisma,
+                  ),
+                ]
+              : []),
+          ]).catch(console.error);
+
+          const inv = {
+            user: {
+              name: updatedInvoice.user.name,
+              email: updatedInvoice.user.email,
+            },
+            id: updatedInvoice.id,
+            total: paymentUpdated.amount,
+            clientSnapshot: updatedInvoice.clientSnapshot,
+            businessSnapshot: updatedInvoice.businessSnapshot,
+            paidAt: updatedInvoice.paidAt,
+          };
+
+          return inv;
+        },
+        { maxWait: 10000, timeout: 15000 },
+      );
+
+      res.status(200).json({
+        status: "success",
+        message: "Payment recorded successfully",
+        data: scheduleInvoice,
+      });
+
+      void sendPaymentConfirmationEmail(scheduleInvoice).catch((error) => {
+        console.error("Payment confirmation email failed:", error);
+      });
+    } else {
+      const inv = await prisma.$transaction(
+        async (tx) => {
+          await tx.payment.create({
+            data: {
+              invoiceId: invoice.id,
+              reference: result.data.reference || `MANUAL-${nanoid(12)}`,
+              amount: invoice.total,
+              status: "SUCCESS",
+              paymentMethod: result.data.paymentMethod,
+            },
+          });
+
+          const invoiceUpdate = await tx.invoice.updateMany({
+            where: {
+              id: invoice.id,
+              status: "UNPAID",
+            },
+            data: {
+              status: "PAID",
+              paidAt: new Date(),
+            },
+          });
+
+          if (invoiceUpdate.count === 0) {
+            throw new AppError(
+              "Invoice is no longer available for payment",
+              409,
+            );
+          }
+
+          const updatedInvoice = await tx.invoice.findUniqueOrThrow({
+            where: { id: invoice.id },
+            ...selectInvoice,
+          });
+
+          await activityLog(
+            {
+              userId: req.user.id,
+              type: "PAYMENT_RECEIVED",
+              description: `Received payment for invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}`,
+            },
+            tx,
+          );
+
+          await createNotication(
+            {
+              userId: req.user.id,
+              type: "PAYMENT_PAID",
+              title: "Invoice fully paid",
+              message: `Invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber} has been fully paid.`,
+              actionUrl: `/invoices/${updatedInvoice.id}`,
+              referenceId: invoice.id,
+            },
+            tx,
+          );
+
+          return updatedInvoice;
+        },
+        { maxWait: 10000, timeout: 15000 },
+      );
+
+      if (!inv) return;
+      res.status(200).json({
+        status: "success",
+        message: "Payment recorded successfully",
+        data: inv,
+      });
+      void sendPaymentConfirmationEmail(inv).catch((error) => {
+        console.error("Payment confirmation email failed:", error);
+      });
+    }
+  },
+);
