@@ -14,6 +14,8 @@
   "license": "ISC",
   "description": "",
   "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.2.0",
@@ -30,6 +32,8 @@
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "bcrypt-ts": "^9.0.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
     "cross-env": "^10.1.0",
     "date-fns": "^4.4.0",
     "dotenv": "^17.4.2",
@@ -44,6 +48,7 @@
     "nodemailer": "^9.0.5",
     "pg": "^8.22.0",
     "puppeteer": "^25.11.0",
+    "rate-limiter": "^0.2.0",
     "resend": "^6.30.0",
     "slugify": "^1.6.9",
     "zod": "^4.4.3"

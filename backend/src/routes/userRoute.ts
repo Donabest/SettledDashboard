@@ -1,8 +1,21 @@
 import express from "express";
 import * as UserController from "../Controller/UserController.ts";
 import * as authController from "../Controller/authController.ts";
+import rateLimit from "express-rate-limit";
 
 export const router = express.Router();
+
+export const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  message: {
+    status: "fail",
+    message: "Too many login attempts. Try again in 15 minutes",
+  },
+});
 
 router.post("/forgetPassword", authController.forgetPassword);
 router.patch("/resetPassword/:token", authController.resetPassword);
@@ -13,7 +26,7 @@ router.patch(
 );
 
 router.post("/signUp", authController.signUp);
-router.post("/login", authController.login);
+router.post("/login", loginLimiter, authController.login);
 router.get("/logout", authController.logout);
 
 router.get("/me", authController.protect, UserController.getMe);

@@ -4,6 +4,12 @@ import express, {
   type Request,
   type Response,
 } from "express";
+
+import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
+import cookieParser from "cookie-parser";
+import cors, { type CorsOptions } from "cors";
+
 import { router as invoiceRouter } from "./routes/invoiceRoute.ts";
 import { router as userRouter } from "./routes/userRoute.ts";
 import { router as clientRouter } from "./routes/clientRoute.ts";
@@ -14,24 +20,44 @@ import { router as activityRouter } from "./routes/activityRoute.ts";
 import { router as notificationRouter } from "./routes/notificationRoutes.ts";
 import { globalErrorHandler } from "./Controller/globalErrorHandler.ts";
 import * as paymentController from "./Controller/paymentController.ts";
-
 import AppError from "./utils/appError.ts";
-import helmet from "helmet";
-import { rateLimit } from "express-rate-limit";
 
 export const app: Express = express();
 
-// GLOBAL MIDDLEWARE
+const allowedOrigin = [
+  "http://localhost:2000",
+  "http://localhost:3000",
+  process.env.FRONTEND_URL,
+].filter((origin): origin is string => Boolean(origin));
+
+const corsOptions: CorsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigin.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error("Blocked by CORS Policy"));
+  },
+  methods: ["POST", "PATCH", "GET", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  optionsSuccessStatus: 200,
+  credentials: true,
+};
 // security HTTP headers
 app.use(helmet());
+app.use(cors(corsOptions));
 
-app.set("trust proxy", 1);
+if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
+
+// health endpoint
+app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
 
 const limiter = rateLimit({
-  max: 1000,
-  windowMs: 60 * 60 * 1000,
-  message: "Too many request from this Ip please try again later",
-  skipSuccessfulRequests: true, // only failed attempts count
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  message: { status: "fail", message: "Too many requests. Please slow down" },
 });
 
 //limit request from same ip
@@ -45,6 +71,7 @@ app.post(
 
 // Express Middleware
 app.use(express.json({ limit: "10kb" }));
+app.use(cookieParser());
 
 // route
 app.use("/api/v1/invoices", invoiceRouter);
