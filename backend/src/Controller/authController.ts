@@ -69,33 +69,30 @@ export const signUp = catchAsync(async (req, res, next) => {
   const { name, email, password } = safeUser.data;
   const hashPassword = await hash(password, 12);
 
-  const newUser = await prisma.$transaction(async (tx) => {
-    const user = await tx.user.create({
-      data: {
-        name,
-        email,
-        password: hashPassword,
+  const newUser = await prisma.user.create({
+    data: {
+      name,
+      email,
+      password: hashPassword,
 
-        // Create default user settings
-        userSettings: {
-          create: {},
-        },
+      // Create default user settings
+      userSettings: {
+        create: {},
       },
-      select: safeUserSelect,
-    });
-
-    await activityLog(
-      {
-        userId: user.id,
-        type: "USER_SIGNED_UP",
-        description: "Created a Settled account",
-      },
-      tx,
-    );
-    return user;
+    },
+    select: safeUserSelect,
   });
 
-  await new Email({
+  void activityLog(
+    {
+      userId: newUser.id,
+      type: "USER_SIGNED_UP",
+      description: "Created a Settled account",
+    },
+    prisma,
+  ).catch(console.error);
+
+  void new Email({
     email,
     subject: "Account Creation",
     name,

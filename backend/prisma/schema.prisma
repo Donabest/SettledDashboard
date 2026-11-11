@@ -131,6 +131,7 @@ model User {
   clients                   Client[]
   activities Activity[]
   notification  Notification[]
+  payment       Payment[]
   role                      Role          @default(User)
   active                    Boolean       @default(true)
   passwordResetToken        String?
@@ -210,6 +211,8 @@ model Payment {
   id                String           @id @default(uuid())
   invoiceId         String
   invoice           invoice          @relation(fields: [invoiceId], references: [id])
+   userId      String
+      user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   reference         String           @unique
   amount            Decimal
   channel           String?

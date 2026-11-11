@@ -1,5 +1,6 @@
 import { app } from "./app.ts";
 import { startReminderJob } from "./jobs/reminderJob.ts";
+import { prisma } from "./lib/client.ts";
 
 process.on("uncaughtException", (err) => {
   console.log(err.name, err.message);

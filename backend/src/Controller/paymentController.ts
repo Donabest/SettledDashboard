@@ -16,6 +16,7 @@ import { createNotication } from "../services/notification.ts";
 import { activityLog } from "../services/activityLog.ts";
 import { sendPaymentConfirmationEmail } from "../services/sendPaymentConfirmationEmail.ts";
 import { selectInvoice } from "../helper/userSelect.ts";
+import { APIquery } from "../helper/APIquery.ts";
 
 export const initializePayment = catchAsync(
   async (req: Request<paramInvoice>, res) => {
@@ -112,6 +113,7 @@ export const recordPayment = catchAsync(
           }
           const payment = await tx.payment.create({
             data: {
+              userId: req.user.id,
               invoiceId: invoice.id,
               paymentScheduleId: schedule.id,
               reference: result.data.reference || `MANUAL-${nanoid(12)}`,
@@ -249,6 +251,7 @@ export const recordPayment = catchAsync(
         async (tx) => {
           await tx.payment.create({
             data: {
+              userId: req.user.id,
               invoiceId: invoice.id,
               reference: result.data.reference || `MANUAL-${nanoid(12)}`,
               amount: invoice.total,
@@ -318,3 +321,17 @@ export const recordPayment = catchAsync(
     }
   },
 );
+
+export const getAllPayment = catchAsync(async (req: Request, res, next) => {
+  const pagination = new APIquery(req).query();
+  const payment = await prisma.payment.findMany({
+    where: { userId: req.user.id },
+    ...pagination,
+  });
+
+  res.status(200).json({
+    status: "success",
+    length: payment.length,
+    data: payment,
+  });
+});

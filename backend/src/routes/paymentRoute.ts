@@ -5,8 +5,7 @@ import * as authController from "../Controller/authController.ts";
 export const router = express.Router();
 
 router.post("/initialize/:invoiceId/pay", paymentController.initializePayment);
-router.post(
-  "/:invoiceId/pay",
-  authController.protect,
-  paymentController.recordPayment,
-);
+
+router.use(authController.protect);
+router.post("/:invoiceId/pay", paymentController.recordPayment);
+router.get("/", paymentController.getAllPayment);

@@ -18,172 +18,172 @@ import { createNotication } from "./notification.ts";
 
 export const invoiceService = async (req: Request) => {
   const result = invoiceSchema.safeParse(req.body);
+  if (!result.success) throw new AppError(result.error.issues[0].message, 400);
 
-  if (!result.success) throw new AppError(result.error.issues[0].message, 404);
+  const {
+    items,
+    discount,
+    number: num,
+    clientId,
+    notes,
+    splitPayment,
+    paymentSchedule,
+    ...invoiceData
+  } = result.data;
+  const userId = req.user.id;
 
-  const slug = slugify(`${result.data.title}-${nanoid(10)}`, { lower: true });
+  // reads run outside the transaction, in parallel
+  const [client, userSetting] = await Promise.all([
+    prisma.client.findUnique({ where: { id: clientId, userId } }),
+    prisma.userSettings.findUnique({ where: { userId } }),
+  ]);
+  if (!client) throw new AppError("Client not found", 404);
+  if (!userSetting) throw new AppError("user setting not found", 404);
 
-  const invoice = await prisma.$transaction(async (tx) => {
-    const {
-      items,
-      discount,
-      number: num,
-      clientId,
-      notes,
-      splitPayment,
-      paymentSchedule,
-      ...invoiceData
-    } = result.data;
+  const note = notes || userSetting.defaultNotes;
+  const taxRate = result.data.taxRate ?? userSetting.defaultTaxRate;
+  const number = String(num ?? userSetting.invoiceNumber);
 
-    const client = await tx.client.findUnique({
-      where: { id: clientId, userId: req.user.id },
-    });
+  const { calculatedItems, subtotal, taxTotal, total } = calculateInvoiceTotal(
+    items,
+    taxRate,
+    discount,
+  );
 
-    if (!client) throw new AppError("Client not found", 404);
+  // build the schedule (and validate it) before touching the transaction
+  let scheduleData:
+    | {
+        percentage: number;
+        order: number;
+        amount: typeof total;
+        description: string;
+        status: "PENDING" | "ON_HOLD";
+        dueDate: Date | string;
+      }[]
+    | undefined;
 
-    const userSetting = await tx.userSettings.findUnique({
-      where: { userId: req.user.id },
-    });
-
-    if (!userSetting) throw new AppError("user setting not found", 404);
-
-    const note = notes || userSetting.defaultNotes;
-    const taxRate = result.data.taxRate ?? userSetting.defaultTaxRate;
-    const number = String(num ?? userSetting.invoiceNumber);
-
-    const { calculatedItems, subtotal, taxTotal, total } =
-      calculateInvoiceTotal(items, taxRate, discount);
-
-    await tx.userSettings.update({
-      where: { userId: req.user.id },
-      data: {
-        invoiceNumber: { increment: 1 },
-      },
-    });
-
-    const createInvoice = await tx.invoice.create({
-      data: {
-        ...invoiceData,
-        number,
-        clientId: client.id,
-        userId: req.user.id,
-        slug,
-        subtotal,
-        taxRate,
-        taxTotal,
-        discount,
+  if (splitPayment) {
+    if (paymentSchedule?.length) {
+      const { totalPercentage, schedulePay } = calculatePaymentSplitPer(
+        paymentSchedule,
         total,
-        paidAt: null,
-        notes: note,
-        splitPayment,
-        items: { create: calculatedItems },
-        issueDate: new Date(),
-        businessSnapshot: {
-          businessName: userSetting.businessName,
-          businessEmail: userSetting.businessEmail,
-          businessPhone: userSetting.businessPhone,
-          businessAddress: userSetting.businessAddress,
-          currency: userSetting.currency,
-          invoicePrefix: userSetting.invoicePrefix,
-          invoiceNumber: userSetting.invoiceNumber,
-          defaultTaxRate: userSetting.defaultTaxRate,
-          bankName: userSetting.bankName,
-          accountName: userSetting.accountName,
-          accountNumber: userSetting.accountNumber,
-          paymentInstructions: userSetting.paymentInstructions,
+      );
+      if (totalPercentage !== 100)
+        throw new AppError("Payment schedule percentages must equal 100%", 400);
+
+      scheduleData = schedulePay.map((s, i) => ({
+        ...s,
+        status: i === 0 ? ("PENDING" as const) : ("ON_HOLD" as const),
+        order: i + 1,
+      }));
+    } else {
+      const now = new Date();
+      scheduleData = [
+        {
+          order: 1,
+          percentage: 50,
+          amount: total.mul(0.5),
+          description: "Upfront Deposit",
+          status: "PENDING",
+          dueDate: now,
         },
-        clientSnapshot: {
-          name: client.name,
-          email: client.email,
-          phone: client.phone,
-          address: client.address,
-          city: client.city,
-          country: client.country,
+        {
+          order: 2,
+          percentage: 50,
+          amount: total.mul(0.5),
+          description: "Final Balance",
+          status: "ON_HOLD",
+          dueDate: addDays(now, 30),
         },
-      },
-      include: {
-        items: true,
-        paymentSchedule: true,
-      },
-    });
-
-    const bussiness = createInvoice.businessSnapshot as BusinessSnapshot;
-
-    if (splitPayment) {
-      if (paymentSchedule?.length) {
-        const { totalPercentage, schedulePay } = calculatePaymentSplitPer(
-          paymentSchedule,
-          total,
-        );
-
-        if (totalPercentage !== 100)
-          throw new AppError(
-            "Payment schedule percentages must equal 100%",
-            400,
-          );
-
-        await tx.paymentSchedule.createMany({
-          data: schedulePay.map((schedule, i) => ({
-            ...schedule,
-            invoiceId: createInvoice.id,
-            status: i === 0 ? "PENDING" : "ON_HOLD",
-            order: i + 1,
-          })),
-        });
-      } else {
-        await tx.paymentSchedule.createMany({
-          data: [
-            {
-              invoiceId: createInvoice.id,
-              percentage: 50,
-              order: 1,
-              amount: total.mul(0.5),
-              description: "Upfront Deposit",
-              status: "PENDING",
-              dueDate: createInvoice.createdAt,
-            },
-            {
-              invoiceId: createInvoice.id,
-              order: 2,
-              percentage: 50,
-              amount: total.mul(0.5),
-              description: "Final Balance",
-              status: "ON_HOLD",
-              dueDate: addDays(createInvoice.createdAt, 30),
-            },
-          ],
-        });
-      }
+      ];
     }
+  }
 
-    await activityLog(
+  // transaction: only the writes that must succeed together
+  const invoice = await prisma.$transaction(
+    async (tx) => {
+      await tx.userSettings.update({
+        where: { userId },
+        data: { invoiceNumber: { increment: 1 } },
+      });
+
+      return tx.invoice.create({
+        data: {
+          ...invoiceData,
+          number,
+          clientId: client.id,
+          userId,
+          slug: slugify(`${result.data.title}-${nanoid(10)}`, { lower: true }),
+          subtotal,
+          taxRate,
+          taxTotal,
+          discount,
+          total,
+          paidAt: null,
+          notes: note,
+          splitPayment,
+          issueDate: new Date(),
+          items: { createMany: { data: calculatedItems } },
+          ...(scheduleData && {
+            paymentSchedule: { createMany: { data: scheduleData } },
+          }),
+          businessSnapshot: {
+            businessName: userSetting.businessName,
+            businessEmail: userSetting.businessEmail,
+            businessPhone: userSetting.businessPhone,
+            businessAddress: userSetting.businessAddress,
+            currency: userSetting.currency,
+            invoicePrefix: userSetting.invoicePrefix,
+            invoiceNumber: userSetting.invoiceNumber,
+            defaultTaxRate: userSetting.defaultTaxRate,
+            bankName: userSetting.bankName,
+            accountName: userSetting.accountName,
+            accountNumber: userSetting.accountNumber,
+            paymentInstructions: userSetting.paymentInstructions,
+          },
+          clientSnapshot: {
+            name: client.name,
+            email: client.email,
+            phone: client.phone,
+            address: client.address,
+            city: client.city,
+            country: client.country,
+          },
+        },
+        include: { items: true, paymentSchedule: true },
+      });
+    },
+    { maxWait: 10000, timeout: 15000 }, // safety net
+  );
+
+  // after commit: side effects, can't break or outlive the invoice
+  const b = invoice.businessSnapshot as BusinessSnapshot;
+  void Promise.all([
+    activityLog(
       {
-        userId: req.user.id,
+        userId,
         type: "INVOICE_CREATED",
-        description: `Created invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}`,
+        description: `Created invoice ${b.invoicePrefix}${b.invoiceNumber}`,
         metadata: {
-          invoiceId: createInvoice.id,
-          invoiceNumber: createInvoice.number,
-          invoicePrefix: bussiness.invoicePrefix,
+          invoiceId: invoice.id,
+          invoiceNumber: invoice.number,
+          invoicePrefix: b.invoicePrefix,
         },
       },
-      tx,
-    );
-
-    await createNotication(
+      prisma,
+    ),
+    createNotication(
       {
-        userId: req.user.id,
+        userId,
         title: "Invoice created",
         type: "INVOICE_CREATED",
-        message: `Created invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}`,
-        actionUrl: `invoices/${createInvoice.id}`,
-        referenceId: createInvoice.id,
+        message: `Created invoice ${b.invoicePrefix}${b.invoiceNumber}`,
+        actionUrl: `invoices/${invoice.id}`,
+        referenceId: invoice.id,
       },
-      tx,
-    );
-
-    return createInvoice;
-  });
+      prisma,
+    ),
+  ]).catch(console.error);
 
   return invoice;
 };
