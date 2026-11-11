@@ -155,59 +155,66 @@ export const getViewInvoice = catchAsync(
 );
 
 export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
-  const query = new APIquery(req).query();
+  const query = new APIquery(req);
   const { where, orderBy } = new APIquery(req).invoiceQuery();
-  const invoices = await prisma.invoice.findMany({
-    where: {
-      ...where,
-      userId: req.user.id,
-    },
-    orderBy,
-    ...query,
-    include: {
-      items: true,
-      paymentSchedule: true,
-      payments: {
-        select: {
-          status: true,
-          id: true,
-          invoiceId: true,
-          reference: true,
-          amount: true,
-          channel: true,
+  const [invoices, total] = await prisma.$transaction([
+    prisma.invoice.findMany({
+      where: {
+        ...where,
+        userId: req.user.id,
+      },
+      orderBy,
+      ...query.pagination(),
+      include: {
+        items: true,
+        paymentSchedule: true,
+        payments: {
+          select: {
+            status: true,
+            id: true,
+            invoiceId: true,
+            reference: true,
+            amount: true,
+            channel: true,
+          },
         },
       },
-    },
-  });
+    }),
+    prisma.invoice.count({ where }),
+  ]);
 
-  SendExtraInvoice(invoices, res);
+  SendExtraInvoice(invoices, res, query.meta(total));
 });
 
 export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
-  const query = new APIquery(req).query();
+  const query = new APIquery(req);
   const { where, orderBy } = new APIquery(req).invoiceQuery();
-  const invoices = await prisma.invoice.findMany({
-    where: {
-      ...where,
-    },
-    orderBy,
-    ...query,
-    include: {
-      items: true,
-      paymentSchedule: true,
-      payments: {
-        select: {
-          status: true,
-          id: true,
-          invoiceId: true,
-          reference: true,
-          amount: true,
-          channel: true,
+  const [invoices, total] = await prisma.$transaction([
+    prisma.invoice.findMany({
+      where: {
+        ...where,
+      },
+      orderBy,
+      ...query.pagination(),
+      include: {
+        items: true,
+        paymentSchedule: true,
+        payments: {
+          select: {
+            status: true,
+            id: true,
+            invoiceId: true,
+            reference: true,
+            amount: true,
+            channel: true,
+          },
         },
       },
-    },
-  });
-  SendExtraInvoice(invoices, res);
+    }),
+    prisma.invoice.count({ where }),
+  ]);
+
+  SendExtraInvoice(invoices, res, query.meta(total));
 });
 
 export const sendInvoiceEmailToClient = catchAsync(

@@ -123,31 +123,39 @@ export const deleteClient = catchAsync(
 );
 
 export const getAllMyClient = catchAsync(async (req: Request, res, next) => {
-  const query = new APIquery(req).query();
+  const query = new APIquery(req);
   const clientQuery = new APIquery(req).clientQuery();
-  const clients = await prisma.client.findMany({
-    where: { userId: req.user.id },
-    ...clientQuery,
-    ...query,
-  });
+  const [clients, total] = await prisma.$transaction([
+    prisma.client.findMany({
+      where: { userId: req.user.id },
+      ...clientQuery,
+      ...query.pagination(),
+    }),
+    prisma.client.count(),
+  ]);
 
   res.status(200).json({
     status: "success",
     length: clients.length,
     clients,
+    meta: query.meta(total),
   });
 });
 
 export const getAllClient = catchAsync(async (req: Request, res, next) => {
-  const query = new APIquery(req).query();
+  const query = new APIquery(req);
   const clientQuery = new APIquery(req).clientQuery();
-  const clients = await prisma.client.findMany({
-    ...clientQuery,
-    ...query,
-  });
+  const [clients, total] = await prisma.$transaction([
+    prisma.client.findMany({
+      ...clientQuery,
+      ...query.pagination,
+    }),
+    prisma.client.count(),
+  ]);
   res.status(201).json({
     status: "success",
     length: clients.length,
     clients,
+    meta: query.meta(total),
   });
 });

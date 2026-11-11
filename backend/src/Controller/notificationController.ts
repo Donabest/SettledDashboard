@@ -7,34 +7,44 @@ import AppError from "../utils/appError.ts";
 
 export const getAllInvoiceNotications = catchAsync(
   async (req: Request, res) => {
-    const query = new APIquery(req).query();
+    const query = new APIquery(req);
 
-    const notification = await prisma.notification.findMany({
-      where: { userId: req.user.id },
-      ...query,
-    });
+    const [notification, total] = await prisma.$transaction([
+      prisma.notification.findMany({
+        where: { userId: req.user.id },
+        ...query.pagination(),
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.notification.count(),
+    ]);
 
     res.status(200).json({
       status: "success",
       length: notification.length,
       data: notification,
+      meta: query.meta(total),
     });
   },
 );
 
 export const getUnreadInvoiceNotification = catchAsync(
   async (req: Request, res) => {
-    const query = new APIquery(req).query();
+    const query = new APIquery(req);
 
-    const unreadNotification = await prisma.notification.findMany({
-      where: { userId: req.user.id, isRead: false },
-      ...query,
-    });
+    const [unreadNotification, total] = await prisma.$transaction([
+      prisma.notification.findMany({
+        where: { userId: req.user.id, isRead: false },
+        ...query.pagination(),
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.notification.count(),
+    ]);
 
     res.status(200).json({
       status: "success",
       length: unreadNotification.length,
       data: unreadNotification,
+      meta: query.meta(total),
     });
   },
 );

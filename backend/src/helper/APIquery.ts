@@ -9,6 +9,13 @@ import AppError from "../utils/appError.ts";
 
 type sortBy = "asc" | "desc";
 
+type meta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
 export class APIquery {
   req: Request;
 
@@ -16,7 +23,7 @@ export class APIquery {
     this.req = req;
   }
 
-  query() {
+  pagination() {
     const result = safeAPIquery.safeParse(this.req.query);
 
     if (!result.success) {
@@ -25,7 +32,7 @@ export class APIquery {
 
     const { page, limit } = result.data;
     const pages = page || 1;
-    const limits = limit || 50;
+    const limits = limit || 30;
     const skip = (pages - 1) * limits;
 
     const generalQuery = {
@@ -85,9 +92,23 @@ export class APIquery {
 
     return clQuery;
   }
+
+  meta(total: number) {
+    const { skip: page, take: limit } = this.pagination();
+    return {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
 }
 
-export function SendExtraInvoice(invoices: invoice[], res: Response) {
+export function SendExtraInvoice(
+  invoices: invoice[],
+  res: Response,
+  meta: meta,
+) {
   const invoiceWithExtra = invoices.map((invoice) => ({
     ...invoice,
     ...(invoice.status !== "PAID" && {
@@ -109,5 +130,6 @@ export function SendExtraInvoice(invoices: invoice[], res: Response) {
     data: {
       invoices: invoiceWithExtra,
     },
+    meta,
   });
 }

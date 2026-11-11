@@ -6,15 +6,24 @@ import { safeUserSelect } from "../helper/userSelect.ts";
 import { updateMeSchema } from "../schemas/authzodSchema.ts";
 import type { paramId } from "../lib/type.ts";
 import { activityLog } from "../services/activityLog.ts";
+import { APIquery } from "../helper/APIquery.ts";
 
-export const getAllUser = catchAsync(async (req, res) => {
-  const User = await prisma.user.findMany({
-    select: safeUserSelect,
-  });
+export const getAllUser = catchAsync(async (req: Request, res) => {
+  const query = new APIquery(req);
+
+  const [User, total] = await prisma.$transaction([
+    prisma.user.findMany({
+      select: safeUserSelect,
+      ...query.pagination(),
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.user.count(),
+  ]);
 
   res.status(200).json({
     status: "success",
     users: User,
+    meta: query.meta(total),
   });
 });
 

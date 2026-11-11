@@ -323,15 +323,20 @@ export const recordPayment = catchAsync(
 );
 
 export const getAllPayment = catchAsync(async (req: Request, res, next) => {
-  const pagination = new APIquery(req).query();
-  const payment = await prisma.payment.findMany({
-    where: { userId: req.user.id },
-    ...pagination,
-  });
+  const query = new APIquery(req);
+  const [payment, total] = await prisma.$transaction([
+    prisma.payment.findMany({
+      where: { userId: req.user.id },
+      ...query.pagination(),
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.payment.count(),
+  ]);
 
   res.status(200).json({
     status: "success",
     length: payment.length,
     data: payment,
+    meta: query.meta(total),
   });
 });
