@@ -67,8 +67,17 @@ export const globalErrorHandler: ErrorRequestHandler = (
     if (error.code === "P2002") {
       error = handleDuplicateDb(error);
     }
-    if (err instanceof multer.MulterError) {
-      return new AppError(`Multer configuration error: ${err.message}`, 400);
+    if (error instanceof multer.MulterError) {
+      return new AppError(`Multer configuration error: ${error.message}`, 400);
+    }
+    if (error?.name === "JsonWebTokenError") {
+      return new AppError("Invalid token. Please log in again", 401);
+    }
+    if (error?.name === "TokenExpiredError") {
+      return new AppError("Your session has expired. Please log in again", 401);
+    }
+    if (error?.type === "entity.parse.failed") {
+      return new AppError("Invalid JSON body", 400);
     }
     sendErrorProd(error, res);
   }
