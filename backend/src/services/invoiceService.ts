@@ -139,6 +139,7 @@ export const invoiceService = async (req: Request) => {
             bankName: userSetting.bankName,
             accountName: userSetting.accountName,
             accountNumber: userSetting.accountNumber,
+            BTCAddress: userSetting.BTCAddress,
             paymentInstructions: userSetting.paymentInstructions,
           },
           clientSnapshot: {

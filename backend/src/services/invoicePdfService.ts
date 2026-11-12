@@ -38,7 +38,7 @@ export const generateInvoicePdf = async (invoiceId: string, userId: string) => {
       printBackground: true,
     });
 
-    return pdf;
+    return Buffer.from(pdf);
   } finally {
     await browser.close();
   }

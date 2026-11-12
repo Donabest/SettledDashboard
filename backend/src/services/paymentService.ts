@@ -88,6 +88,7 @@ export const initializeTransaction = async (
     await prisma.$transaction(async (tx) => {
       const payment = await tx.payment.create({
         data: {
+          userId: invoice.user.id,
           invoiceId: invoice.id,
           paymentScheduleId: schedule.id,
           reference: data.data.reference,
@@ -120,6 +121,7 @@ export const initializeTransaction = async (
   await prisma.$transaction(async (tx) => {
     const newPayment = await tx.payment.create({
       data: {
+        userId: invoice.user.id,
         invoiceId: invoice.id,
         reference: data.data.reference,
         amount: invoice.total,

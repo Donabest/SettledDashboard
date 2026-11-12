@@ -51,6 +51,9 @@ EMAIL_FROM="Settled Invoicing <billing@yourdomain.com>"
 
 FRONTEND_URL="https://app.settledinvoicing.com"
 
+# Public base URL for the backend API. Used to create clickable payment links in invoice PDFs.
+API_URL="https://api.yourdomain.com"
+
 4. Step-by-Step Deployment Pipeline
 
 Step 1: Database Provisioning

@@ -37,6 +37,28 @@ export const initializePayment = catchAsync(
   },
 );
 
+// Browser-facing endpoint for invoice PDFs. It initializes Paystack and sends
+// the client straight to the checkout page instead of returning JSON.
+export const initializePaymentLink = catchAsync(
+  async (req: Request<paramInvoice>, res) => {
+    const { invoiceId } = req.params;
+    const result = paymentQuerySchema.safeParse(req.query);
+    if (!result.success) {
+      throw new AppError(result.error.issues[0].message, 400);
+    }
+
+    const initialize = await initializeTransaction(
+      invoiceId,
+      result.data.scheduleId,
+    );
+    const authorizationUrl = initialize?.data?.authorization_url;
+    if (typeof authorizationUrl !== "string") {
+      throw new AppError("Could not create the payment checkout link", 502);
+    }
+    res.redirect(303, authorizationUrl);
+  },
+);
+
 export const handlePaystackWebhook = catchAsync(async (req, res) => {
   const signature = req.headers["x-paystack-signature"];
 

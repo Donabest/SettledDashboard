@@ -9,11 +9,19 @@ export const downloadInvoicePdf = catchAsync(
 
     const pdf = await generateInvoicePdf(invoiceId, req.user.id);
 
-    res.set({
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="invoice-${invoiceId}.pdf"`,
-    });
+    res.setHeader("Content-Type", "application/pdf");
 
-    res.send(pdf);
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="invoice-${invoiceId}.pdf"`,
+    );
+
+    res.setHeader("Content-Length", pdf.length);
+
+    res.end(pdf);
+
+    // Puppeteer returns a Uint8Array in current versions. Express expects a
+    // Buffer for an unmodified binary PDF response.
+    res.send(Buffer.from(pdf));
   },
 );
