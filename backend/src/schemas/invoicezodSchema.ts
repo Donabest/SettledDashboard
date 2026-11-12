@@ -31,6 +31,7 @@ export const invoiceSchema = z
     discount: z.number().nonnegative().default(0),
     notes: z.string().optional(),
     splitPayment: z.boolean().default(false),
+    terms: z.string().array().optional(),
     paymentSchedule: z
       .array(schedulePayment)
       .min(2, "Atleast 2 split is required")

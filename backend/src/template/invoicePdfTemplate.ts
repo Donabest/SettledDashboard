@@ -209,7 +209,7 @@ export const invoiceTemplate = (invoice: InvoiceWithRelations) => {
 <body>
   <main>
     <header class="top">
-      <div><h1>${text(businessName)}</h1>${invoice.title ? `<div class="muted">${text(invoice.title)}</div>` : ""}${businessDetails.map((detail) => `<div class="muted">${text(detail)}</div>`).join("")}</div>
+      <div><h1>${text(businessName)}</h1></div>
       <div class="invoice-meta"><h2>INVOICE</h2><p class="meta-line muted">Invoice No: <strong>${text(invoiceNumber)}</strong></p><p class="meta-line muted">Issued: ${formatDate(invoice.issueDate)}</p><p class="meta-line muted">Due: ${formatDate(invoice.dueDate)}</p><p class="meta-line muted">Status: <strong>${text(invoice.status.replaceAll("_", " "))}</strong></p></div>
     </header>
     <section class="parties">
