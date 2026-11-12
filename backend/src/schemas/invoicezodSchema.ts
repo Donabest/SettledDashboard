@@ -59,6 +59,7 @@ export const invoiceSchemaUpdate = z
     clientId: z.cuid2().optional(),
     dueDate: z.iso.datetime().optional(),
     notes: z.string().optional(),
+    terms: z.array(z.string()).optional(),
     splitPayment: z.boolean().optional(),
     paymentSchedule: z
       .array(schedulePayment)

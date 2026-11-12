@@ -154,6 +154,10 @@ export const invoiceTemplate = (invoice: InvoiceWithRelations) => {
   ]
     .filter(Boolean)
     .join("");
+  const terms = (invoice.terms ?? []).filter(
+    (term): term is string => typeof term === "string" && term.trim().length > 0,
+  );
+  const termsList = terms.map((term) => `<li>${text(term)}</li>`).join("");
 
   return `<!doctype html>
 <html lang="en">
@@ -201,6 +205,7 @@ export const invoiceTemplate = (invoice: InvoiceWithRelations) => {
     .bottom section { flex: 1; min-width: 0; }
     .bottom ul { margin: 0; padding: 0; list-style: none; }
     .bottom li { margin: 4px 0; font-size: 8.5pt; overflow-wrap: anywhere; }
+    .terms-list { padding-left: 18px !important; list-style: disc !important; }
     .notes { white-space: pre-line; overflow-wrap: anywhere; }
     footer { margin-top: 30px; padding-top: 12px; border-top: 1px solid #e0e6e2; text-align: center; color: #77817c; font-size: 8.5pt; }
     @media print { main { max-width: none; } tr { break-inside: avoid; } }
@@ -226,7 +231,7 @@ export const invoiceTemplate = (invoice: InvoiceWithRelations) => {
     <section class="schedule"><h2 class="section-title">AGREED PAYMENT SCHEDULE <span class="muted">(${invoice.splitPayment ? `${invoice.paymentSchedule.reduce((sum, entry) => sum + Number(entry.percentage), 0)}% split` : "100% full payment"})</span></h2><table><thead><tr><th>Milestone / phase</th><th>Due date</th><th class="numeric">Amount</th><th class="center">Status</th><th class="center">Pay link</th></tr></thead><tbody>${scheduleRows || fullPaymentRows}</tbody></table></section>
     <section class="bottom">
       ${paymentDetails ? `<section><h3 class="eyebrow">PAYMENT DETAILS</h3><ul>${paymentDetails}</ul></section>` : ""}
-      ${invoice.notes ? `<section><h3 class="eyebrow">TERMS &amp; NOTES</h3><div class="notes">${text(invoice.notes)}</div></section>` : ""}
+      ${termsList ? `<section><h3 class="eyebrow">TERMS &amp; NOTES</h3><ul class="terms-list">${termsList}</ul></section>` : ""}
     </section>
     ${invoice.notes ? `<footer class="notes">${text(invoice.notes)}</footer>` : ""}
   </main>

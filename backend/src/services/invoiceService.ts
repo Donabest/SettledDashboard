@@ -280,6 +280,7 @@ export const updateInvoice = async (req: Request<paramId>) => {
       dueDate: result.data.dueDate ?? existingInvoice.dueDate,
       clientId: result.data.clientId ?? existingInvoice.clientId,
       notes: result.data.notes ?? existingInvoice.notes,
+      terms: result.data.terms ?? existingInvoice.terms,
     };
 
     // recalculate items update
