@@ -155,7 +155,8 @@ export const invoiceTemplate = (invoice: InvoiceWithRelations) => {
     .filter(Boolean)
     .join("");
   const terms = (invoice.terms ?? []).filter(
-    (term): term is string => typeof term === "string" && term.trim().length > 0,
+    (term): term is string =>
+      typeof term === "string" && term.trim().length > 0,
   );
   const termsList = terms.map((term) => `<li>${text(term)}</li>`).join("");
 
@@ -170,7 +171,7 @@ export const invoiceTemplate = (invoice: InvoiceWithRelations) => {
     @page { size: A4; margin: 18mm 17mm; }
     body { margin: 0; color: #292524; font: 10pt/1.5 "Bricolage Grotesque", "Segoe UI", Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     main { width: 100%; max-width: 790px; margin: 0 auto; }
-    .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; padding: 12px 0 26px; border-bottom: 3px solid #44403c; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 32px; padding: 12px 0 26px; border-bottom: 3px solid #44403c; }
     h1 { margin: 0; font-size: 24pt; line-height: 1.15; letter-spacing: -.7px; overflow-wrap: anywhere; }
     .invoice-meta { min-width: 190px; text-align: right; }
     .invoice-meta h2 { margin: 0 0 6px; font-size: 19pt; font-weight: 500; letter-spacing: 1.8px; }
