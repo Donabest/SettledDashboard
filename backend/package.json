@@ -7,6 +7,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx watch src/server.ts",
     "prod": " cross-env NODE_ENV=production tsx watch src/server.js",
+    "seed:demo": "tsx prisma/seed-demo.ts",
     "debug": "ndb server.ts"
   },
   "keywords": [],

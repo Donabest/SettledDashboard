@@ -77,7 +77,15 @@ export const signUp = catchAsync(async (req, res, next) => {
 
       // Create default user settings
       userSettings: {
-        create: {},
+        create: {
+          businessName: null,
+          businessEmail: email,
+          businessPhone: null,
+          businessAddress: null,
+          bankName: null,
+          accountName: null,
+          accountNumber: null,
+        },
       },
     },
     select: safeUserSelect,
