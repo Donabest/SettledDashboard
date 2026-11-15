@@ -7,7 +7,7 @@ process.on("uncaughtException", (err) => {
   process.exit(1);
 });
 
-const PORT = 2000;
+const PORT = 2001;
 const server = app.listen(PORT, () =>
   console.log(`Settled running at ${PORT}`),
 );
