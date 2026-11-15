@@ -6,8 +6,9 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx watch src/server.ts",
-    "prod": " cross-env NODE_ENV=production tsx watch src/server.js",
+    "build": "prisma generate && tsc",
     "seed:demo": "tsx prisma/seed-demo.ts",
+    "start": "NODE_ENV=production tsx src/server.ts",
     "debug": "ndb server.ts"
   },
   "keywords": [],
