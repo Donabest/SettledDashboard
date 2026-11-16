@@ -7,9 +7,9 @@ import { Suspense } from "react";
 
 function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const pathName = usePathname();
-  const isLoginPage = pathName === "/login";
+  const isAuthPage = pathName === "/login" || "/signup";
 
-  if (isLoginPage)
+  if (isAuthPage)
     return <main className="h-full overflow-hidden ">{children}</main>;
 
   return (

@@ -1,4 +1,11 @@
-function LoginInvoicePreview() {
+"use client";
+
+import { AuthValues } from "../types/types";
+
+function LoginInvoicePreview({ values }: { values: AuthValues }) {
+  const fullName = values.name.trim() || "john doe";
+  const email = values.email.trim() || "johndoe@gmail.com";
+
   return (
     <aside
       aria-hidden="true"
@@ -40,10 +47,8 @@ function LoginInvoicePreview() {
           <div className="mt-5 grid grid-cols-2 gap-4 rounded-xl bg-neutral-100 p-4">
             <div>
               <p className="mb-1.5 text-xs text-neutral-500">From</p>
-              <p className="text-sm font-medium leading-snug">Chidera Eze</p>
-              <p className="text-xs leading-snug text-neutral-500">
-                chidera@studio.ng
-              </p>
+              <p className="text-sm font-medium leading-snug">{fullName}</p>
+              <p className="text-xs leading-snug text-neutral-500">{email}</p>
             </div>
             <div>
               <p className="mb-1.5 text-xs text-neutral-500">Billed to</p>

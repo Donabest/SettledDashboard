@@ -8,7 +8,7 @@ function FieldWrap({
   label: string;
 }) {
   return (
-    <div className="flex flex-col space-y-3 mb-2">
+    <div className="flex flex-col  space-y-2  mb-4">
       <label htmlFor={id}>{label}</label>
       {children}
     </div>

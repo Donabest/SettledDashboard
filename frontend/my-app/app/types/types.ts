@@ -4,3 +4,5 @@ export type LineItem = {
   quantity: number;
   rate: number;
 };
+
+export type AuthValues = { name: string; email: string };
