@@ -104,9 +104,64 @@
   }
 }
 
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  width: 100%;
+  background: #343843;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+  }
+}
+.stamp.on {
+  animation: press 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards;
+}
+@keyframes press {
+  from {
+    opacity: 0;
+    transform: rotate(-8deg) scale(1.7);
+  }
+  to {
+    opacity: 0.9;
+    transform: rotate(-8deg) scale(1);
+  }
+}
+
+@keyframes drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+  6% {
+    opacity: 1;
+    transform: translateY(6px);
+  } /* small bounce */
+  9% {
+    transform: translateY(0);
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(0);
+  } /* hold */
+  92% {
+    opacity: 0;
+    transform: translateY(16px);
+  } /* fall away */
+  100% {
+    opacity: 0;
+    transform: translateY(16px);
   }
 }

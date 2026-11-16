@@ -8,9 +8,9 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import { cn } from "./lib/utils";
-import Navbar from "./components/navbar";
-import Sidebar from "./components/sidebar";
 import { CreateInvoiceProvider } from "./context/useCreateInvoice";
+import { Suspense } from "react";
+import ProtectedLayout from "./layout/protectedLayout";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -59,13 +59,11 @@ export default function RootLayout({
       )}
     >
       <body className="h-screen overflow-hidden bg-main selection:bg-white selection:text-black">
-        <main className="flex h-full flex-col overflow-hidden text-white">
-          <Navbar />
-          <section className="flex min-h-0 flex-1 overflow-hidden">
-            <Sidebar />
-            <CreateInvoiceProvider>{children}</CreateInvoiceProvider>
-          </section>
-        </main>
+        <Suspense fallback={<main className="h-full bg-main" />}>
+          <CreateInvoiceProvider>
+            <ProtectedLayout>{children}</ProtectedLayout>
+          </CreateInvoiceProvider>
+        </Suspense>
       </body>
     </html>
   );
