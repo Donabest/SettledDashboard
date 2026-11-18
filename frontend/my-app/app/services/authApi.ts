@@ -1,10 +1,11 @@
 import { AuthResponse } from "../types/apiResponseType";
+import { AuthValues } from "../types/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
 
 export async function AuthRequest(
   mode: "signup" | "login",
-  input: { email: string; password: string },
+  input: AuthValues,
 ): Promise<AuthResponse> {
   if (!API_URL)
     throw new Error(

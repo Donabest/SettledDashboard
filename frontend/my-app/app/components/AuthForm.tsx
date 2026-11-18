@@ -23,8 +23,10 @@ function AuthForm({ isSignUp, onChange, values }: AuthProps) {
     password?: string;
   }>({});
 
+  const name = values.name?.trim();
   const email = values.email.trim().toLowerCase();
   const password = values.password ?? "";
+  const confirmPassword = values.confirmPassword ?? "";
 
   function showError(message: string) {
     setError(message);
@@ -128,7 +130,7 @@ function AuthForm({ isSignUp, onChange, values }: AuthProps) {
                 placeholder="please confirm your password"
                 className="w-full border border-border p-3 text-sm outline-0 text-muted"
                 onChange={(e) =>
-                  onChange((v) => ({ ...v, password: e.target.value }))
+                  onChange((v) => ({ ...v, confirmPassword: e.target.value }))
                 }
               />
 
