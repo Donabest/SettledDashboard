@@ -5,4 +5,9 @@ export type LineItem = {
   rate: number;
 };
 
-export type AuthValues = { name: string; email: string };
+export type AuthValues = {
+  name?: string;
+  email: string;
+  password: string;
+  confirmPassword?: string;
+};

@@ -5,7 +5,7 @@ function PasswordInput({ label }: { label: string }) {
   const [showPassword, setShowPassword] = useState(false);
   return (
     <div>
-      <label htmlFor="password" className=" font-grotesk text-sm text-muted">
+      <label htmlFor="password" className=" font-unbounded text-sm text-muted">
         {label}
       </label>
       <div className="relative w-1/2 mt-1">

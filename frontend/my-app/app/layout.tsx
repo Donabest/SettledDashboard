@@ -11,6 +11,7 @@ import { cn } from "./lib/utils";
 import { CreateInvoiceProvider } from "./context/useCreateInvoice";
 import { Suspense } from "react";
 import ProtectedLayout from "./layout/protectedLayout";
+import QueryProvider from "./tanstackProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -60,9 +61,11 @@ export default function RootLayout({
     >
       <body className="h-screen overflow-hidden bg-main selection:bg-white selection:text-black">
         <Suspense fallback={<main className="h-full bg-main" />}>
-          <CreateInvoiceProvider>
-            <ProtectedLayout>{children}</ProtectedLayout>
-          </CreateInvoiceProvider>
+          <QueryProvider>
+            <CreateInvoiceProvider>
+              <ProtectedLayout>{children}</ProtectedLayout>
+            </CreateInvoiceProvider>
+          </QueryProvider>
         </Suspense>
       </body>
     </html>

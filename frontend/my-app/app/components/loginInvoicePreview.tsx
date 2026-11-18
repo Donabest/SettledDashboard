@@ -3,7 +3,7 @@
 import { AuthValues } from "../types/types";
 
 function LoginInvoicePreview({ values }: { values: AuthValues }) {
-  const fullName = values.name.trim() || "john doe";
+  const fullName = values.name?.trim() ?? "john doe";
   const email = values.email.trim() || "johndoe@gmail.com";
 
   return (

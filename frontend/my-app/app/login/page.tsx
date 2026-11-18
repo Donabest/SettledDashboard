@@ -9,7 +9,7 @@ import { useState } from "react";
 import { AuthValues } from "../types/types";
 
 function Page() {
-  const [values, setValues] = useState<AuthValues>({ name: "", email: "" });
+  const [values, setValues] = useState<AuthValues>({ email: "", password: "" });
 
   return (
     <section className="max-w-6xl mx-auto text-white">
