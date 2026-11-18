@@ -15,6 +15,7 @@ import { useSignup } from "./useSignup";
 import { signupSchema } from "../lib/authSchema";
 import { toFieldEroor } from "../helper/formError";
 import { cn } from "../lib/utils";
+import { saveAuthSession } from "../services/authSessions";
 
 type AuthProps = {
   onChange: Dispatch<SetStateAction<signupValues>>;
@@ -54,10 +55,12 @@ function SignupForm({ values, onChange }: AuthProps) {
     setSubmitted(true);
 
     const result = signupSchema.safeParse(values);
+
     if (!result.success) return;
 
     try {
-      await signup(result.data);
+      const data = await signup(result.data);
+      saveAuthSession(data.token, data.user);
     } catch (error) {
       showError(
         error instanceof Error ? error.message : "Something went wrong.",

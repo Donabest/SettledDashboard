@@ -15,6 +15,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { loginSchema } from "../lib/authSchema";
 import { toFieldEroor } from "../helper/formError";
 import { cn } from "../lib/utils";
+import { saveAuthSession } from "../services/authSessions";
 
 type AuthProps = {
   onChange: Dispatch<SetStateAction<loginValues>>;
@@ -56,6 +57,7 @@ function LoginForm({ onChange, values }: AuthProps) {
       if (!data.status || !data.token || !data.user) {
         throw new Error(data.message ?? "Incorrect email or password.");
       }
+      saveAuthSession(data.token, data.user);
     } catch (error) {
       showError(
         error instanceof Error ? error.message : "Something went wrong.",
