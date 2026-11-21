@@ -10,7 +10,7 @@ export function useLogin() {
       AuthRequest("login", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["login"] });
-      router.push("/");
+      router.replace("/");
     },
   });
 

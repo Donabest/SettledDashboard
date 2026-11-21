@@ -4,6 +4,7 @@ type AuthUser = {
 };
 const TOKEN_KEY = "settled-token-key";
 const USER_KEY = "settled-user-key";
+const AUTH_EVENT = "auth-change";
 
 export function saveAuthSession(token: string, user: AuthUser) {
   if (typeof window === "undefined") return;
@@ -12,6 +13,7 @@ export function saveAuthSession(token: string, user: AuthUser) {
 
   storage.setItem(TOKEN_KEY, token);
   storage.setItem(USER_KEY, JSON.stringify(user));
+  window.dispatchEvent(new Event(AUTH_EVENT));
 }
 
 export function getAuthSession() {
@@ -36,4 +38,15 @@ export function clearAuthSession() {
   const storage = window.sessionStorage;
   storage.removeItem(TOKEN_KEY);
   storage.removeItem(USER_KEY);
+
+  window.dispatchEvent(new Event(AUTH_EVENT));
+}
+
+export function subscribeToAuth(callback: () => void) {
+  window.addEventListener("storage", callback); // other tabs
+  window.addEventListener(AUTH_EVENT, callback); // this tab
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(AUTH_EVENT, callback);
+  };
 }

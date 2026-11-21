@@ -48,7 +48,6 @@ const unreadNotification = notifications.filter(
 
 function Sidebar() {
   const pathName = usePathname();
-  console.log(pathName);
   return (
     <aside className="font-grotesk bg-secondary pt-2 w-60 shrink-0 flex flex-col border-r border-border overflow-hidden">
       <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-7">

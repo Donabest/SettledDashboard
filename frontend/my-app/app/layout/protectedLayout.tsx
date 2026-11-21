@@ -1,17 +1,97 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Navbar from "../components/navbar";
 import Sidebar from "../components/sidebar";
-import { Suspense } from "react";
+import { Suspense, useEffect, useSyncExternalStore } from "react";
+import {
+  clearAuthSession,
+  getAuthSession,
+  subscribeToAuth,
+} from "../services/authSessions";
+import { useUser } from "../services/useUser";
+import { useQueryClient } from "@tanstack/react-query";
+import { Loader } from "lucide-react";
+
+type AuthState = "checking" | "guest" | "authenticated" | "error";
+
+function getSessionErrorMessage(error: unknown): string {
+  if (error instanceof TypeError)
+    return "Failed to connect . Check your connection and try again.";
+  if (error instanceof Error && error.message) return error.message;
+  return "We couldn’t verify your session. Check your connection and try again.";
+}
 
 function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const pathName = usePathname();
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const AUTH_ROUTES = ["/login", "/signup"];
   const isAuthPage = AUTH_ROUTES.includes(pathName);
 
+  const token = useSyncExternalStore<string | null | undefined>(
+    subscribeToAuth,
+    () => getAuthSession() ?? null,
+    () => undefined,
+  );
+
+  const { getUser, error, refetch } = useUser(token);
+
+  const isUnauthorized = error instanceof Error && error.message;
+
+  const authState: AuthState =
+    token === "undefined"
+      ? "checking"
+      : !token
+        ? "guest"
+        : getUser
+          ? "authenticated"
+          : error
+            ? "error"
+            : "checking";
+
+  useEffect(() => {
+    if (authState === "guest" && !isAuthPage) router.replace("/login");
+    if (authState === "authenticated" && isAuthPage) router.replace("/");
+    if (authState === "error" && isUnauthorized) {
+      clearAuthSession();
+      queryClient.clear();
+      if (!isAuthPage) router.replace("/login");
+    }
+  }, [authState, isAuthPage, isUnauthorized, router, queryClient]);
+
   if (isAuthPage)
     return <main className="h-full overflow-hidden ">{children}</main>;
+
+  if (authState === "error" && !isUnauthorized) {
+    return (
+      <main className="grid h-full place-items-center bg-main text-white">
+        <div className="space-y-4 text-center">
+          <p className="text-sm text-muted">{getSessionErrorMessage(error)}</p>
+          <button onClick={() => refetch()} className="bg-primary px-4 py-2">
+            Try again
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  if (authState !== "authenticated") {
+    return (
+      <main
+        className="grid h-full place-items-center bg-main"
+        aria-live="polite"
+      >
+        <div
+          role="status"
+          aria-label="Checking your session"
+          className="text-white animate-spin"
+        >
+          <Loader />
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="flex h-full flex-col overflow-hidden text-white">
