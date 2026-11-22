@@ -1,3 +1,5 @@
+import { invoiceType } from "./invoiceType";
+
 export type AuthResponse = {
   token: string;
   status: "Success";
@@ -15,4 +17,11 @@ export type User = {
   name: string;
   email: string;
   message?: string;
+};
+
+export type invoicesResponse = {
+  status: "Success";
+  length: number;
+  data: { invoices: invoiceType[] };
+  meta: { limit: number; page: number; total: number; totalPages: number };
 };

@@ -1,9 +1,23 @@
-import { ChevronDown, Filter, Search } from "lucide-react";
-import InvoiceTable from "../components/invoiceTable";
-import { recentInvoices } from "../data/dashboard";
-import PageHeader from "../components/pageHeader";
+"use client";
 
-function page() {
+import { ChevronDown, Search } from "lucide-react";
+import InvoiceTable from "../components/invoiceTable";
+import PageHeader from "../components/pageHeader";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+
+function Page() {
+  const searchParams = useSearchParams();
+  const pathName = usePathname();
+  const router = useRouter();
+
+  function setFilter(status: string) {
+    const params = new URLSearchParams(searchParams.toString());
+
+    if (status) params.set("status", status);
+    else params.delete("status");
+    params.set("page", "1");
+    router.replace(`${pathName}?${params}`, { scroll: false });
+  }
   return (
     <div className="dashboard-scrollbar flex-1 overflow-auto p-4 font-grotesk">
       <div className="mx-auto max-w-7xl py-6">
@@ -28,11 +42,26 @@ function page() {
               />
             </label>
             <div className="flex gap-2">
-              <button className="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-xs text-muted transition-colors hover:bg-white/5 hover:text-white">
-                <Filter size={15} />
-                All statuses
-                <ChevronDown size={14} />
-              </button>
+              <select
+                name="All Statuses"
+                id="status"
+                className="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-xs text-muted transition-colors outline-0  hover:bg-white/5 hover:text-white"
+                onChange={(e) => setFilter(e.target.value)}
+              >
+                <option value="" className="bg-main border-border">
+                  All Statuses
+                </option>
+                <option value="PAID" className="bg-main border-border">
+                  PAID
+                </option>
+                <option value="UNPAID" className="bg-main border-border">
+                  UNPAID
+                </option>
+                <option value="PARTIALLY_PAID" className="bg-main">
+                  PARTIALLY PAID
+                </option>
+              </select>
+
               <button className="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-xs text-muted transition-colors hover:bg-white/5 hover:text-white">
                 Newest first
                 <ChevronDown size={14} />
@@ -42,7 +71,6 @@ function page() {
         </section>
 
         <InvoiceTable
-          invoices={recentInvoices}
           title="All invoices"
           description="Your latest invoices and their payment status"
           showViewAll={false}
@@ -53,4 +81,4 @@ function page() {
   );
 }
 
-export default page;
+export default Page;

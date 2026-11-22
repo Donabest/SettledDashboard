@@ -10,7 +10,7 @@ export default function QueryProvider({
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 0,
+        staleTime: 5 * 60 * 1000,
       },
     },
   });

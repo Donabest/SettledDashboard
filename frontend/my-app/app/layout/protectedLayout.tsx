@@ -56,7 +56,6 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
     if (authState === "error" && isUnauthorized) {
       clearAuthSession();
       queryClient.clear();
-      if (!isAuthPage) router.replace("/login");
     }
   }, [authState, isAuthPage, isUnauthorized, router, queryClient]);
 
