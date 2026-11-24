@@ -49,7 +49,7 @@ export class APIquery {
     if (!result.success)
       throw new AppError(result.error.issues[0].message, 400);
 
-    const { status, minAmount, sort, fields } = result.data;
+    const { status, minAmount, sort, fields, search } = result.data;
 
     const selectObj: { [key: string]: boolean } = {};
 
@@ -66,6 +66,7 @@ export class APIquery {
       },
       select: Object.keys(selectObj).length > 0 ? selectObj : undefined,
       orderBy: sort ? { [sort]: direction } : { createdAt: direction },
+      search,
     };
 
     return invQuery;

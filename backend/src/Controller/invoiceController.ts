@@ -156,15 +156,25 @@ export const getViewInvoice = catchAsync(
 
 export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
   const query = new APIquery(req);
-  const { where, orderBy } = new APIquery(req).invoiceQuery();
+  const { where, orderBy, search } = new APIquery(req).invoiceQuery();
   const [invoices, total] = await prisma.$transaction([
     prisma.invoice.findMany({
       where: {
         ...where,
+        ...(search
+          ? {
+              clientSnapshot: {
+                path: ["name"],
+                string_contains: search,
+                mode: "insensitive",
+              },
+            }
+          : {}),
         userId: req.user.id,
       },
       orderBy,
       ...query.pagination(),
+
       include: {
         items: true,
         paymentSchedule: true,
@@ -188,11 +198,20 @@ export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
 
 export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
   const query = new APIquery(req);
-  const { where, orderBy } = new APIquery(req).invoiceQuery();
+  const { where, orderBy, search } = new APIquery(req).invoiceQuery();
   const [invoices, total] = await prisma.$transaction([
     prisma.invoice.findMany({
       where: {
         ...where,
+        ...(search
+          ? {
+              clientSnapshot: {
+                path: ["name"],
+                string_contains: search,
+                mode: "insensitive",
+              },
+            }
+          : {}),
       },
       orderBy,
       ...query.pagination(),

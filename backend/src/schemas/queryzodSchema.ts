@@ -22,6 +22,7 @@ export const safeInvoiceQuery = safeAPIquery.extend({
 
   status: z.enum(["PAID", "UNPAID", "PARTIALLY_PAID"]).optional(),
   minAmount: z.coerce.number().nonnegative().optional(),
+  search: z.string().trim().max(50).optional(),
 });
 
 export const safeClientQuery = safeAPIquery.extend({
