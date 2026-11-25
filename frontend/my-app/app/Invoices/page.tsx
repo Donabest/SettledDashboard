@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import InvoiceTable from "../components/invoiceTable";
 import PageHeader from "../components/pageHeader";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -23,6 +23,10 @@ function Page() {
     updateParams((p) =>
       status ? p.set("status", status) : p.delete("status"),
     );
+  }
+
+  function setSortBy(sort: string) {
+    updateParams((p) => (sort ? p.set("sort", sort) : p.delete("sort")));
   }
 
   function setSearchFilter(value: string) {
@@ -79,10 +83,28 @@ function Page() {
                 </option>
               </select>
 
-              <button className="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-xs text-muted transition-colors hover:bg-white/5 hover:text-white">
-                Newest first
-                <ChevronDown size={14} />
-              </button>
+              <select
+                name="sortBy"
+                id="sort"
+                className="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-xs text-muted transition-colors outline-0 bg-main hover:bg-white/5 hover:text-white"
+                onChange={(e) => setSortBy(e.target.value)}
+              >
+                <option value="" className="bg-main border-border">
+                  Sort By
+                </option>
+                <option value="createdAt" className="bg-main border-border">
+                  created Time
+                </option>
+                <option value="total" className="bg-main border-border">
+                  Total Amount
+                </option>
+                <option value="dueDate" className="bg-main border-border">
+                  Due Date
+                </option>
+                <option value="status" className="bg-main border-border">
+                  status
+                </option>
+              </select>
             </div>
           </div>
         </section>

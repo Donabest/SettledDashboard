@@ -6,7 +6,8 @@ export type InvoiceQuery = {
   page: number;
   limit: number;
   status?: string;
-  search: string;
+  search?: string;
+  sort?: string;
 };
 
 export async function getAllInvoice({
@@ -14,6 +15,7 @@ export async function getAllInvoice({
   limit,
   status,
   search,
+  sort,
 }: InvoiceQuery): Promise<invoicesResponse> {
   const token = getAuthSession();
 
@@ -24,6 +26,7 @@ export async function getAllInvoice({
 
   if (status) params.set("status", status); // only send it when it has a value
   if (search) params.set("search", search);
+  if (sort) params.set("sort", sort);
 
   const res = await fetch(`${API_URL}/invoices?${params}`, {
     method: "GET",
