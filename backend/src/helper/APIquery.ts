@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import type { invoice } from "../../generated/prisma/client.ts";
+import type { invoice, Prisma } from "../../generated/prisma/client.ts";
 import {
   safeAPIquery,
   safeClientQuery,
@@ -58,18 +58,29 @@ export class APIquery {
     }
 
     const direction: sortBy = "asc";
+    const searchFilter: Prisma.invoiceWhereInput | null = search
+      ? {
+          OR: [
+            { clientSnapshot: { path: ["name"], string_contains: search } },
+            { title: { contains: search, mode: "insensitive" } },
+            { invRef: { contains: search, mode: "insensitive" } },
+          ],
+        }
+      : null;
 
-    const invQuery = {
-      where: {
-        ...(status && { status: status }),
-        ...(minAmount && { total: { gte: minAmount } }),
-      },
-      select: Object.keys(selectObj).length > 0 ? selectObj : undefined,
-      orderBy: sort ? { [sort]: direction } : { createdAt: direction },
-      search,
+    const filters: Prisma.invoiceWhereInput = {
+      ...(status && { status }),
+      ...(minAmount && { total: { gte: minAmount } }),
     };
 
-    return invQuery;
+    const where: Prisma.invoiceWhereInput = searchFilter
+      ? { AND: [filters, searchFilter] }
+      : filters;
+
+    const select = Object.keys(selectObj).length > 0 ? selectObj : undefined;
+    const orderBy = sort ? { [sort]: direction } : { createdAt: direction };
+
+    return { where, select, orderBy };
   }
 
   clientQuery() {

@@ -156,24 +156,14 @@ export const getViewInvoice = catchAsync(
 
 export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
   const query = new APIquery(req);
-  const { where, orderBy, search } = new APIquery(req).invoiceQuery();
+  const { where, orderBy } = new APIquery(req).invoiceQuery();
+  const finalWhere = { AND: [where, { userId: req.user.id }] };
 
   const [invoices, total] = await prisma.$transaction([
     prisma.invoice.findMany({
-      where: {
-        ...where,
-        ...(search
-          ? {
-              clientSnapshot: { contains: search, mode: "insensitive" },
-              title: { contains: search, mode: "insensitive" },
-              number: { contains: search, mode: "insensitive" },
-            }
-          : {}),
-        userId: req.user.id,
-      },
+      where: finalWhere,
       orderBy,
       ...query.pagination(),
-
       include: {
         items: true,
         paymentSchedule: true,
@@ -189,7 +179,7 @@ export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
         },
       },
     }),
-    prisma.invoice.count({ where }),
+    prisma.invoice.count({ where: finalWhere }),
   ]);
 
   SendExtraInvoice(invoices, res, query.meta(total));
@@ -197,21 +187,12 @@ export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
 
 export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
   const query = new APIquery(req);
-  const { where, orderBy, search } = new APIquery(req).invoiceQuery();
+  const { where, orderBy } = new APIquery(req).invoiceQuery();
+  const finalWhere = { AND: [where, { userId: req.user.id }] };
+
   const [invoices, total] = await prisma.$transaction([
     prisma.invoice.findMany({
-      where: {
-        ...where,
-        ...(search
-          ? {
-              clientSnapshot: {
-                path: ["name"],
-                string_contains: search,
-                mode: "insensitive",
-              },
-            }
-          : {}),
-      },
+      where: finalWhere,
       orderBy,
       ...query.pagination(),
       include: {
@@ -229,7 +210,7 @@ export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
         },
       },
     }),
-    prisma.invoice.count({ where }),
+    prisma.invoice.count({ where: finalWhere }),
   ]);
 
   SendExtraInvoice(invoices, res, query.meta(total));

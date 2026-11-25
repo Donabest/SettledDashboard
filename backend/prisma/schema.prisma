@@ -114,7 +114,8 @@ model invoice {
   paymentSchedule  PaymentSchedule[]
   invoiceReminders InvoiceReminder[]
   terms            String[]
-
+  invRef           String?
+  
   @@unique([userId, number])
   @@index([slug])
 }

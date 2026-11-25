@@ -150,6 +150,7 @@ export const invoiceService = async (req: Request) => {
             city: client.city,
             country: client.country,
           },
+          invRef: userSetting.invoicePrefix + userSetting.invoiceNumber,
         },
         include: { items: true, paymentSchedule: true },
       });

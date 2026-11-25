@@ -79,6 +79,14 @@ export const globalErrorHandler: ErrorRequestHandler = (
     if (error?.type === "entity.parse.failed") {
       return new AppError("Invalid JSON body", 400);
     }
+
+    if (
+      error?.name === "DriverAdapterError" &&
+      error?.cause.originalCode === "57P03"
+    ) {
+      return new AppError("Net err Please try again", 400);
+    }
+
     sendErrorProd(error, res);
   }
 };
