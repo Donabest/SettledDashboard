@@ -4,19 +4,35 @@ import { ChevronDown, Search } from "lucide-react";
 import InvoiceTable from "../components/invoiceTable";
 import PageHeader from "../components/pageHeader";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRef } from "react";
 
 function Page() {
   const searchParams = useSearchParams();
   const pathName = usePathname();
   const router = useRouter();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  function setFilter(status: string) {
+  function updateParams(update: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(searchParams.toString());
-
-    if (status) params.set("status", status);
-    else params.delete("status");
+    update(params);
     params.set("page", "1");
     router.replace(`${pathName}?${params}`, { scroll: false });
+  }
+
+  function setFilter(status: string) {
+    updateParams((p) =>
+      status ? p.set("status", status) : p.delete("status"),
+    );
+  }
+
+  function setSearchFilter(value: string) {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const term = value.trim().slice(0, 50);
+      updateParams((p) =>
+        term.length >= 2 ? p.set("search", term) : p.delete("search"),
+      );
+    }, 400);
   }
   return (
     <div className="dashboard-scrollbar flex-1 overflow-auto p-4 font-grotesk">
@@ -39,6 +55,7 @@ function Page() {
               <input
                 className="w-full rounded-sm border border-border bg-secondary py-2 pl-9 pr-3 text-sm outline-none placeholder:text-muted "
                 placeholder="Search invoice or client..."
+                onChange={(e) => setSearchFilter(e.target.value)}
               />
             </label>
             <div className="flex gap-2">

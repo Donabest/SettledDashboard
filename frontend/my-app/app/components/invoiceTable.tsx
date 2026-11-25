@@ -43,6 +43,7 @@ function InvoiceTable({
 
   const page = Number(searchParams.get("page") ?? 1);
   const status = searchParams.get("status") ?? "";
+  const search = searchParams.get("search") ?? "";
 
   function goToPage(next: number) {
     const params = new URLSearchParams(searchParams.toString());
@@ -54,6 +55,7 @@ function InvoiceTable({
     page,
     limit,
     status,
+    search,
   });
   const Allinvoices = getAllInvoices?.data?.invoices ?? [];
   const recentsInvoice = Allinvoices.slice(0, 5);
