@@ -4,12 +4,6 @@ export type invoiceListItem = {
   unitPrice: number;
 };
 
-type schedulePayment = {
-  percentage: Int16Array;
-  description: string;
-  dueDate: Date;
-};
-
 export type AuthValues = {
   name?: string;
   email: string;
