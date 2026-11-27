@@ -21,6 +21,7 @@ import { router as notificationRouter } from "./routes/notificationRoutes.ts";
 import { globalErrorHandler } from "./Controller/globalErrorHandler.ts";
 import * as paymentController from "./Controller/paymentController.ts";
 import AppError from "./utils/appError.ts";
+import { prisma } from "./lib/client.ts";
 
 export const app: Express = express();
 
@@ -49,7 +50,14 @@ app.use(cors(corsOptions));
 if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 
 // health endpoint
-app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
+app.get("/health", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ ok: true });
+  } catch {
+    res.status(503).json({ ok: false });
+  }
+});
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,

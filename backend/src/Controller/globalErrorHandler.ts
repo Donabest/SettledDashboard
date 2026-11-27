@@ -14,6 +14,14 @@ interface prismDuplicateError {
   };
 }
 
+function isDbUnavailable(err: any) {
+  return (
+    err instanceof Prisma.PrismaClientInitializationError ||
+    ["P1001", "P1002", "P1008", "P1017", "P2024"].includes(err?.code) ||
+    ["ECONNREFUSED", "ETIMEDOUT", "ENOTFOUND"].includes(err?.code)
+  );
+}
+
 function handleDuplicateDb(err: Prisma.PrismaClientKnownRequestError) {
   const duplicateErrorCause = err.meta as prismDuplicateError;
   const field =
@@ -80,11 +88,10 @@ export const globalErrorHandler: ErrorRequestHandler = (
       return new AppError("Invalid JSON body", 400);
     }
 
-    if (
-      error?.name === "DriverAdapterError" &&
-      error?.cause.originalCode === "57P03"
-    ) {
-      return new AppError("Net err Please try again", 400);
+    if (isDbUnavailable(error)) {
+      return res.status(503).set("Retry-After", "5").json({
+        message: "We're starting up. Please try again in a few seconds.",
+      });
     }
 
     sendErrorProd(error, res);
