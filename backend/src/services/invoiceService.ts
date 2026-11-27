@@ -28,6 +28,7 @@ export const invoiceService = async (req: Request) => {
     notes,
     splitPayment,
     paymentSchedule,
+    invRef,
     ...invoiceData
   } = result.data;
   const userId = req.user.id;
@@ -133,8 +134,12 @@ export const invoiceService = async (req: Request) => {
             businessPhone: userSetting.businessPhone,
             businessAddress: userSetting.businessAddress,
             currency: userSetting.currency,
-            invoicePrefix: userSetting.invoicePrefix,
-            invoiceNumber: userSetting.invoiceNumber,
+            ...(invRef
+              ? undefined
+              : { invoicePrefix: userSetting.invoicePrefix }),
+            ...(invRef
+              ? undefined
+              : { invoiceNumber: userSetting.invoiceNumber }),
             defaultTaxRate: userSetting.defaultTaxRate,
             bankName: userSetting.bankName,
             accountName: userSetting.accountName,
@@ -150,7 +155,9 @@ export const invoiceService = async (req: Request) => {
             city: client.city,
             country: client.country,
           },
-          invRef: userSetting.invoicePrefix + userSetting.invoiceNumber,
+          invRef: invRef
+            ? invRef
+            : userSetting.invoicePrefix + userSetting.invoiceNumber,
         },
         include: { items: true, paymentSchedule: true },
       });
@@ -282,6 +289,7 @@ export const updateInvoice = async (req: Request<paramId>) => {
       clientId: result.data.clientId ?? existingInvoice.clientId,
       notes: result.data.notes ?? existingInvoice.notes,
       terms: result.data.terms ?? existingInvoice.terms,
+      invRef: result.data.invRef ?? existingInvoice.invRef,
     };
 
     // recalculate items update
