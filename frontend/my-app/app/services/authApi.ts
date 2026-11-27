@@ -14,7 +14,6 @@ export async function AuthRequest(
     throw new Error(
       "API configuration error: set NEXT_PUBLIC_API_URL to your backend base URL.",
     );
-  console.log("Auth request:", API_URL);
 
   const res = await fetch(`${API_URL}/users/${mode}`, {
     method: "POST",
