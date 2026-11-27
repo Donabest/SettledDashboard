@@ -68,7 +68,7 @@ export default function NewInvoicePage() {
     handleSubmit,
     register,
     control,
-    formState: { isSubmitting, errors },
+    formState: { isSubmitting },
   } = form;
 
   const items = useWatch({ control, name: "items" });
@@ -89,7 +89,6 @@ export default function NewInvoicePage() {
   const discountAmount = subtotal * ((discount || 0) / 100);
   const taxAmount = (subtotal - discountAmount) * ((tax || 0) / 100);
   const total = subtotal - discountAmount + taxAmount;
-
   const [serverError, setServerError] = useState("");
 
   const onSubmit = handleSubmit(

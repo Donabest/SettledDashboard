@@ -1,6 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ApiError } from "./lib/ApiError";
 
 export default function QueryProvider({
   children,
@@ -11,6 +12,10 @@ export default function QueryProvider({
     defaultOptions: {
       queries: {
         staleTime: 5 * 60 * 1000,
+        retry: (count, err) =>
+          !(err instanceof ApiError && err.status >= 400 && err.status < 500) &&
+          count < 3,
+        retryDelay: (n) => Math.min(1000 * 2 ** n, 8000),
       },
     },
   });

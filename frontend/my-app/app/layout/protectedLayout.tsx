@@ -12,6 +12,8 @@ import {
 import { useUser } from "../services/useUser";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader } from "lucide-react";
+import { ApiError } from "../lib/ApiError";
+import { API_URL } from "../services/apiFetch";
 
 type AuthState = "checking" | "guest" | "authenticated" | "error";
 
@@ -35,9 +37,13 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
     () => undefined,
   );
 
+  useEffect(() => {
+    fetch(`${API_URL}/health`).catch(() => {});
+  }, []);
+
   const { getUser, error, refetch } = useUser(token);
 
-  const isUnauthorized = error instanceof Error && error.message;
+  const isUnauthorized = error instanceof ApiError && error.status === 401;
 
   const authState: AuthState =
     token === undefined
