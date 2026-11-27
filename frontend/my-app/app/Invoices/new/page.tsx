@@ -4,44 +4,27 @@ import Link from "next/link";
 import { ArrowLeft, Check, FileText, Send } from "lucide-react";
 import { clients } from "../../data/clients";
 import PreviewCreatingInvoice from "@/app/components/previewCreatingInvoice";
-import InvoiceTerm from "@/app/components/invoiceTerm";
 import InvoiceLineItem from "@/app/components/invoiceLineItem";
 import { useMemo, useState } from "react";
-import { LineItem } from "@/app/types/types";
+import {
+  createInvoiceSchema,
+  InvoiceInput,
+  InvoiceOutput,
+} from "@/app/lib/invoiceSchema";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useCreateInvoice } from "./useCreateInvoice";
+import InvoiceTerm from "@/app/components/invoiceTerm";
 
 export default function NewInvoicePage() {
-  const [invoiceNumber, setInvoiceNumber] = useState("INV-1048");
-  const [reference, setReference] = useState("");
-  const [issueDate, setIssueDate] = useState("2026-08-27");
-  const [dueDate, setDueDate] = useState("2026-09-10");
+  const { createInvoice } = useCreateInvoice();
   const [isSent, setIsSent] = useState(false);
-  const [discount, setDiscount] = useState(0);
-  const [tax, setTax] = useState(0);
-  const [notes, setNotes] = useState("Thank you for your choosing us.");
-  const [items, setItems] = useState<LineItem[]>([
-    {
-      id: 1,
-      description: "Brand strategy & visual identity",
-      quantity: 1,
-      rate: 2400,
-    },
-    {
-      id: 2,
-      description: "Website design — homepage and key pages",
-      quantity: 1,
-      rate: 1800,
-    },
-  ]);
+
   const [recipient, setRecipient] = useState({
     name: "Ava Okafor",
     email: "ava@okaforstudio.com",
     location: "Lagos, Nigeria",
   });
-
-  const subtotal = useMemo(
-    () => items.reduce((total, item) => total + item.quantity * item.rate, 0),
-    [items],
-  );
 
   const loadClientDetails = (clientId: string) => {
     const client = clients.find(
@@ -56,10 +39,73 @@ export default function NewInvoicePage() {
     }
   };
 
-  const discountAmount = subtotal * (discount / 100);
-  const taxAmount = (subtotal - discountAmount) * (tax / 100);
+  const form = useForm<InvoiceInput, unknown, InvoiceOutput>({
+    resolver: zodResolver(createInvoiceSchema),
+    defaultValues: {
+      title: "",
+      clientId: "",
+      taxRate: 0,
+      discount: 0,
+      dueDate: "2026-08-27",
+      notes: "Thank you for your choosing us.",
+      items: [
+        {
+          description: "Brand strategy & visual identity",
+          quantity: 1,
+          unitPrice: 2400,
+        },
+        {
+          description: "Website design — homepage and key pages",
+          quantity: 1,
+          unitPrice: 1800,
+        },
+      ],
+      invRef: "INV-1048",
+    },
+  });
+
+  const {
+    handleSubmit,
+    register,
+    control,
+    formState: { isSubmitting, errors },
+  } = form;
+
+  const items = useWatch({ control, name: "items" });
+  const tax = useWatch({ control, name: "taxRate" });
+  const discount = useWatch({ control, name: "discount" });
+  const notes = useWatch({ control, name: "notes" });
+  const dueDate = useWatch({ control, name: "dueDate" });
+  const invoiceNumber = useWatch({ control, name: "invRef" });
+  const subtotal = useMemo(
+    () =>
+      (items ?? []).reduce(
+        (sum, i) => sum + (i.quantity || 0) * (i.unitPrice || 0),
+        0,
+      ),
+    [items],
+  );
+
+  const discountAmount = subtotal * ((discount || 0) / 100);
+  const taxAmount = (subtotal - discountAmount) * ((tax || 0) / 100);
   const total = subtotal - discountAmount + taxAmount;
 
+  const [serverError, setServerError] = useState("");
+
+  const onSubmit = handleSubmit(
+    async (data) => {
+      setServerError("");
+      try {
+        await createInvoice(data);
+      } catch (err) {
+        setServerError(
+          err instanceof Error ? err.message : "Couldn't create the invoice.",
+        );
+        console.log(serverError);
+      }
+    },
+    (errors) => console.log("Validation failed:", errors),
+  );
   return (
     <div className="dashboard-scrollbar flex-1 overflow-auto bg-main p-4 font-grotesk">
       <div className="mx-auto max-w-360 py-4 sm:py-6">
@@ -98,158 +144,140 @@ export default function NewInvoicePage() {
         </div>
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(440px,0.85fr)]">
-          <section className="space-y-5">
-            <div className="rounded-lg border border-border bg-card p-5 sm:p-6">
-              <div className="mb-5 flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-semibold">Invoice details</h2>
-                  <p className="mt-1 text-xs text-muted">
-                    The essentials your client needs to pay you.
-                  </p>
-                </div>
-                <FileText size={19} className="text-muted" />
-              </div>
-              <div className="mb-5 rounded-md border border-border bg-secondary/40 p-4">
-                <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <FormProvider {...form}>
+            <form onSubmit={onSubmit} className="space-y-5">
+              <div className="rounded-lg border border-border bg-card p-5 sm:p-6">
+                <div className="mb-5 flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-semibold text-white">Bill to</p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      Enter the recipient now, or load details from an existing
-                      client.
+                    <h2 className="text-base font-semibold">Invoice details</h2>
+                    <p className="mt-1 text-xs text-muted">
+                      The essentials your client needs to pay you.
                     </p>
                   </div>
-                  <select
-                    onChange={(event) => loadClientDetails(event.target.value)}
-                    defaultValue=""
-                    className="rounded-md border border-border bg-secondary px-3 py-2 text-xs text-white outline-none focus:border-primary/70"
-                  >
-                    <option value="" disabled>
-                      Load saved client
-                    </option>
-                    {clients.map((client) => (
-                      <option value={client.id} key={client.id}>
-                        {client.name}
+                  <FileText size={19} className="text-muted" />
+                </div>
+                <div className="mb-5 rounded-md border border-border bg-secondary/40 p-4">
+                  <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-white">
+                        Bill to
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        Enter the recipient now, or load details from an
+                        existing client.
+                      </p>
+                    </div>
+                    <select
+                      onChange={(event) =>
+                        loadClientDetails(event.target.value)
+                      }
+                      defaultValue=""
+                      className="rounded-md border border-border bg-secondary px-3 py-2 text-xs text-white outline-none focus:border-primary/70"
+                    >
+                      <option value="" disabled>
+                        Load saved client
                       </option>
-                    ))}
-                  </select>
+                      {clients.map((client) => (
+                        <option value={client.id} key={client.id}>
+                          {client.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label>
+                      <span className="label">Recipient or business name</span>
+                      <input
+                        value={recipient.name}
+                        onChange={(event) =>
+                          setRecipient((current) => ({
+                            ...current,
+                            name: event.target.value,
+                          }))
+                        }
+                        className="input"
+                        placeholder="e.g. Etonam Mensah"
+                      />
+                    </label>
+                    <label>
+                      <span className="label">
+                        Email{" "}
+                        <span className="normal-case font-normal text-muted/70">
+                          (optional)
+                        </span>
+                      </span>
+                      <input
+                        type="email"
+                        value={recipient.email}
+                        onChange={(event) =>
+                          setRecipient((current) => ({
+                            ...current,
+                            email: event.target.value,
+                          }))
+                        }
+                        className="input"
+                        placeholder="client@company.com"
+                      />
+                    </label>
+                    <label className="sm:col-span-2">
+                      <span className="label">
+                        Address or location{" "}
+                        <span className="normal-case font-normal text-muted/70">
+                          (optional)
+                        </span>
+                      </span>
+                      <input
+                        value={recipient.location}
+                        onChange={(event) =>
+                          setRecipient((current) => ({
+                            ...current,
+                            location: event.target.value,
+                          }))
+                        }
+                        className="input"
+                        placeholder="City, country or full billing address"
+                      />
+                    </label>
+                  </div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label>
-                    <span className="label">Recipient or business name</span>
+                    <span className="label">Invoice number</span>
                     <input
-                      value={recipient.name}
-                      onChange={(event) =>
-                        setRecipient((current) => ({
-                          ...current,
-                          name: event.target.value,
-                        }))
-                      }
+                      defaultValue={invoiceNumber}
                       className="input"
-                      placeholder="e.g. Etonam Mensah"
+                      {...register("invRef")}
                     />
                   </label>
                   <label>
-                    <span className="label">
-                      Email{" "}
-                      <span className="normal-case font-normal text-muted/70">
-                        (optional)
-                      </span>
-                    </span>
+                    <span className="label">Due date</span>
                     <input
-                      type="email"
-                      value={recipient.email}
-                      onChange={(event) =>
-                        setRecipient((current) => ({
-                          ...current,
-                          email: event.target.value,
-                        }))
-                      }
+                      type="date"
+                      defaultValue={dueDate}
                       className="input"
-                      placeholder="client@company.com"
-                    />
-                  </label>
-                  <label className="sm:col-span-2">
-                    <span className="label">
-                      Address or location{" "}
-                      <span className="normal-case font-normal text-muted/70">
-                        (optional)
-                      </span>
-                    </span>
-                    <input
-                      value={recipient.location}
-                      onChange={(event) =>
-                        setRecipient((current) => ({
-                          ...current,
-                          location: event.target.value,
-                        }))
-                      }
-                      className="input"
-                      placeholder="City, country or full billing address"
+                      {...register("dueDate")}
                     />
                   </label>
                 </div>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label>
-                  <span className="label">Invoice number</span>
-                  <input
-                    value={invoiceNumber}
-                    onChange={(event) => setInvoiceNumber(event.target.value)}
-                    className="input"
-                  />
-                </label>
-                <label>
-                  <span className="label">
-                    Reference{" "}
-                    <span className="normal-case font-normal text-muted/70">
-                      (optional)
-                    </span>
-                  </span>
-                  <input
-                    value={reference}
-                    onChange={(event) => setReference(event.target.value)}
-                    className="input"
-                    placeholder="PO number or project code"
-                  />
-                </label>
-                <label>
-                  <span className="label">Issue date</span>
-                  <input
-                    type="date"
-                    value={issueDate}
-                    onChange={(event) => setIssueDate(event.target.value)}
-                    className="input"
-                  />
-                </label>
-                <label>
-                  <span className="label">Due date</span>
-                  <input
-                    type="date"
-                    value={dueDate}
-                    onChange={(event) => setDueDate(event.target.value)}
-                    className="input"
-                  />
-                </label>
-              </div>
-            </div>
 
-            <InvoiceLineItem
-              setDiscount={setDiscount}
-              setTax={setTax}
-              setItems={setItems}
-              tax={tax}
-              discount={discount}
-              items={items}
-            />
-            <InvoiceTerm notes={notes} setNotes={setNotes} />
-          </section>
+              <InvoiceLineItem />
+              <InvoiceTerm />
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className=" bg-primary px-6 py-1 cursor-pointer "
+              >
+                {isSubmitting ? "creating" : "create invoice"}
+              </button>
+            </form>
+          </FormProvider>
 
           <PreviewCreatingInvoice
             invoiceNumber={invoiceNumber}
-            issueDate={issueDate}
             recipient={recipient}
             dueDate={dueDate}
-            reference={reference}
             total={total}
             items={items}
             subtotal={subtotal}

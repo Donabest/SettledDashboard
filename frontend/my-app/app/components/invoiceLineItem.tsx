@@ -1,40 +1,17 @@
 import { Plus, Trash2 } from "lucide-react";
-import { Dispatch, SetStateAction } from "react";
-import { LineItem } from "../types/types";
+import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
+import { InvoiceInput } from "../lib/invoiceSchema";
 
-type invoiceItemProp = {
-  setDiscount: Dispatch<SetStateAction<number>>;
-  setTax: Dispatch<SetStateAction<number>>;
-  setItems: Dispatch<SetStateAction<LineItem[]>>;
-  tax: number;
-  discount: number;
-  items: LineItem[];
-};
+function InvoiceLineItem() {
+  const { register, control } = useFormContext<InvoiceInput>();
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "items",
+  });
 
-function InvoiceLineItem({
-  setDiscount,
-  setTax,
-  setItems,
-  tax,
-  discount,
-  items,
-}: invoiceItemProp) {
-  const updateItem = (
-    id: number,
-    field: keyof Omit<LineItem, "id">,
-    value: string,
-  ) => {
-    setItems((current) =>
-      current.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              [field]: field === "description" ? value : Number(value) || 0,
-            }
-          : item,
-      ),
-    );
-  };
+  const tax = useWatch({ control, name: "taxRate" });
+  const discount = useWatch({ control, name: "discount" });
+
   return (
     <div className="rounded-lg border border-border bg-card p-5 sm:p-6">
       <div className="mb-5 flex items-center justify-between">
@@ -43,39 +20,35 @@ function InvoiceLineItem({
           <p className="mt-1 text-xs text-muted">What are you billing for?</p>
         </div>
         <span className="rounded-full bg-white/5 px-2.5 py-1 text-xs text-muted">
-          {items.length} items
+          {fields.length} items
         </span>
       </div>
       <div className="hidden grid-cols-[minmax(0,1fr)_72px_110px_32px] gap-3 px-1 pb-2 text-[10px] font-semibold uppercase tracking-wide text-muted sm:grid">
         <span>Description</span>
         <span>Qty</span>
-        <span>Rate</span>
+        <span>Unit</span>
         <span />
       </div>
       <div className="space-y-3">
-        {items.map((item) => (
+        {fields.map((item, i) => (
           <div
-            key={item.id}
+            key={i}
             className="grid gap-3 rounded-md border border-border/80 bg-secondary/50 p-3 sm:grid-cols-[minmax(0,1fr)_72px_110px_32px] sm:items-center sm:rounded-none sm:border-x-0 sm:border-t-0 sm:bg-transparent sm:px-1"
           >
             <input
               aria-label="Item description"
-              value={item.description}
-              onChange={(event) =>
-                updateItem(item.id, "description", event.target.value)
-              }
+              defaultValue={item.description || ""}
               className="input"
               placeholder="Description"
+              {...register(`items.${i}.description`)}
             />
             <input
               aria-label="Quantity"
               type="number"
               min="0"
-              value={item.quantity}
-              onChange={(event) =>
-                updateItem(item.id, "quantity", event.target.value)
-              }
+              defaultValue={item.quantity || 0}
               className="input"
+              {...register(`items.${i}.quantity`, { valueAsNumber: true })}
             />
             <div className="relative">
               <span className="absolute left-3 top-2.5 text-sm text-muted">
@@ -85,22 +58,16 @@ function InvoiceLineItem({
                 aria-label="Rate"
                 type="number"
                 min="0"
-                value={item.rate}
-                onChange={(event) =>
-                  updateItem(item.id, "rate", event.target.value)
-                }
+                defaultValue={item.unitPrice || 0}
                 className="input pl-6"
+                {...register(`items.${i}.unitPrice`, { valueAsNumber: true })}
               />
             </div>
             <button
-              onClick={() =>
-                setItems((current) =>
-                  current.filter((currentItem) => currentItem.id !== item.id),
-                )
-              }
-              disabled={items.length === 1}
+              disabled={fields.length === 1}
               className="justify-self-end rounded p-2 text-muted transition hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-30"
               aria-label="Remove line item"
+              onClick={() => remove(i)}
             >
               <Trash2 size={16} />
             </button>
@@ -108,13 +75,8 @@ function InvoiceLineItem({
         ))}
       </div>
       <button
-        onClick={() =>
-          setItems((current) => [
-            ...current,
-            { id: Date.now(), description: "", quantity: 1, rate: 0 },
-          ])
-        }
         className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary transition hover:text-primary/75"
+        onClick={() => append({ description: "", quantity: 1, unitPrice: 0 })}
       >
         <Plus size={16} /> Add line item
       </button>
@@ -126,9 +88,9 @@ function InvoiceLineItem({
               type="number"
               min="0"
               max="100"
-              value={discount}
-              onChange={(event) => setDiscount(Number(event.target.value) || 0)}
+              defaultValue={discount || 0}
               className="input pr-8"
+              {...register("discount", { valueAsNumber: true })}
             />
             <span className="absolute right-3 top-2.5 text-sm text-muted">
               %
@@ -142,9 +104,9 @@ function InvoiceLineItem({
               type="number"
               min="0"
               max="100"
-              value={tax}
-              onChange={(event) => setTax(Number(event.target.value) || 0)}
+              defaultValue={tax || 0}
               className="input pr-8"
+              {...register("taxRate", { valueAsNumber: true })}
             />
             <span className="absolute right-3 top-2.5 text-sm text-muted">
               %

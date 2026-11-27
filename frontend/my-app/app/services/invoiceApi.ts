@@ -1,4 +1,5 @@
 import { invoicesResponse } from "../types/apiResponseType";
+import { createInvoiceValues } from "../types/types";
 import { API_URL } from "./authApi";
 import { getAuthSession } from "./authSessions";
 
@@ -12,11 +13,12 @@ export type InvoiceQuery = {
 
 const token = getAuthSession();
 
-async function request(
-  method: string,
-  params?: URLSearchParams,
-  input?: string,
-) {
+type requestType = {
+  method: string;
+  params?: URLSearchParams;
+  input?: createInvoiceValues;
+};
+async function request({ method, params, input }: requestType) {
   const url = params ? `${API_URL}/invoices?${params}` : `${API_URL}/invoices`;
   const res = await fetch(url, {
     method,
@@ -52,9 +54,9 @@ export async function getAllInvoice({
   if (search) params.set("search", search);
   if (sort) params.set("sort", sort);
 
-  return request("GET", params);
+  return request({ method: "GET", params: params });
 }
 
-export async function createInvoice() {
-  return request("POST");
+export async function createInvoice(input: createInvoiceValues) {
+  return request({ method: "POST", input });
 }

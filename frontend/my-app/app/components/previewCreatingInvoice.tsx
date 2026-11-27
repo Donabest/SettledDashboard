@@ -1,25 +1,23 @@
 "use client";
 
 import { Minus } from "lucide-react";
-import { LineItem } from "../types/types";
 import { useCreateInvoice } from "../context/useCreateInvoice";
+import { invoiceListItem } from "../types/types";
 
 type recipietType = { name: string; email: string; location: string };
 
 type previewProp = {
-  invoiceNumber: string;
-  issueDate: string;
+  invoiceNumber: string | undefined;
   recipient: recipietType;
   dueDate: string;
-  reference: string;
   total: number;
-  items: LineItem[];
+  items: invoiceListItem[];
   subtotal: number;
   discount: number;
   discountAmount: number;
-  tax: number;
+  tax: number | undefined;
   taxAmount: number;
-  notes: string;
+  notes: string | undefined;
 };
 
 const formatMoney = (amount: number) =>
@@ -28,10 +26,8 @@ const formatMoney = (amount: number) =>
   );
 function PreviewCreatingInvoice({
   invoiceNumber,
-  issueDate,
   recipient,
   dueDate,
-  reference,
   total,
   items,
   subtotal,
@@ -68,7 +64,7 @@ function PreviewCreatingInvoice({
             <p className="mt-2 text-xs ">{invoiceNumber || "DRAFT"}</p>
             <p className="mt-1 text-xs ">
               Issued{" "}
-              {new Date(`${issueDate}T12:00:00`).toLocaleDateString("en-US", {
+              {new Date().toLocaleDateString("en-US", {
                 month: "short",
                 day: "numeric",
                 year: "numeric",
@@ -118,14 +114,6 @@ function PreviewCreatingInvoice({
                 })}
               </p>
             </div>
-            <div>
-              <p className="font-semibold uppercase tracking-wide text-slate-400">
-                {reference ? "Reference" : "Invoice total"}
-              </p>
-              <p className="mt-1.5 font-semibold">
-                {reference || formatMoney(total)}
-              </p>
-            </div>
           </div>
           <div>
             <div className="grid grid-cols-[1fr_40px_85px] gap-2 bg-[#111111] px-3 py-3 text-[10px]  font-semibold uppercase tracking-wide text-white">
@@ -133,9 +121,9 @@ function PreviewCreatingInvoice({
               <span className="text-center">Qty</span>
               <span className="text-right">Amount</span>
             </div>
-            {items.map((item) => (
+            {items.map((item, i) => (
               <div
-                key={item.id}
+                key={i}
                 className="grid grid-cols-[1fr_40px_85px] gap-2 border-b border-slate-200 px-3 py-3 text-xs"
               >
                 <span className="pr-2 font-medium leading-5">
@@ -145,7 +133,7 @@ function PreviewCreatingInvoice({
                   {item.quantity}
                 </span>
                 <span className="text-right font-medium">
-                  {formatMoney(item.quantity * item.rate)}
+                  {formatMoney(item.quantity * item.unitPrice)}
                 </span>
               </div>
             ))}
@@ -161,7 +149,7 @@ function PreviewCreatingInvoice({
                 <span>−{formatMoney(discountAmount)}</span>
               </div>
             )}
-            {tax > 0 && (
+            {tax && tax > 0 && (
               <div className="flex justify-between text-slate-500">
                 <span>Tax ({tax}%)</span>
                 <span>{formatMoney(taxAmount)}</span>

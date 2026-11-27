@@ -14,7 +14,7 @@ const schedulePayment = z
   })
   .strict();
 
-export const invoiceSchema = z
+export const createInvoiceSchema = z
   .object({
     title: z.string().min(1, "Title is required"),
     status: z
@@ -28,10 +28,11 @@ export const invoiceSchema = z
     clientId: z.cuid2(),
     items: z.array(invoiceListItem).min(1, "Atleast 1 item is required"),
     taxRate: z.number().nonnegative().optional(),
-    discount: z.number().nonnegative().default(0),
+    discount: z.number().min(0),
     notes: z.string().optional(),
-    splitPayment: z.boolean().default(false),
-    terms: z.string().array().optional(),
+    splitPayment: z.boolean(),
+    terms: z.array(z.object({ text: z.string() })).optional(),
+    invRef: z.string().optional(),
     paymentSchedule: z
       .array(schedulePayment)
       .min(2, "Atleast 2 split is required")
@@ -39,6 +40,8 @@ export const invoiceSchema = z
   })
   .strict();
 
+export type InvoiceInput = z.input<typeof createInvoiceSchema>;
+export type InvoiceOutput = z.output<typeof createInvoiceSchema>;
 export const invoiceSchemaUpdate = z
   .object({
     title: z.string().min(1, "Title is required").optional(),
@@ -53,6 +56,7 @@ export const invoiceSchemaUpdate = z
     notes: z.string().optional(),
     terms: z.array(z.string()).optional(),
     splitPayment: z.boolean().optional(),
+    invRef: z.string().optional(),
     paymentSchedule: z
       .array(schedulePayment)
       .min(2, "Atleast 2 split is required")

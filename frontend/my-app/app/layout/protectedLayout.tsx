@@ -40,9 +40,9 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const isUnauthorized = error instanceof Error && error.message;
 
   const authState: AuthState =
-    token === "undefined"
+    token === undefined
       ? "checking"
-      : !token
+      : token === null
         ? "guest"
         : getUser
           ? "authenticated"

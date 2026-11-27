@@ -1,8 +1,15 @@
 import { createInvoice } from "@/app/services/invoiceApi";
-import { useMutation } from "@tanstack/react-query";
+import { createInvoiceValues } from "@/app/types/types";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export function useCreateInvoice() {
-  const { mutate } = useMutation({
-    mutationFn: createInvoice,
+  const queryClient = useQueryClient();
+  const { mutateAsync, isPending, error } = useMutation({
+    mutationFn: (input: createInvoiceValues) => createInvoice(input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["invoice"] });
+    },
   });
+
+  return { createInvoice: mutateAsync, isLoading: isPending, error };
 }
