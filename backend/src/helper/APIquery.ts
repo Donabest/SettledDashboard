@@ -88,21 +88,38 @@ export class APIquery {
     if (!result.success)
       throw new AppError(result.error.issues[0].message, 400);
 
-    const { sort, fields } = result.data;
+    const { sort, fields, search } = result.data;
 
     const selectObj: { [key: string]: boolean } = {};
+
+    const direction: sortBy = "asc";
 
     if (fields) {
       fields.split(",").forEach((field: string) => (selectObj[field] = true));
     }
 
-    const direction: sortBy = "asc";
-    const clQuery = {
-      select: Object.keys(selectObj).length > 0 ? selectObj : undefined,
-      orderBy: sort ? { [sort]: direction } : { createdAt: direction },
+    const searchFilter: Prisma.ClientWhereInput | null = search
+      ? {
+          OR: [
+            { name: { contains: search, mode: "insensitive" } },
+            { email: { contains: search, mode: "insensitive" } },
+            { address: { contains: search, mode: "insensitive" } },
+          ],
+        }
+      : null;
+    const userId = this.req.user.id;
+
+    if (!userId) throw new AppError("Unauthorized", 401);
+
+    const where = {
+      AND: [{ userId }, ...(searchFilter ? [searchFilter] : [])],
     };
 
-    return clQuery;
+    const select = Object.keys(selectObj).length > 0 ? selectObj : undefined;
+
+    const orderBy = sort ? { [sort]: direction } : { createdAt: direction };
+
+    return { where, select, orderBy };
   }
 
   meta(total: number) {

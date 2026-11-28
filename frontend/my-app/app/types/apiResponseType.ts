@@ -1,3 +1,4 @@
+import { clientType } from "./clientType";
 import { invoiceType } from "./invoiceType";
 
 export type AuthResponse = {
@@ -23,5 +24,12 @@ export type invoicesResponse = {
   status: "Success";
   length: number;
   data: { invoices: invoiceType[] };
+  meta: { limit: number; page: number; total: number; totalPages: number };
+};
+
+export type clientResponse = {
+  status: "Success";
+  length: number;
+  clients: clientType[];
   meta: { limit: number; page: number; total: number; totalPages: number };
 };

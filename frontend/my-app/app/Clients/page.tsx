@@ -1,11 +1,61 @@
 "use client";
 
 import { Mail, MapPin, MoreHorizontal, Search, Users } from "lucide-react";
-import { useMemo, useState } from "react";
-import { clients } from "../data/clients";
+import { useMemo, useRef, useState } from "react";
 import PageHeader from "../components/pageHeader";
+import { useGetAllClient } from "./useClient";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 function Page() {
+  const searchParams = useSearchParams();
+  const pathName = usePathname();
+  const router = useRouter();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const limit = 8;
+  const pathname = usePathname();
+
+  function updateParams(update: (params: URLSearchParams) => void) {
+    const params = new URLSearchParams(searchParams.toString());
+    update(params);
+    params.set("page", "1");
+    router.replace(`${pathName}?${params}`, { scroll: false });
+  }
+
+  function setSortBy(sort: string) {
+    updateParams((p) => (sort ? p.set("sort", sort) : p.delete("sort")));
+  }
+
+  function setSearchFilter(value: string) {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const term = value.trim().slice(0, 50);
+      updateParams((p) =>
+        term.length >= 2 ? p.set("search", term) : p.delete("search"),
+      );
+    }, 400);
+  }
+
+  const page = Number(searchParams.get("page") ?? 1);
+  const search = searchParams.get("search") ?? "";
+  const sort = searchParams.get("sort") ?? "";
+
+  function goToPage(next: number) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("page", String(next));
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }
+
+  const { getAllClients, isLoading, error, isFetching } = useGetAllClient({
+    page,
+    limit,
+    search,
+    sort,
+  });
+
+  const clients = useMemo(() => {
+    return getAllClients?.clients ?? [];
+  }, [getAllClients?.clients]);
+
   const [query, setQuery] = useState("");
   const filteredClients = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -13,11 +63,11 @@ function Page() {
     if (!normalizedQuery) return clients;
 
     return clients.filter((client) =>
-      [client.name, client.email, client.location].some((value) =>
+      [client.name, client.email, client.address].some((value) =>
         value.toLowerCase().includes(normalizedQuery),
       ),
     );
-  }, [query]);
+  }, [query, clients]);
 
   return (
     <div className="dashboard-scrollbar flex-1 overflow-auto p-4 font-grotesk">
@@ -39,10 +89,10 @@ function Page() {
               </p>
               <p className="text-xs text-muted">
                 Across{" "}
-                {clients.reduce(
+                {/* {clients.reduce(
                   (total, client) => total + client.invoiceCount,
                   0,
-                )}
+                )} */}
                 invoices
               </p>
             </div>
@@ -63,7 +113,7 @@ function Page() {
         </section>
 
         <section className="mt-5 grid gap-4 cursor-pointer sm:grid-cols-2 xl:grid-cols-3">
-          {filteredClients.map((client) => (
+          {filteredClients?.map((client) => (
             <article
               key={client.id}
               className="group rounded-sm border border-border bg-card p-5 transition-all duration-200"
@@ -71,9 +121,9 @@ function Page() {
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span
-                    className={`flex h-11 w-11 items-center justify-center rounded-full text-xs font-bold text-white ${client.avatarClass}`}
+                    className={`flex h-11 w-11 items-center justify-center rounded-full text-xs font-bold text-white `}
                   >
-                    {client.initials}
+                    {client.name}
                   </span>
                   <div>
                     <h2 className="font-medium text-white">{client.name}</h2>
@@ -98,7 +148,7 @@ function Page() {
                 </p>
                 <p className="flex items-center gap-2 truncate">
                   <MapPin size={14} className="shrink-0 text-sky-400" />
-                  {client.location}
+                  {client.address}
                 </p>
               </div>
 
@@ -107,17 +157,13 @@ function Page() {
                   <p className="text-[10px] font-bold uppercase tracking-wider text-muted">
                     Total billed
                   </p>
-                  <p className="mt-1 text-sm font-semibold text-white">
-                    {client.totalBilled}
-                  </p>
+                  <p className="mt-1 text-sm font-semibold text-white">$8000</p>
                 </div>
                 <div className="border-l border-border pl-4">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-muted">
                     Invoices
                   </p>
-                  <p className="mt-1 text-sm font-semibold text-white">
-                    {client.invoiceCount}
-                  </p>
+                  <p className="mt-1 text-sm font-semibold text-white">2</p>
                 </div>
               </div>
             </article>

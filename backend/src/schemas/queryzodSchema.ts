@@ -38,4 +38,5 @@ export const safeClientQuery = safeAPIquery.extend({
         ),
     )
     .optional(),
+  search: z.string().trim().max(50).optional(),
 });

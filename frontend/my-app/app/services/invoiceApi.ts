@@ -27,11 +27,8 @@ export async function getAllInvoice({
   if (sort) params.set("sort", sort);
 
   const path = `invoices?${params}`;
-  const init: RequestInit = {
-    method: "GET",
-  };
 
-  return apiFetch<invoicesResponse>(path, init);
+  return apiFetch<invoicesResponse>(path);
 }
 
 export async function createInvoice(input: createInvoiceValues) {

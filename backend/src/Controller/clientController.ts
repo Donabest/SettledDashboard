@@ -124,14 +124,27 @@ export const deleteClient = catchAsync(
 
 export const getAllMyClient = catchAsync(async (req: Request, res, next) => {
   const query = new APIquery(req);
-  const clientQuery = new APIquery(req).clientQuery();
+  const { where, orderBy } = new APIquery(req).clientQuery();
+
   const [clients, total] = await prisma.$transaction([
     prisma.client.findMany({
-      where: { userId: req.user.id },
-      ...clientQuery,
+      where,
+      include: {
+        invoices: {
+          select: {
+            id: true,
+            number: true,
+            title: true,
+            status: true,
+            total: true,
+            dueDate: true,
+          },
+        },
+      },
+      orderBy,
       ...query.pagination(),
     }),
-    prisma.client.count(),
+    prisma.client.count({ where: { userId: req.user.id } }),
   ]);
 
   res.status(200).json({
