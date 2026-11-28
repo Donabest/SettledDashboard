@@ -88,11 +88,7 @@ function Page() {
                 {clients.length} active clients
               </p>
               <p className="text-xs text-muted">
-                Across{" "}
-                {/* {clients.reduce(
-                  (total, client) => total + client.invoiceCount,
-                  0,
-                )} */}
+                Across {clients.length}
                 invoices
               </p>
             </div>
@@ -113,7 +109,7 @@ function Page() {
         </section>
 
         <section className="mt-5 grid gap-4 cursor-pointer sm:grid-cols-2 xl:grid-cols-3">
-          {filteredClients?.map((client) => (
+          {(filteredClients ?? []).map((client) => (
             <article
               key={client.id}
               className="group rounded-sm border border-border bg-card p-5 transition-all duration-200"
@@ -157,7 +153,12 @@ function Page() {
                   <p className="text-[10px] font-bold uppercase tracking-wider text-muted">
                     Total billed
                   </p>
-                  <p className="mt-1 text-sm font-semibold text-white">$8000</p>
+                  <p className="mt-1 text-sm font-semibold text-white">
+                    {(client.invoices ?? []).reduce(
+                      (sum, inv) => sum + Number(inv.total || 0),
+                      0,
+                    )}
+                  </p>
                 </div>
                 <div className="border-l border-border pl-4">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-muted">
