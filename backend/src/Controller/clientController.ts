@@ -129,28 +129,36 @@ export const getAllMyClient = catchAsync(async (req: Request, res, next) => {
   const [clients, total] = await prisma.$transaction([
     prisma.client.findMany({
       where,
-      include: {
-        invoices: {
-          select: {
-            id: true,
-            number: true,
-            title: true,
-            status: true,
-            total: true,
-            dueDate: true,
-          },
-        },
-      },
       orderBy,
       ...query.pagination(),
     }),
-    prisma.client.count({ where: { userId: req.user.id } }),
+    prisma.client.count({ where }),
   ]);
+
+  const ids = clients.map((c) => c.id);
+
+  const grouped = await prisma.invoice.groupBy({
+    by: ["clientId"],
+    where: { userId: req.user.id, clientId: { in: ids } },
+    _sum: { total: true },
+    _count: { _all: true },
+  });
+
+  const stats = new Map(grouped.map((g) => [g.clientId, g]));
+
+  const data = clients.map((c) => {
+    const s = stats.get(c.id);
+    return {
+      ...c,
+      invoiceCount: s?._count._all ?? 0,
+      totalBilled: Number(s?._sum.total ?? 0),
+    };
+  });
 
   res.status(200).json({
     status: "success",
     length: clients.length,
-    clients,
+    clients: data,
     meta: query.meta(total),
   });
 });
