@@ -126,13 +126,14 @@ export const getAllMyClient = catchAsync(async (req: Request, res, next) => {
   const query = new APIquery(req);
   const { where, orderBy } = new APIquery(req).clientQuery();
 
-  const [clients, total] = await prisma.$transaction([
+  const [clients, total, totalClientsInvoices] = await prisma.$transaction([
     prisma.client.findMany({
       where,
       orderBy,
       ...query.prismaPage(),
     }),
     prisma.client.count({ where }),
+    prisma.invoice.count({ where: { userId: req.user.id } }),
   ]);
 
   const ids = clients.map((c) => c.id);
@@ -159,7 +160,7 @@ export const getAllMyClient = catchAsync(async (req: Request, res, next) => {
     status: "success",
     length: clients.length,
     clients: data,
-    meta: query.meta(total),
+    meta: { ...query.meta(total), totalClientsInvoices },
   });
 });
 
