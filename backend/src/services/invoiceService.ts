@@ -23,12 +23,10 @@ export const invoiceService = async (req: Request) => {
   const {
     items,
     discount,
-    number: num,
     clientId,
     notes,
     splitPayment,
     paymentSchedule,
-    invRef,
     ...invoiceData
   } = result.data;
   const userId = req.user.id;
@@ -43,8 +41,6 @@ export const invoiceService = async (req: Request) => {
 
   const note = notes || userSetting.defaultNotes;
   const taxRate = result.data.taxRate ?? userSetting.defaultTaxRate;
-  const number = String(num ?? userSetting.invoiceNumber);
-
   const { calculatedItems, subtotal, taxTotal, total } = calculateInvoiceTotal(
     items,
     taxRate,
@@ -103,15 +99,17 @@ export const invoiceService = async (req: Request) => {
   // transaction: only the writes that must succeed together
   const invoice = await prisma.$transaction(
     async (tx) => {
-      await tx.userSettings.update({
+      const counter = await tx.userSettings.update({
         where: { userId },
         data: { invoiceNumber: { increment: 1 } },
+        select: { invoiceNumber: true },
       });
+      const assignedInvoiceNumber = counter.invoiceNumber - 1;
 
       return tx.invoice.create({
         data: {
           ...invoiceData,
-          number,
+          number: String(assignedInvoiceNumber),
           clientId: client.id,
           userId,
           slug: slugify(`${result.data.title}-${nanoid(10)}`, { lower: true }),
@@ -134,12 +132,8 @@ export const invoiceService = async (req: Request) => {
             businessPhone: userSetting.businessPhone,
             businessAddress: userSetting.businessAddress,
             currency: userSetting.currency,
-            ...(invRef
-              ? undefined
-              : { invoicePrefix: userSetting.invoicePrefix }),
-            ...(invRef
-              ? undefined
-              : { invoiceNumber: userSetting.invoiceNumber }),
+            invoicePrefix: userSetting.invoicePrefix,
+            invoiceNumber: assignedInvoiceNumber,
             defaultTaxRate: userSetting.defaultTaxRate,
             bankName: userSetting.bankName,
             accountName: userSetting.accountName,
@@ -155,9 +149,7 @@ export const invoiceService = async (req: Request) => {
             city: client.city,
             country: client.country,
           },
-          invRef: invRef
-            ? invRef
-            : userSetting.invoicePrefix + userSetting.invoiceNumber,
+          invRef: userSetting.invoicePrefix + assignedInvoiceNumber,
         },
         include: { items: true, paymentSchedule: true },
       });

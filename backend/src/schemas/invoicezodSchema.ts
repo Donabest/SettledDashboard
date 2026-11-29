@@ -24,7 +24,6 @@ export const invoiceSchema = z
       )
       .optional(),
     dueDate: z.iso.datetime(),
-    number: z.string().optional(),
     clientId: z.cuid2(),
     items: z.array(invoiceListItem).min(1, "Atleast 1 item is required"),
     taxRate: z.number().nonnegative().optional(),
@@ -32,7 +31,6 @@ export const invoiceSchema = z
     notes: z.string().optional(),
     splitPayment: z.boolean().default(false),
     terms: z.string().array().optional(),
-    invRef: z.string().optional(),
     paymentSchedule: z
       .array(schedulePayment)
       .min(2, "Atleast 2 split is required")
