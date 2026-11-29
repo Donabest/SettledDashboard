@@ -1,4 +1,7 @@
 import { MoreHorizontal } from "lucide-react";
+import { avatarColor } from "../utils/avatarColorPalette";
+import { initials } from "../utils/format";
+import { cn } from "../lib/utils";
 
 type Payment = {
   id: string;
@@ -48,14 +51,28 @@ function PaymentTable({ payments }: { payments: Payment[] }) {
                 key={payment.id}
                 className="transition-colors hover:bg-white/2.5"
               >
-                <td className="px-5 py-4 font-mono text-xs font-medium text-[#c9a96e]">
-                  {payment.id}
+                <td className="px-5 py-4">
+                  <span className="inline-flex border border-border bg-secondary px-2 py-1 font-mono text-[11px] font-medium text-white/80">
+                    {payment.id}
+                  </span>
                 </td>
                 <td className="px-5 py-4 font-medium text-white">
-                  {payment.client}
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={cn(
+                        "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ring-1 ring-inset",
+                        avatarColor(payment.client),
+                      )}
+                    >
+                      {initials(payment.client)}
+                    </span>
+                    <span className="truncate">{payment.client}</span>
+                  </div>
                 </td>
-                <td className="px-5 py-4 font-mono text-xs text-muted">
-                  {payment.invoice}
+                <td className="px-5 py-4">
+                  <span className="inline-flex border border-border bg-secondary px-2 py-1 font-mono text-[11px] text-white/70">
+                    {payment.invoice}
+                  </span>
                 </td>
                 <td className="px-5 py-4 text-xs text-muted">{payment.date}</td>
                 <td className="px-5 py-4 text-xs text-muted">

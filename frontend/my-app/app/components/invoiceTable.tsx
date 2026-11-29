@@ -5,6 +5,7 @@ import Link from "next/link";
 import { cn } from "../lib/utils";
 import { useSearchParams } from "next/navigation";
 import { formatMoney, initials } from "../utils/format";
+import { avatarColor } from "../utils/avatarColorPalette";
 import NavigationButton from "./navigationButtons";
 type InvoiceTableProps = {
   title: string;
@@ -114,13 +115,20 @@ function InvoiceTable({
                   key={invoice.id}
                   className="transition-colors cursor-pointer hover:bg-white/2.5"
                 >
-                  <td className="px-5 py-4 font-mono text-xs font-medium text-[#c9a96e]">
-                    {invoice.invRef ||
-                      `${invoice.businessSnapshot.invoicePrefix}${invoice.businessSnapshot.invoiceNumber}`}
+                  <td className="px-5 py-4">
+                    <span className="inline-flex border border-border bg-secondary px-2 py-1 font-mono text-[11px] font-medium text-white/80">
+                      {invoice.invRef ||
+                        `${invoice.businessSnapshot.invoicePrefix}${invoice.businessSnapshot.invoiceNumber}`}
+                    </span>
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-2.5">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#8b909f] text-[9px] font-bold text-white">
+                      <span
+                        className={cn(
+                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ring-1 ring-inset",
+                          avatarColor(invoice.clientId),
+                        )}
+                      >
                         {initials(invoice.clientSnapshot.name)}
                       </span>
                       <span className="truncate font-medium text-white">
