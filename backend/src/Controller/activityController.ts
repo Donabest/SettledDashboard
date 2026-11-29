@@ -6,7 +6,7 @@ import { catchAsync } from "../utils/catchAsync.ts";
 export const getAllInvoiceActivity = catchAsync(
   async (req: Request, res, next) => {
     const query = new APIquery(req);
-    const pagination = query.pagination();
+    const pagination = query.prismaPage();
 
     const [activity, total] = await prisma.$transaction([
       prisma.activity.findMany({

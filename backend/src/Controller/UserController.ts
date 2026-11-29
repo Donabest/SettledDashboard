@@ -14,7 +14,7 @@ export const getAllUser = catchAsync(async (req: Request, res) => {
   const [User, total] = await prisma.$transaction([
     prisma.user.findMany({
       select: safeUserSelect,
-      ...query.pagination(),
+      ...query.prismaPage(),
       orderBy: { createdAt: "asc" },
     }),
     prisma.user.count(),

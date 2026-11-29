@@ -35,12 +35,17 @@ export class APIquery {
     const limits = limit || 30;
     const skip = (pages - 1) * limits;
 
-    const generalQuery = {
-      skip,
+    return {
+      page: pages,
+      limit: limits,
+      skip: (pages - 1) * limits,
       take: limits,
     };
+  }
 
-    return generalQuery;
+  prismaPage() {
+    const { skip, take } = this.pagination();
+    return { skip, take };
   }
 
   invoiceQuery() {
@@ -123,12 +128,12 @@ export class APIquery {
   }
 
   meta(total: number) {
-    const { skip: page, take: limit } = this.pagination();
+    const { page, limit } = this.pagination();
     return {
       page,
       limit,
       total,
-      totalPages: Math.ceil(total / limit),
+      totalPages: Math.max(1, Math.ceil(total / limit)),
     };
   }
 }

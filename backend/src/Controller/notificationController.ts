@@ -12,7 +12,7 @@ export const getAllInvoiceNotications = catchAsync(
     const [notification, total] = await prisma.$transaction([
       prisma.notification.findMany({
         where: { userId: req.user.id },
-        ...query.pagination(),
+        ...query.prismaPage(),
         orderBy: { createdAt: "asc" },
       }),
       prisma.notification.count(),
@@ -34,7 +34,7 @@ export const getUnreadInvoiceNotification = catchAsync(
     const [unreadNotification, total] = await prisma.$transaction([
       prisma.notification.findMany({
         where: { userId: req.user.id, isRead: false },
-        ...query.pagination(),
+        ...query.prismaPage(),
         orderBy: { createdAt: "asc" },
       }),
       prisma.notification.count(),

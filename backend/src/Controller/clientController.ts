@@ -130,7 +130,7 @@ export const getAllMyClient = catchAsync(async (req: Request, res, next) => {
     prisma.client.findMany({
       where,
       orderBy,
-      ...query.pagination(),
+      ...query.prismaPage(),
     }),
     prisma.client.count({ where }),
   ]);

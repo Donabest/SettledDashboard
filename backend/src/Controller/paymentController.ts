@@ -349,7 +349,7 @@ export const getAllPayment = catchAsync(async (req: Request, res, next) => {
   const [payment, total] = await prisma.$transaction([
     prisma.payment.findMany({
       where: { userId: req.user.id },
-      ...query.pagination(),
+      ...query.prismaPage(),
       orderBy: { createdAt: "asc" },
     }),
     prisma.payment.count(),

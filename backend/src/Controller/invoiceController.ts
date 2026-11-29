@@ -163,7 +163,7 @@ export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
     prisma.invoice.findMany({
       where: finalWhere,
       orderBy,
-      ...query.pagination(),
+      ...query.prismaPage(),
       include: {
         items: true,
         paymentSchedule: true,
@@ -194,7 +194,7 @@ export const getAllInvoice = catchAsync(async (req: Request, res, next) => {
     prisma.invoice.findMany({
       where: finalWhere,
       orderBy,
-      ...query.pagination(),
+      ...query.prismaPage(),
       include: {
         items: true,
         paymentSchedule: true,
