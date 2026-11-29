@@ -3,7 +3,9 @@ import { ArrowUpRight, Loader, MoreHorizontal } from "lucide-react";
 import { useGetAllInvoice } from "../Invoices/useInvoice";
 import Link from "next/link";
 import { cn } from "../lib/utils";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { formatMoney, initials } from "../utils/format";
+import NavigationButton from "./navigationButtons";
 type InvoiceTableProps = {
   title: string;
   description: string;
@@ -17,19 +19,6 @@ const statusStyles: Record<string, string> = {
   PARTIALLY_PAID: "bg-sky-500/10 text-sky-300 ring-sky-500/30",
 };
 
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-
-const formatMoney = (amount: number | string, currency: string) =>
-  new Intl.NumberFormat("en-NG", { style: "currency", currency }).format(
-    Number(amount),
-  );
-
 function InvoiceTable({
   title,
   description,
@@ -38,19 +27,11 @@ function InvoiceTable({
 }: InvoiceTableProps) {
   const limit = 8;
   const searchParams = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
 
   const page = Number(searchParams.get("page") ?? 1);
   const status = searchParams.get("status") ?? "";
   const search = searchParams.get("search") ?? "";
   const sort = searchParams.get("sort") ?? "";
-
-  function goToPage(next: number) {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("page", String(next));
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  }
 
   const { getAllInvoices, isLoading, error, isFetching } = useGetAllInvoice({
     page,
@@ -128,7 +109,7 @@ function InvoiceTable({
               </tr>
             </thead>
             <tbody className="divide-y divide-border/70">
-              {invoices.map((invoice) => (
+              {(invoices ?? []).map((invoice) => (
                 <tr
                   key={invoice.id}
                   className="transition-colors cursor-pointer hover:bg-white/2.5"
@@ -176,29 +157,13 @@ function InvoiceTable({
             </tbody>
           </table>
         )}
-        {meta && !showViewAll && meta.totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-border px-5 py-3 text-xs text-muted">
-            <span>
-              Page {meta.page} of {meta.totalPages} · {meta.total} invoices
-            </span>
-            <div className="flex gap-2">
-              <button
-                onClick={() => goToPage(page - 1)}
-                disabled={page <= 1 || isFetching}
-                className="border border-border px-3 py-1.5 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <button
-                onClick={() => goToPage(page + 1)}
-                disabled={page >= meta.totalPages || isFetching}
-                className="border border-border px-3 py-1.5 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        )}
+        <NavigationButton
+          meta={meta}
+          showViewAll={showViewAll}
+          page={page}
+          isFetching={isFetching}
+          path="invoices"
+        />
       </div>
     </section>
   );

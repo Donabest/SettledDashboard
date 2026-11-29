@@ -7,11 +7,6 @@ export type clientType = {
   country: string;
   createdAt: Date;
   updatedAt: Date;
-  invoices: clientInvoiceType[];
-};
-
-export type clientInvoiceType = {
-  status: "PAID" | "UNPAID" | "PARTIALLY_PAID";
-  total: string;
-  dueDate: Date;
+  invoiceCount: number;
+  totalBilled: number;
 };
