@@ -31,5 +31,11 @@ export type clientResponse = {
   status: "Success";
   length: number;
   clients: clientType[];
-  meta: { limit: number; page: number; total: number; totalPages: number };
+  meta: {
+    limit: number;
+    page: number;
+    total: number;
+    totalPages: number;
+    totalClientsInvoices: number;
+  };
 };

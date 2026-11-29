@@ -7,6 +7,7 @@ type pageHeaderProps = {
   desc: string;
   btnName?: string;
   btnHref?: string;
+  change?: () => void;
 };
 
 function pageHeader({
@@ -15,6 +16,7 @@ function pageHeader({
   desc,
   btnName,
   btnHref,
+  change,
 }: pageHeaderProps) {
   return (
     <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
@@ -33,7 +35,7 @@ function pageHeader({
             <Button>{btnName}</Button>
           </Link>
         ) : (
-          <Button>{btnName}</Button>
+          <Button change={change}>{btnName}</Button>
         ))}
     </div>
   );

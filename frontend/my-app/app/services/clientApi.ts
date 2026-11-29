@@ -1,5 +1,6 @@
 import { clientResponse } from "../types/apiResponseType";
 import { apiFetch } from "./apiFetch";
+import type { ClientFormValues } from "../components/clientModal";
 
 export type clientParam = {
   page: number;
@@ -20,5 +21,12 @@ export async function getAllClient({ page, limit, search, sort }: clientParam) {
   const path = `clients?${params}`;
   return apiFetch<clientResponse>(path, {
     method: "GET",
+  });
+}
+
+export async function createClient(input: ClientFormValues) {
+  return apiFetch("clients", {
+    method: "POST",
+    body: JSON.stringify(input),
   });
 }

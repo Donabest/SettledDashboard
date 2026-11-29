@@ -8,7 +8,7 @@ import {
   Search,
   Users,
 } from "lucide-react";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import PageHeader from "../components/pageHeader";
 import { useGetAllClient } from "./useClient";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -16,13 +16,34 @@ import { formatMoney, initials } from "../utils/format";
 import NavigationButton from "../components/navigationButtons";
 import { cn } from "../lib/utils";
 import { avatarColor } from "../utils/avatarColorPalette";
+import ClientModal from "../components/clientModal";
+import type { ClientFormValues } from "../components/clientModal";
+import { useCreateClient } from "./useCreateClient";
 
 function Page() {
+  const [openCreate, setOpenCreate] = useState(false);
+  const [createError, setCreateError] = useState("");
+  const { createClient, isCreating } = useCreateClient();
   const searchParams = useSearchParams();
   const pathName = usePathname();
   const router = useRouter();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const limit = 9;
+
+  function openClientCreateModal() {
+    setCreateError("");
+    setOpenCreate(true);
+  }
+
+  async function submitNewClient(values: ClientFormValues) {
+    setCreateError("");
+    try {
+      await createClient(values);
+      setOpenCreate(false);
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : "Couldn't save this client.");
+    }
+  }
 
   function updateParams(update: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(searchParams.toString());
@@ -64,6 +85,14 @@ function Page() {
           currentPage="Clients"
           btnName="New Client"
           desc="Keep every client, invoice history, and relationship in one place."
+          change={openClientCreateModal}
+        />
+        <ClientModal
+          open={openCreate}
+          onClose={() => setOpenCreate(false)}
+          onSubmit={submitNewClient}
+          isSubmitting={isCreating}
+          error={createError}
         />
         <section className="mt-7 flex flex-col justify-between gap-4 rounded-sm border border-border bg-card p-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
@@ -75,12 +104,7 @@ function Page() {
                 {meta?.total} active clients
               </p>
               <p className="text-xs text-muted">
-                Across{" "}
-                {clients.reduce(
-                  (sum, client) => sum + (client.invoiceCount ?? 0),
-                  0,
-                )}{" "}
-                invoices
+                Across {meta?.totalClientsInvoices} invoices
               </p>
             </div>
           </div>

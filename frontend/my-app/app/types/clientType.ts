@@ -4,6 +4,7 @@ export type clientType = {
   email: string;
   phone: string;
   address: string;
+  city?: string;
   country: string;
   createdAt: Date;
   updatedAt: Date;
