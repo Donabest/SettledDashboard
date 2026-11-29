@@ -1,4 +1,5 @@
 import { clientResponse } from "../types/apiResponseType";
+import type { clientType } from "../types/clientType";
 import { apiFetch } from "./apiFetch";
 import type { ClientFormValues } from "../components/clientModal";
 
@@ -24,8 +25,13 @@ export async function getAllClient({ page, limit, search, sort }: clientParam) {
   });
 }
 
+export type createdClient = Pick<
+  clientType,
+  "id" | "name" | "email" | "phone" | "address" | "city" | "country"
+>;
+
 export async function createClient(input: ClientFormValues) {
-  return apiFetch("clients", {
+  return apiFetch<{ status: string; data: createdClient }>("clients", {
     method: "POST",
     body: JSON.stringify(input),
   });

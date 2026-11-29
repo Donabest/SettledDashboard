@@ -1,7 +1,8 @@
 "use client";
 
 import { Check, Plus, Save, Trash2 } from "lucide-react";
-import { ChangeEvent, useState } from "react";
+import { useState } from "react";
+import type { SubmitEvent } from "react";
 import { useCreateInvoice } from "../context/useCreateInvoice";
 import { prop } from "../utils/type";
 import SettingsHeader from "./settingsHeader";
@@ -29,7 +30,7 @@ function InvoiceTermsAndConditionSetting({ activeTab }: prop) {
     setMessage("");
   }
 
-  function addTerm(event: ChangeEvent) {
+  function addTerm(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const term = newTerm.trim();
 
@@ -55,7 +56,6 @@ function InvoiceTermsAndConditionSetting({ activeTab }: prop) {
 
   function saveTerms() {
     const cleanedTerms = terms.map((term) => term.trim()).filter(Boolean);
-    setTerms(cleanedTerms);
     setTerms(cleanedTerms);
     setMessage("Default terms saved.");
   }

@@ -35,10 +35,9 @@ export type createInvoiceValues = {
   discount: number;
   splitPayment: boolean;
   status?: "PAID" | "UNPAID" | "PARTIALLY_PAID" | undefined;
-  number?: string | undefined;
   taxRate?: number | undefined;
   notes?: string | undefined;
-  invRef?: string | undefined;
+  terms?: string[] | undefined;
   paymentSchedule?:
     | {
         percentage: number;

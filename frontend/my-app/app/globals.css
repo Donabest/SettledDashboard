@@ -129,6 +129,41 @@
 .stamp.on {
   animation: press 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards;
 }
+
+@keyframes action-feedback-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes action-feedback-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.action-feedback {
+  animation: action-feedback-enter 180ms ease-out both;
+}
+
+.action-feedback-progress {
+  animation: action-feedback-progress linear both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action-feedback,
+  .action-feedback-progress {
+    animation: none;
+  }
+}
 @keyframes press {
   from {
     opacity: 0;

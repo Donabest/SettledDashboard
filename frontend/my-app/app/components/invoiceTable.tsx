@@ -115,8 +115,8 @@ function InvoiceTable({
                   className="transition-colors cursor-pointer hover:bg-white/2.5"
                 >
                   <td className="px-5 py-4 font-mono text-xs font-medium text-[#c9a96e]">
-                    {invoice.businessSnapshot.invoicePrefix}
-                    {invoice.businessSnapshot.invoiceNumber}
+                    {invoice.invRef ||
+                      `${invoice.businessSnapshot.invoicePrefix}${invoice.businessSnapshot.invoiceNumber}`}
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-2.5">

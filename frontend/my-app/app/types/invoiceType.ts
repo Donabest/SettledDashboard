@@ -75,4 +75,5 @@ export type invoiceType = {
   title: string;
   total: string;
   userId: string;
+  invRef: string;
 };

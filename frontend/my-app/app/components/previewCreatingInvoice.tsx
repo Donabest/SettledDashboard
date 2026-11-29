@@ -1,13 +1,11 @@
 "use client";
 
 import { Minus } from "lucide-react";
-import { useCreateInvoice } from "../context/useCreateInvoice";
 import { invoiceListItem } from "../types/types";
 
 type recipietType = { name: string; email: string; location: string };
 
 type previewProp = {
-  invoiceNumber: string | undefined;
   recipient: recipietType;
   dueDate: string;
   total: number;
@@ -18,6 +16,13 @@ type previewProp = {
   tax: number | undefined;
   taxAmount: number;
   notes: string | undefined;
+  terms: string[];
+  splitPayment: boolean;
+  paymentSchedule: {
+    percentage: number;
+    description: string;
+    dueDate: string;
+  }[];
 };
 
 const formatMoney = (amount: number) =>
@@ -25,7 +30,6 @@ const formatMoney = (amount: number) =>
     amount,
   );
 function PreviewCreatingInvoice({
-  invoiceNumber,
   recipient,
   dueDate,
   total,
@@ -36,8 +40,13 @@ function PreviewCreatingInvoice({
   tax,
   taxAmount,
   notes,
+  terms,
+  splitPayment,
+  paymentSchedule,
 }: previewProp) {
-  const { invoiceTerms } = useCreateInvoice();
+  const scheduleRows = splitPayment
+    ? paymentSchedule
+    : [{ percentage: 100, description: "Full payment", dueDate }];
 
   return (
     <aside className="xl:sticky xl:top-0 xl:h-fit">
@@ -61,7 +70,7 @@ function PreviewCreatingInvoice({
           </div>
           <div className="text-right">
             <h3 className="text-xl font-semibold tracking-[0.16em]">INVOICE</h3>
-            <p className="mt-2 text-xs ">{invoiceNumber || "DRAFT"}</p>
+            <p className="mt-2 text-xs">Assigned on save</p>
             <p className="mt-1 text-xs ">
               Issued{" "}
               {new Date().toLocaleDateString("en-US", {
@@ -160,24 +169,84 @@ function PreviewCreatingInvoice({
               <span>{formatMoney(total)}</span>
             </div>
           </div>
-          {invoiceTerms && (
+          <section className="mt-7 border border-slate-200 bg-white/70 p-3 sm:p-4">
+            <div className="mb-3 flex items-start justify-between gap-2">
+              <div>
+                <h4 className="text-[10px] font-bold uppercase tracking-wide text-slate-700">
+                  Agreed payment schedule
+                </h4>
+                <p className="mt-1 text-[9px] text-slate-400">
+                  {splitPayment ? `${paymentSchedule.reduce((sum, item) => sum + (Number(item.percentage) || 0), 0)}% split` : "100% full payment"}
+                </p>
+              </div>
+              <span className="border border-slate-200 px-2 py-1 text-[9px] font-semibold uppercase text-slate-500">
+                {splitPayment ? "Milestones" : "One time"}
+              </span>
+            </div>
+            <div className="grid grid-cols-[minmax(0,1fr)_62px_74px_52px] gap-2 border-b border-slate-300 bg-[#111111] px-2 py-2 text-[8px] font-semibold uppercase tracking-wide text-white">
+              <span>Milestone / phase</span>
+              <span>Due date</span>
+              <span className="text-right">Amount</span>
+              <span className="text-right">Status</span>
+            </div>
+            {scheduleRows.length > 0 ? (
+              scheduleRows.map((payment, index) => (
+                <div
+                  key={`${payment.description}-${index}`}
+                  className="grid grid-cols-[minmax(0,1fr)_62px_74px_52px] gap-2 border-b border-slate-200 px-2 py-2.5 text-[9px] last:border-b-0"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-slate-800">
+                      {payment.description || `Milestone ${index + 1}`}
+                    </span>
+                    <span className="mt-0.5 block text-slate-400">
+                      {payment.percentage}% of invoice
+                    </span>
+                  </span>
+                  <span className="text-slate-600">
+                    {payment.dueDate
+                      ? new Date(`${payment.dueDate.slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+                      : "Set date"}
+                  </span>
+                  <span className="text-right font-semibold text-slate-800">
+                    {formatMoney((total * (Number(payment.percentage) || 0)) / 100)}
+                  </span>
+                  <span className="text-right text-slate-500">
+                    {index === 0 ? "Pending" : "On hold"}
+                  </span>
+                </div>
+              ))
+            ) : (
+              <p className="px-2 py-3 text-[9px] text-slate-400">
+                Add at least two milestones to preview the split.
+              </p>
+            )}
+          </section>
+          {terms.length > 0 && (
             <div className="mt-7 border-t border-slate-200 pt-4">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
                 Terms
               </p>
-              {invoiceTerms.map((term, i) => (
-                <li
-                  key={i}
-                  className="mt-2 text-xs leading-5 text-slate-500 list-none "
-                >
-                  - {term}
-                </li>
-              ))}
+              <ul className="mt-2 list-disc space-y-1 pl-4">
+                {terms.map((term, i) => (
+                  <li
+                    key={`${term}-${i}`}
+                    className="text-xs leading-5 text-slate-500"
+                  >
+                    {term}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           {notes && (
-            <div className="text-center mt-10 border-t border-slate-200 pt-4">
-              <p className="mt-2 text-xs leading-5 text-slate-500">{notes}</p>
+            <div className="mt-5 border-t border-slate-200 pt-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                Note to client
+              </p>
+              <p className="mt-2 whitespace-pre-line text-xs leading-5 text-slate-500">
+                {notes}
+              </p>
             </div>
           )}
         </div>

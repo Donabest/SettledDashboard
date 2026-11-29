@@ -1,11 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Check, FileText, Send } from "lucide-react";
-import { clients } from "../../data/clients";
+import {
+  ArrowLeft,
+  Check,
+  FileText,
+  Hash,
+  Mail,
+  MapPin,
+  Send,
+  UserPlus,
+  UserRound,
+} from "lucide-react";
 import PreviewCreatingInvoice from "@/app/components/previewCreatingInvoice";
 import InvoiceLineItem from "@/app/components/invoiceLineItem";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   createInvoiceSchema,
   InvoiceInput,
@@ -15,29 +24,24 @@ import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCreateInvoice } from "./useCreateInvoice";
 import InvoiceTerm from "@/app/components/invoiceTerm";
+import { useClientOptions } from "@/app/hooks/useClientOption";
+import ClientPicker from "@/app/components/clientPicker";
+import InvoicePaymentSchedule from "@/app/components/invoicePaymentSchedule";
+import ClientModal from "@/app/components/clientModal";
+import type { ClientFormValues } from "@/app/components/clientModal";
+import { useCreateClient } from "@/app/Clients/useCreateClient";
+import type { createdClient } from "@/app/services/clientApi";
 
 export default function NewInvoicePage() {
   const { createInvoice } = useCreateInvoice();
+  const { createClient, isCreating } = useCreateClient();
+  const { clients, isLoading } = useClientOptions();
   const [isSent, setIsSent] = useState(false);
-
-  const [recipient, setRecipient] = useState({
-    name: "Ava Okafor",
-    email: "ava@okaforstudio.com",
-    location: "Lagos, Nigeria",
-  });
-
-  const loadClientDetails = (clientId: string) => {
-    const client = clients.find(
-      (currentClient) => String(currentClient.id) === clientId,
-    );
-    if (client) {
-      setRecipient({
-        name: client.name,
-        email: client.email,
-        location: client.location,
-      });
-    }
-  };
+  const [selectedClient, setSelectedClient] = useState<createdClient | null>(
+    null,
+  );
+  const [isClientModalOpen, setIsClientModalOpen] = useState(false);
+  const [clientCreateError, setClientCreateError] = useState("");
 
   const form = useForm<InvoiceInput, unknown, InvoiceOutput>({
     resolver: zodResolver(createInvoiceSchema),
@@ -46,7 +50,8 @@ export default function NewInvoicePage() {
       clientId: "",
       taxRate: 0,
       discount: 0,
-      dueDate: "2026-08-27",
+      splitPayment: false,
+      dueDate: "",
       notes: "Thank you for your choosing us.",
       items: [
         {
@@ -60,23 +65,77 @@ export default function NewInvoicePage() {
           unitPrice: 1800,
         },
       ],
-      invRef: "INV-1048",
     },
   });
 
   const {
     handleSubmit,
     register,
+    setValue,
+    clearErrors,
     control,
     formState: { isSubmitting },
   } = form;
+
+  useEffect(() => {
+    const dueDateDefault = new Date();
+    dueDateDefault.setDate(dueDateDefault.getDate() + 30);
+    setValue("dueDate", dueDateDefault.toISOString().slice(0, 10));
+  }, [setValue]);
+
+  const selectClient = (clientId: string) => {
+    const client = clients.find(
+      (currentClient) => currentClient.id === clientId,
+    );
+    if (!client) return;
+    setSelectedClient(client);
+    clearErrors("clientId");
+    setValue("clientId", client.id, { shouldValidate: true });
+  };
+
+  const clearSelectedClient = () => {
+    setSelectedClient(null);
+    clearErrors("clientId");
+    setValue("clientId", "");
+  };
+
+  const createClientForInvoice = async (values: ClientFormValues) => {
+    setClientCreateError("");
+    try {
+      const response = await createClient(values);
+      setSelectedClient(response.data);
+      setValue("clientId", response.data.id, { shouldValidate: true });
+      setIsClientModalOpen(false);
+    } catch (err) {
+      setClientCreateError(
+        err instanceof Error ? err.message : "Couldn't create this client.",
+      );
+    }
+  };
+
+  const recipient = {
+    name: selectedClient?.name ?? "",
+    email: selectedClient?.email ?? "",
+    location: selectedClient
+      ? [
+          selectedClient.address,
+          [selectedClient.city, selectedClient.country]
+            .filter(Boolean)
+            .join(", "),
+        ]
+          .filter(Boolean)
+          .join(", ")
+      : "",
+  };
 
   const items = useWatch({ control, name: "items" });
   const tax = useWatch({ control, name: "taxRate" });
   const discount = useWatch({ control, name: "discount" });
   const notes = useWatch({ control, name: "notes" });
+  const formTerms = useWatch({ control, name: "terms" });
+  const splitPayment = useWatch({ control, name: "splitPayment" }) ?? false;
+  const paymentSchedule = useWatch({ control, name: "paymentSchedule" }) ?? [];
   const dueDate = useWatch({ control, name: "dueDate" });
-  const invoiceNumber = useWatch({ control, name: "invRef" });
   const subtotal = useMemo(
     () =>
       (items ?? []).reduce(
@@ -89,18 +148,40 @@ export default function NewInvoicePage() {
   const discountAmount = subtotal * ((discount || 0) / 100);
   const taxAmount = (subtotal - discountAmount) * ((tax || 0) / 100);
   const total = subtotal - discountAmount + taxAmount;
+  const previewTerms = (formTerms ?? [])
+    .map((term) => term.text.trim())
+    .filter(Boolean);
+  const paymentScheduleTotal = paymentSchedule.reduce(
+    (sum, payment) => sum + (Number(payment.percentage) || 0),
+    0,
+  );
+  const isSplitScheduleValid =
+    !splitPayment ||
+    (paymentSchedule.length >= 2 &&
+      paymentScheduleTotal === 100 &&
+      paymentSchedule.every(
+        (payment) =>
+          Number.isInteger(payment.percentage) &&
+          payment.percentage >= 1 &&
+          payment.percentage <= 100 &&
+          payment.description.trim().length > 0 &&
+          payment.dueDate.length > 0,
+      ));
   const [serverError, setServerError] = useState("");
 
   const onSubmit = handleSubmit(
     async (data) => {
       setServerError("");
       try {
-        await createInvoice(data);
+        await createInvoice({
+          ...data,
+          terms: data.terms?.map((term) => term.text),
+          paymentSchedule: data.splitPayment ? data.paymentSchedule : undefined,
+        });
       } catch (err) {
         setServerError(
           err instanceof Error ? err.message : "Couldn't create the invoice.",
         );
-        console.log(serverError);
       }
     },
     (errors) => console.log("Validation failed:", errors),
@@ -162,92 +243,82 @@ export default function NewInvoicePage() {
                         Bill to
                       </p>
                       <p className="mt-0.5 text-xs text-muted">
-                        Enter the recipient now, or load details from an
-                        existing client.
+                        Choose a saved client or create one to continue.
                       </p>
                     </div>
-                    <select
-                      onChange={(event) =>
-                        loadClientDetails(event.target.value)
-                      }
-                      defaultValue=""
-                      className="rounded-md border border-border bg-secondary px-3 py-2 text-xs text-white outline-none focus:border-primary/70"
-                    >
-                      <option value="" disabled>
-                        Load saved client
-                      </option>
-                      {clients.map((client) => (
-                        <option value={client.id} key={client.id}>
-                          {client.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <label>
-                      <span className="label">Recipient or business name</span>
-                      <input
-                        value={recipient.name}
-                        onChange={(event) =>
-                          setRecipient((current) => ({
-                            ...current,
-                            name: event.target.value,
-                          }))
-                        }
-                        className="input"
-                        placeholder="e.g. Etonam Mensah"
-                      />
-                    </label>
-                    <label>
-                      <span className="label">
-                        Email{" "}
-                        <span className="normal-case font-normal text-muted/70">
-                          (optional)
-                        </span>
-                      </span>
-                      <input
-                        type="email"
-                        value={recipient.email}
-                        onChange={(event) =>
-                          setRecipient((current) => ({
-                            ...current,
-                            email: event.target.value,
-                          }))
-                        }
-                        className="input"
-                        placeholder="client@company.com"
-                      />
-                    </label>
-                    <label className="sm:col-span-2">
-                      <span className="label">
-                        Address or location{" "}
-                        <span className="normal-case font-normal text-muted/70">
-                          (optional)
-                        </span>
-                      </span>
-                      <input
-                        value={recipient.location}
-                        onChange={(event) =>
-                          setRecipient((current) => ({
-                            ...current,
-                            location: event.target.value,
-                          }))
-                        }
-                        className="input"
-                        placeholder="City, country or full billing address"
-                      />
-                    </label>
-                  </div>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label>
-                    <span className="label">Invoice number</span>
-                    <input
-                      defaultValue={invoiceNumber}
-                      className="input"
-                      {...register("invRef")}
+                    <ClientPicker
+                      clients={clients}
+                      isLoading={isLoading}
+                      onSelect={selectClient}
+                      onClear={clearSelectedClient}
+                      selectedClientId={selectedClient?.id}
+                      selectedClientName={selectedClient?.name}
                     />
-                  </label>
+                  </div>
+                  <input type="hidden" {...register("clientId")} />
+                  {selectedClient ? (
+                    <div className="flex items-start gap-3 border border-border bg-card p-4">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-border bg-secondary text-muted">
+                        <UserRound size={16} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-white">
+                          {selectedClient.name}
+                        </p>
+                        <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-muted">
+                          <Mail size={13} /> {selectedClient.email}
+                        </p>
+                        {recipient.location && (
+                          <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+                            <MapPin size={13} /> {recipient.location}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-start justify-between gap-3 border border-dashed border-border bg-card/50 p-4 sm:flex-row sm:items-center">
+                      <div>
+                        <p className="text-sm font-medium text-white">
+                          No client selected
+                        </p>
+                        <p className="mt-1 text-xs text-muted">
+                          Create a client profile first. It will be linked to
+                          this invoice.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setClientCreateError("");
+                          setIsClientModalOpen(true);
+                        }}
+                        className="inline-flex shrink-0 items-center gap-2 border border-border px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-white/5"
+                      >
+                        <UserPlus size={14} /> Create new client
+                      </button>
+                    </div>
+                  )}
+                  {form.formState.errors.clientId && (
+                    <p className="mt-2 text-xs text-red-400">
+                      Select or create a client before creating the invoice.
+                    </p>
+                  )}
+                </div>
+                <label className="mb-4 block">
+                  <span className="label">Invoice title</span>
+                  <input
+                    className="input"
+                    placeholder="e.g. Brand identity project"
+                    {...register("title")}
+                  />
+                </label>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <span className="label">Invoice number</span>
+                    <div className="flex min-h-10 items-center gap-2 border border-border bg-secondary px-3 text-xs text-muted">
+                      <Hash size={14} /> Generated automatically when saved
+                    </div>
+                  </div>
                   <label>
                     <span className="label">Due date</span>
                     <input
@@ -261,12 +332,23 @@ export default function NewInvoicePage() {
               </div>
 
               <InvoiceLineItem />
+              <InvoicePaymentSchedule total={total} />
               <InvoiceTerm />
 
+              {serverError && (
+                <p
+                  role="alert"
+                  className="border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-400"
+                >
+                  {serverError}
+                </p>
+              )}
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className=" bg-primary px-6 py-1 cursor-pointer "
+                disabled={
+                  isSubmitting || !selectedClient || !isSplitScheduleValid
+                }
+                className="bg-primary px-6 py-2 text-sm font-medium text-secondary disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isSubmitting ? "creating" : "create invoice"}
               </button>
@@ -274,7 +356,6 @@ export default function NewInvoicePage() {
           </FormProvider>
 
           <PreviewCreatingInvoice
-            invoiceNumber={invoiceNumber}
             recipient={recipient}
             dueDate={dueDate}
             total={total}
@@ -285,8 +366,18 @@ export default function NewInvoicePage() {
             tax={tax}
             taxAmount={taxAmount}
             notes={notes}
+            terms={previewTerms}
+            splitPayment={splitPayment}
+            paymentSchedule={paymentSchedule}
           />
         </div>
+        <ClientModal
+          open={isClientModalOpen}
+          onClose={() => setIsClientModalOpen(false)}
+          onSubmit={createClientForInvoice}
+          isSubmitting={isCreating}
+          error={clientCreateError}
+        />
       </div>
     </div>
   );

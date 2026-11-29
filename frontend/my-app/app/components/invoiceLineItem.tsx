@@ -64,6 +64,7 @@ function InvoiceLineItem() {
               />
             </div>
             <button
+              type="button"
               disabled={fields.length === 1}
               className="justify-self-end rounded p-2 text-muted transition hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-30"
               aria-label="Remove line item"
@@ -75,6 +76,7 @@ function InvoiceLineItem() {
         ))}
       </div>
       <button
+        type="button"
         className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary transition hover:text-primary/75"
         onClick={() => append({ description: "", quantity: 1, unitPrice: 0 })}
       >

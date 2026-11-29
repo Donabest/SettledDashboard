@@ -9,8 +9,12 @@ const invoiceListItem = z.object({
 const schedulePayment = z
   .object({
     percentage: z.int().min(1).max(100),
-    description: z.string(),
-    dueDate: z.iso.datetime(),
+    description: z.string().trim().min(1, "Add a payment milestone"),
+    dueDate: z
+      .union([z.iso.datetime(), z.iso.date()])
+      .transform((value) =>
+        value.length === 10 ? `${value}T00:00:00.000Z` : value,
+      ),
   })
   .strict();
 
@@ -23,8 +27,11 @@ export const createInvoiceSchema = z
         "Status is either:PAID,UNPAID,PARTIALLY PAID",
       )
       .optional(),
-    dueDate: z.iso.datetime(),
-    number: z.string().optional(),
+    dueDate: z
+      .union([z.iso.datetime(), z.iso.date()])
+      .transform((value) =>
+        value.length === 10 ? `${value}T00:00:00.000Z` : value,
+      ),
     clientId: z.cuid2(),
     items: z.array(invoiceListItem).min(1, "Atleast 1 item is required"),
     taxRate: z.number().nonnegative().optional(),
@@ -32,13 +39,33 @@ export const createInvoiceSchema = z
     notes: z.string().optional(),
     splitPayment: z.boolean(),
     terms: z.array(z.object({ text: z.string() })).optional(),
-    invRef: z.string().optional(),
-    paymentSchedule: z
-      .array(schedulePayment)
-      .min(2, "Atleast 2 split is required")
-      .optional(),
+    paymentSchedule: z.array(schedulePayment).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((invoice, context) => {
+    if (!invoice.splitPayment) return;
+
+    const schedule = invoice.paymentSchedule ?? [];
+    if (schedule.length < 2) {
+      context.addIssue({
+        code: "custom",
+        message: "Add at least two payment milestones.",
+        path: ["paymentSchedule"],
+      });
+    }
+
+    const total = schedule.reduce(
+      (sum, payment) => sum + payment.percentage,
+      0,
+    );
+    if (total !== 100) {
+      context.addIssue({
+        code: "custom",
+        message: `Payment percentages must add up to 100% (currently ${total}%).`,
+        path: ["paymentSchedule"],
+      });
+    }
+  });
 
 export type InvoiceInput = z.input<typeof createInvoiceSchema>;
 export type InvoiceOutput = z.output<typeof createInvoiceSchema>;
