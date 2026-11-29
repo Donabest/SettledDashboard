@@ -72,14 +72,14 @@ function Page() {
             </span>
             <div>
               <p className="text-sm font-medium text-white">
-                {clients.length} active clients
+                {meta?.total} active clients
               </p>
               <p className="text-xs text-muted">
                 Across{" "}
                 {clients.reduce(
                   (sum, client) => sum + (client.invoiceCount ?? 0),
                   0,
-                )}
+                )}{" "}
                 invoices
               </p>
             </div>
