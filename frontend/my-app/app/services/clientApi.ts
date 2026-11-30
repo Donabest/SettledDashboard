@@ -36,3 +36,16 @@ export async function createClient(input: ClientFormValues) {
     body: JSON.stringify(input),
   });
 }
+
+export async function updateClient(id: string, input: ClientFormValues) {
+  return apiFetch<{ status: string; data: createdClient }>(
+    `clients/${encodeURIComponent(id)}`,
+    { method: "PATCH", body: JSON.stringify(input) },
+  );
+}
+
+export async function deleteClient(id: string) {
+  return apiFetch<null>(`clients/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}

@@ -18,17 +18,9 @@ type ClientModalProps = {
   open: boolean;
   onClose: () => void;
   onSubmit: (values: ClientFormValues) => Promise<void>;
+  initialValues?: ClientFormValues;
   isSubmitting?: boolean;
   error?: string;
-};
-
-const initialValues: ClientFormValues = {
-  name: "",
-  email: "",
-  phone: "",
-  address: "",
-  city: "",
-  country: "",
 };
 
 const fields = [
@@ -76,10 +68,18 @@ export default function ClientModal({
   open,
   onClose,
   onSubmit,
+  initialValues,
   isSubmitting = false,
   error,
 }: ClientModalProps) {
-  const [values, setValues] = useState(initialValues);
+  const [values, setValues] = useState(() => initialValues ?? {
+    name: "",
+    email: "",
+    phone: "",
+    address: "",
+    city: "",
+    country: "",
+  });
   const isFormComplete = Object.values(values).every(
     (value) => value.trim().length > 0,
   );
@@ -122,7 +122,7 @@ export default function ClientModal({
                 id="client-modal-title"
                 className="mt-1.5 text-lg font-semibold text-white"
               >
-                Add a client
+                {initialValues ? "Edit client" : "Add a client"}
               </h2>
               <p className="mt-1 text-sm text-muted">
                 Save their contact and billing details.
@@ -198,7 +198,11 @@ export default function ClientModal({
               disabled={!isFormComplete || isSubmitting}
               className="bg-primary px-6 py-1.5 text-sm font-semibold text-secondary  cursor-pointer transition-colors hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60 "
             >
-              {isSubmitting ? "Saving…" : "Save client"}
+              {isSubmitting
+                ? "Saving…"
+                : initialValues
+                  ? "Save changes"
+                  : "Save client"}
             </button>
           </div>
         </form>

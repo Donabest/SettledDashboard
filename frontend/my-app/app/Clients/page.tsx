@@ -4,8 +4,9 @@ import {
   Loader,
   Mail,
   MapPin,
-  MoreHorizontal,
+  Pencil,
   Search,
+  Trash2,
   Users,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
@@ -19,11 +20,22 @@ import { avatarColor } from "../utils/avatarColorPalette";
 import ClientModal from "../components/clientModal";
 import type { ClientFormValues } from "../components/clientModal";
 import { useCreateClient } from "./useCreateClient";
+import TableRowActionMenu from "../components/tableRowActionMenu";
+import ClientDeleteDialog from "../components/clientDeleteDialog";
+import { useClientActions } from "./useClientActions";
+import type { clientType } from "../types/clientType";
+import { useActionFeedback } from "../context/actionFeedback";
 
 function Page() {
-  const [openCreate, setOpenCreate] = useState(false);
+  const [isClientModalOpen, setIsClientModalOpen] = useState(false);
+  const [selectedClient, setSelectedClient] = useState<clientType | null>(null);
+  const [modalVersion, setModalVersion] = useState(0);
+  const [clientToDelete, setClientToDelete] = useState<clientType | null>(null);
   const [createError, setCreateError] = useState("");
   const { createClient, isCreating } = useCreateClient();
+  const { updateClient, isUpdating, deleteClient, isDeleting } =
+    useClientActions();
+  const { notify } = useActionFeedback();
   const searchParams = useSearchParams();
   const pathName = usePathname();
   const router = useRouter();
@@ -32,16 +44,49 @@ function Page() {
 
   function openClientCreateModal() {
     setCreateError("");
-    setOpenCreate(true);
+    setSelectedClient(null);
+    setModalVersion((version) => version + 1);
+    setIsClientModalOpen(true);
   }
 
-  async function submitNewClient(values: ClientFormValues) {
+  function openClientEditModal(client: clientType) {
+    setCreateError("");
+    setSelectedClient(client);
+    setModalVersion((version) => version + 1);
+    setIsClientModalOpen(true);
+  }
+
+  async function submitClient(values: ClientFormValues) {
     setCreateError("");
     try {
-      await createClient(values);
-      setOpenCreate(false);
+      if (selectedClient) {
+        await updateClient({ id: selectedClient.id, values });
+      } else {
+        await createClient(values);
+      }
+      setIsClientModalOpen(false);
+      setSelectedClient(null);
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : "Couldn't save this client.");
+      setCreateError(
+        err instanceof Error ? err.message : "Couldn't save this client.",
+      );
+    }
+  }
+
+  async function confirmDeleteClient() {
+    if (!clientToDelete) return;
+    try {
+      await deleteClient(clientToDelete.id);
+      setClientToDelete(null);
+    } catch (err) {
+      notify({
+        tone: "error",
+        title: "Couldn't delete client",
+        description:
+          err instanceof Error
+            ? err.message
+            : "This client may still be linked to invoices.",
+      });
     }
   }
 
@@ -88,12 +133,36 @@ function Page() {
           change={openClientCreateModal}
         />
         <ClientModal
-          open={openCreate}
-          onClose={() => setOpenCreate(false)}
-          onSubmit={submitNewClient}
-          isSubmitting={isCreating}
+          key={modalVersion}
+          open={isClientModalOpen}
+          onClose={() => {
+            setIsClientModalOpen(false);
+            setSelectedClient(null);
+          }}
+          onSubmit={submitClient}
+          initialValues={
+            selectedClient
+              ? {
+                  name: selectedClient.name,
+                  email: selectedClient.email,
+                  phone: selectedClient.phone,
+                  address: selectedClient.address,
+                  city: selectedClient.city ?? "",
+                  country: selectedClient.country,
+                }
+              : undefined
+          }
+          isSubmitting={isCreating || isUpdating}
           error={createError}
         />
+        {clientToDelete && (
+          <ClientDeleteDialog
+            client={clientToDelete}
+            isDeleting={isDeleting}
+            onClose={() => setClientToDelete(null)}
+            onConfirm={confirmDeleteClient}
+          />
+        )}
         <section className="mt-7 flex flex-col justify-between gap-4 rounded-sm border border-border bg-card p-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-sm bg-sky-400/10 text-sky-400">
@@ -164,12 +233,22 @@ function Page() {
                       </span>
                     </div>
                   </div>
-                  <button
-                    className="rounded p-1 text-muted transition-colors hover:bg-white/5 hover:text-white"
-                    aria-label={`Actions for ${client.name}`}
-                  >
-                    <MoreHorizontal size={18} />
-                  </button>
+                  <TableRowActionMenu
+                    label={`client ${client.name}`}
+                    actions={[
+                      {
+                        label: "Edit client",
+                        icon: Pencil,
+                        onSelect: () => openClientEditModal(client),
+                      },
+                      {
+                        label: "Delete client",
+                        icon: Trash2,
+                        variant: "danger",
+                        onSelect: () => setClientToDelete(client),
+                      },
+                    ]}
+                  />
                 </div>
 
                 <div className="mt-5 space-y-2.5 border-y border-border py-4 text-xs text-muted">
