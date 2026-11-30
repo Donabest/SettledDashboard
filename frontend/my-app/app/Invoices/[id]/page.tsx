@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useState } from "react";
 import {
   ArrowLeft,
   CalendarDays,
@@ -12,10 +13,9 @@ import {
   MapPin,
   Phone,
 } from "lucide-react";
-import { useState } from "react";
 import { useGetInvoiceById } from "../useInvoice";
-import { API_URL } from "../../services/apiFetch";
 import { getAuthSession } from "../../services/authSessions";
+import { API_URL } from "../../services/apiFetch";
 import { formatMoney, initials } from "../../utils/format";
 import { avatarColor } from "../../utils/avatarColorPalette";
 import { cn } from "../../lib/utils";
@@ -51,10 +51,21 @@ export default function InvoiceDetailPage() {
   const [isDownloading, setIsDownloading] = useState(false);
 
   async function downloadPdf() {
+    const token = getAuthSession();
+    if (!token) {
+      notify({
+        tone: "error",
+        title: "Sign in required",
+        description:
+          "Your session has expired. Sign in again to download this invoice.",
+      });
+      return;
+    }
+
     if (!API_URL) {
       notify({
         tone: "error",
-        title: "PDF unavailable",
+        title: "Download unavailable",
         description: "The invoice service is not configured.",
       });
       return;
@@ -62,47 +73,57 @@ export default function InvoiceDetailPage() {
 
     setIsDownloading(true);
     try {
-      const token = getAuthSession();
-      if (!token) throw new Error("Your session has expired. Sign in again.");
+      const response = await fetch(
+        `${API_URL}/invoices/${encodeURIComponent(id)}/pdf`,
+        {
+          method: "GET",
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        },
+      );
 
-      const response = await fetch(`${API_URL}/invoices/${id}/pdf`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
       if (!response.ok) {
-        const body = await response.json().catch(() => null);
+        const errorBody = await response.json().catch(() => null);
         throw new Error(
-          body?.message ?? `PDF request failed (${response.status}).`,
+          errorBody?.message || `Request failed (${response.status})`,
         );
       }
 
       const contentType = response.headers.get("content-type") ?? "";
-      if (!contentType.includes("application/pdf")) {
-        throw new Error("The server returned an invalid PDF response.");
+      if (!contentType.toLowerCase().includes("application/pdf")) {
+        throw new Error("The invoice service did not return a PDF file.");
       }
 
-      const file = await response.blob();
-      const url = URL.createObjectURL(file);
+      const pdf = await response.blob();
+      const objectUrl = URL.createObjectURL(pdf);
       const anchor = document.createElement("a");
-      anchor.href = url;
+      anchor.href = objectUrl;
       anchor.download = `invoice-${invoice?.invRef || id}.pdf`;
-      anchor.rel = "noopener";
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+
       notify({
         tone: "success",
-        title: "PDF downloaded",
-        description: `${invoice?.invRef || "Invoice"} is ready to share.`,
+        title: "Invoice downloaded",
+        description: `${invoice?.invRef || "Invoice"} PDF is ready.`,
       });
     } catch (downloadError) {
+      console.error("PDF download failed:", downloadError);
+
+      const message =
+        downloadError instanceof Error
+          ? downloadError.message
+          : typeof downloadError === "string"
+            ? downloadError
+            : ((downloadError as { message?: string })?.message ??
+              "Couldn't download this invoice. Please try again.");
+
       notify({
         tone: "error",
-        title: "Download failed",
-        description:
-          downloadError instanceof Error
-            ? downloadError.message
-            : "Couldn't download the invoice PDF.",
+        title: "PDF download failed",
+        description: message,
       });
     } finally {
       setIsDownloading(false);
@@ -170,12 +191,8 @@ export default function InvoiceDetailPage() {
             disabled={isDownloading}
             className="inline-flex items-center gap-2 border border-border px-3 py-2 text-xs font-semibold text-white transition-colors hover:border-primary/40 hover:bg-primary/5 disabled:cursor-wait disabled:opacity-60"
           >
-            {isDownloading ? (
-              <Loader size={14} className="animate-spin" />
-            ) : (
-              <Download size={14} />
-            )}
-            {isDownloading ? "Preparing PDF..." : "Download PDF"}
+            <Download size={14} />
+            {isDownloading ? "Preparing PDF…" : "Download PDF"}
           </button>
         </div>
 
