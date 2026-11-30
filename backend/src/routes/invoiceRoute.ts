@@ -9,6 +9,8 @@ router.get("/public/:slug", invoiceController.getViewInvoice);
 
 router.use(authController.protect);
 
+router.get("/payment-options", invoiceController.getPaymentOptions);
+
 router.get(
   "/all",
   authController.redirectTo("Admin"),

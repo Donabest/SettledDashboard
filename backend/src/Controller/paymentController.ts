@@ -346,19 +346,79 @@ export const recordPayment = catchAsync(
 
 export const getAllPayment = catchAsync(async (req: Request, res, next) => {
   const query = new APIquery(req);
-  const [payment, total] = await prisma.$transaction([
+  const { where, orderBy } = query.paymentQuery();
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const [payment, total, totalReceived, thisMonth, largest] =
+    await prisma.$transaction([
     prisma.payment.findMany({
-      where: { userId: req.user.id },
+      where,
       ...query.prismaPage(),
-      orderBy: { createdAt: "asc" },
+      orderBy,
+      include: {
+        invoice: {
+          select: {
+            id: true,
+            title: true,
+            number: true,
+            invRef: true,
+            status: true,
+            total: true,
+            dueDate: true,
+            clientSnapshot: true,
+            businessSnapshot: true,
+          },
+        },
+        paymentSchedule: {
+          select: {
+            id: true,
+            description: true,
+            percentage: true,
+            dueDate: true,
+          },
+        },
+      },
     }),
-    prisma.payment.count(),
-  ]);
+    prisma.payment.count({ where }),
+    prisma.payment.aggregate({
+      where: { userId: req.user.id, status: "SUCCESS" },
+      _sum: { amount: true },
+      _avg: { amount: true },
+      _count: { _all: true },
+    }),
+    prisma.payment.aggregate({
+      where: {
+        userId: req.user.id,
+        status: "SUCCESS",
+        createdAt: { gte: monthStart },
+      },
+      _sum: { amount: true },
+      _count: { _all: true },
+    }),
+    prisma.payment.findFirst({
+      where: { userId: req.user.id, status: "SUCCESS" },
+      orderBy: { amount: "desc" },
+      select: { amount: true, invoice: { select: { clientSnapshot: true } } },
+    }),
+    ]);
+
+  const largestClient = largest?.invoice.clientSnapshot as
+    | { name?: string }
+    | undefined;
 
   res.status(200).json({
     status: "success",
     length: payment.length,
     data: payment,
     meta: query.meta(total),
+    stats: {
+      totalReceived: Number(totalReceived._sum.amount ?? 0),
+      successfulPayments: totalReceived._count._all,
+      receivedThisMonth: Number(thisMonth._sum.amount ?? 0),
+      paymentsThisMonth: thisMonth._count._all,
+      averagePayment: Number(totalReceived._avg.amount ?? 0),
+      largestPayment: largest ? Number(largest.amount) : 0,
+      largestPaymentClient: largestClient?.name ?? "—",
+    },
   });
 });

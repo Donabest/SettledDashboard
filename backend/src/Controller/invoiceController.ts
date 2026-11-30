@@ -13,6 +13,7 @@ import * as service from "../services/invoiceService.ts";
 import Email from "../utils/email.ts";
 import { activityLog } from "../services/activityLog.ts";
 import { generateInvoicePdf } from "../services/invoicePdfService.ts";
+import { safeInvoicePaymentOptionsQuery } from "../schemas/queryzodSchema.ts";
 
 export const createInvoice = catchAsync(async (req: Request, res) => {
   const invoice = await service.invoiceService(req);
@@ -200,6 +201,78 @@ export const getAllMyInvoice = catchAsync(async (req: Request, res, next) => {
   ]);
 
   SendExtraInvoice(invoices, res, query.meta(total));
+});
+
+export const getPaymentOptions = catchAsync(async (req: Request, res, next) => {
+  const parsed = safeInvoicePaymentOptionsQuery.safeParse(req.query);
+  if (!parsed.success) {
+    return next(new AppError(parsed.error.issues[0].message, 400));
+  }
+
+  const { page = 1, limit = 100, search } = parsed.data;
+  const searchFilter = search
+    ? {
+        OR: [
+          { title: { contains: search, mode: "insensitive" as const } },
+          { invRef: { contains: search, mode: "insensitive" as const } },
+          { number: { contains: search, mode: "insensitive" as const } },
+          {
+            clientSnapshot: {
+              path: ["name"],
+              string_contains: search,
+            },
+          },
+        ],
+      }
+    : undefined;
+  const where = {
+    userId: req.user.id,
+    status: { in: ["UNPAID", "PARTIALLY_PAID"] as ["UNPAID", "PARTIALLY_PAID"] },
+    ...(searchFilter && { AND: [searchFilter] }),
+  };
+
+  const [invoices, total] = await prisma.$transaction([
+    prisma.invoice.findMany({
+      where,
+      orderBy: { issueDate: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
+      select: {
+        id: true,
+        title: true,
+        number: true,
+        invRef: true,
+        status: true,
+        total: true,
+        splitPayment: true,
+        clientSnapshot: true,
+        businessSnapshot: true,
+        paymentSchedule: {
+          orderBy: { order: "asc" },
+          select: {
+            id: true,
+            amount: true,
+            description: true,
+            dueDate: true,
+            percentage: true,
+            status: true,
+          },
+        },
+      },
+    }),
+    prisma.invoice.count({ where }),
+  ]);
+
+  res.status(200).json({
+    status: "success",
+    data: invoices,
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  });
 });
 
 export const getAllInvoice = catchAsync(async (req: Request, res, next) => {

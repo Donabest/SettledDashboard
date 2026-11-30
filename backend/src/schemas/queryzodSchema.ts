@@ -40,3 +40,14 @@ export const safeClientQuery = safeAPIquery.extend({
     .optional(),
   search: z.string().trim().max(50).optional(),
 });
+
+export const safePaymentQuery = safeAPIquery.extend({
+  sort: z.enum(["createdAt", "amount", "status"]).optional(),
+  status: z.enum(["PENDING", "SUCCESS", "FAILED"]).optional(),
+  date: z.enum(["THIS_MONTH", "LAST_MONTH"]).optional(),
+  search: z.string().trim().max(50).optional(),
+});
+
+export const safeInvoicePaymentOptionsQuery = safeAPIquery.extend({
+  search: z.string().trim().max(50).optional(),
+});
