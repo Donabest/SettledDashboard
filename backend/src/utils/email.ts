@@ -1,4 +1,4 @@
-import { Resend } from "resend";
+import { Resend, type EmailApiAttachment } from "resend";
 import { emailWelcomeTemplate } from "../template/emails/emailWelcomeTemplate.ts";
 import AppError from "./appError.ts";
 import { sendInvoiceEmailTemplate } from "../template/emails/emailInvoiceTemplate.ts";
@@ -29,12 +29,13 @@ class Email {
     this.subject = options.subject;
   }
 
-  private async sendEmail(html: string) {
+  private async sendEmail(html: string, attachments?: EmailApiAttachment[]) {
     const { error } = await resend.emails.send({
       from: process.env.RESEND_FROM! || "Acme <onboarding@resend.dev>",
       to: this.email,
       subject: this.subject,
       html,
+      ...(attachments?.length ? { attachments } : {}),
     });
 
     if (error) throw new AppError(error.message, 400);
@@ -44,8 +45,14 @@ class Email {
     this.sendEmail(emailWelcomeTemplate(this.name));
   }
 
-  async sendInvoiceEmail(invoice: invoiceEmailType) {
-    this.sendEmail(sendInvoiceEmailTemplate(invoice));
+  async sendInvoiceEmail(invoice: invoiceEmailType, pdf: Buffer) {
+    await this.sendEmail(sendInvoiceEmailTemplate(invoice), [
+      {
+        filename: `invoice-${invoice.invoicePrefix}${invoice.invoiceNumber}.pdf`,
+        content: pdf,
+        content_type: "application/pdf",
+      },
+    ]);
   }
 
   async sendResetPasswordEmail(resetPass: resetPassswordType) {

@@ -12,6 +12,7 @@ import AppError from "../utils/appError.ts";
 import * as service from "../services/invoiceService.ts";
 import Email from "../utils/email.ts";
 import { activityLog } from "../services/activityLog.ts";
+import { generateInvoicePdf } from "../services/invoicePdfService.ts";
 
 export const createInvoice = catchAsync(async (req: Request, res) => {
   const invoice = await service.invoiceService(req);
@@ -250,11 +251,13 @@ export const sendInvoiceEmailToClient = catchAsync(
       slug: invoice.slug,
     };
 
+    const pdf = await generateInvoicePdf(invoice.id, req.user.id);
+
     await new Email({
       name: business.businessName ?? invoice.user.name,
       email: client.email,
       subject: "You have received an invoice",
-    }).sendInvoiceEmail(emailInvoice);
+    }).sendInvoiceEmail(emailInvoice, pdf);
 
     await activityLog(
       {
