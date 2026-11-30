@@ -5,6 +5,7 @@ import {
   safeClientQuery,
   safeInvoiceQuery,
   safePaymentQuery,
+  safeActivityQuery,
 } from "../schemas/queryzodSchema.ts";
 import AppError from "../utils/appError.ts";
 
@@ -209,6 +210,95 @@ export class APIquery {
       AND: filters,
     };
     const orderBy = sort ? { [sort]: "desc" as const } : { createdAt: "desc" as const };
+    return { where, orderBy };
+  }
+
+  activityQuery() {
+    const result = safeActivityQuery.safeParse(this.req.query);
+    if (!result.success)
+      throw new AppError(result.error.issues[0].message, 400);
+
+    const { type, date, search, sort } = result.data;
+    const filters: Prisma.ActivityWhereInput[] = [];
+    if (type) {
+      const typeGroups = {
+        PAYMENT: [
+          "PAYMENT_INITIALIZED",
+          "PAYMENT_RECEIVED",
+          "PAYMENT_FAILED",
+          "PAYMENT_PAID",
+        ],
+        INVOICE: [
+          "INVOICE_CREATED",
+          "INVOICE_UPDATED",
+          "INVOICE_DELETED",
+          "INVOICE_SENT",
+          "INVOICE_VIEWED",
+        ],
+        REMINDER: ["INVOICE_REMINDER_SENT"],
+        CLIENT: ["CLIENT_CREATED", "CLIENT_UPDATED", "CLIENT_DELETED"],
+        ACCOUNT: [
+          "USER_SIGNED_UP",
+          "PASSWORD_CHANGED",
+          "PASSWORD_RESET_COMPLETED",
+          "SETTINGS_UPDATED",
+          "USER_PROFILE_UPDATED",
+        ],
+      } as const;
+      filters.push({ type: { in: [...typeGroups[type]] } });
+    }
+
+    if (date) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      if (date === "TODAY") filters.push({ createdAt: { gte: today } });
+      if (date === "YESTERDAY") {
+        filters.push({ createdAt: { gte: yesterday, lt: today } });
+      }
+      if (date === "EARLIER") filters.push({ createdAt: { lt: yesterday } });
+    }
+
+    if (search) {
+      const normalizedSearch = search.toLowerCase().replaceAll("_", " ");
+      const activityTypes = [
+        "USER_SIGNED_UP",
+        "PASSWORD_CHANGED",
+        "PASSWORD_RESET_COMPLETED",
+        "CLIENT_CREATED",
+        "CLIENT_UPDATED",
+        "CLIENT_DELETED",
+        "INVOICE_CREATED",
+        "INVOICE_UPDATED",
+        "INVOICE_DELETED",
+        "INVOICE_SENT",
+        "INVOICE_VIEWED",
+        "PAYMENT_INITIALIZED",
+        "PAYMENT_RECEIVED",
+        "PAYMENT_FAILED",
+        "PAYMENT_PAID",
+        "INVOICE_REMINDER_SENT",
+        "SETTINGS_UPDATED",
+        "USER_PROFILE_UPDATED",
+      ] as const;
+      const matchingTypes = activityTypes.filter((activityType) =>
+        activityType.toLowerCase().replaceAll("_", " ").includes(normalizedSearch),
+      );
+      filters.push({
+        OR: [
+          { description: { contains: search, mode: "insensitive" } },
+          ...(matchingTypes.length ? [{ type: { in: [...matchingTypes] } }] : []),
+        ],
+      });
+    }
+
+    const where: Prisma.ActivityWhereInput = {
+      userId: this.req.user.id,
+      AND: filters,
+    };
+    const orderBy =
+      sort === "OLDEST" ? { createdAt: "asc" as const } : { createdAt: "desc" as const };
     return { where, orderBy };
   }
 
