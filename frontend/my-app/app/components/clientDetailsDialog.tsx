@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import Link from "next/link";
 import {
   Banknote,
   FileText,
@@ -10,8 +11,11 @@ import {
   Phone,
   UserRound,
   X,
+  Loader,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useClickOutside } from "../hooks/useClickOutside";
+import { getClientById } from "../services/clientApi";
 import { avatarColor } from "../utils/avatarColorPalette";
 import { formatMoney, initials } from "../utils/format";
 import { cn } from "../lib/utils";
@@ -28,6 +32,12 @@ export default function ClientDetailsDialog({
 }) {
   const closeFromOutside = useCallback(() => onClose(), [onClose]);
   const dialogRef = useClickOutside(closeFromOutside);
+  const { data, isPending, error } = useQuery({
+    queryKey: ["client", client.id],
+    queryFn: () => getClientById(client.id),
+  });
+  const details = data?.data;
+  const invoices = details?.invoices ?? [];
 
   return (
     <div className="fixed inset-0 z-100 flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-[2px]">
@@ -36,7 +46,7 @@ export default function ClientDetailsDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="client-details-title"
-        className="my-auto w-full max-w-xl border border-border bg-card"
+        className="my-auto max-h-[90vh] w-full max-w-xl overflow-y-auto border border-border bg-card"
       >
         <header className="flex items-start justify-between gap-4 border-b border-border p-5 sm:p-6">
           <div className="flex items-center gap-3">
@@ -91,15 +101,74 @@ export default function ClientDetailsDialog({
             <SummaryCard
               icon={Banknote}
               label="Total billed"
-              value={formatMoney(client.totalBilled, "NGN")}
+              value={formatMoney(details?.totalBilled ?? client.totalBilled, "NGN")}
             />
             <SummaryCard
               icon={FileText}
               label="Invoices"
-              value={String(client.invoiceCount)}
+              value={String(details?.invoiceCount ?? client.invoiceCount)}
             />
           </div>
         </div>
+
+        <section className="border-t border-border px-5 py-5 sm:px-6">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted">
+              Invoices
+            </h3>
+            <span className="text-[10px] text-muted">
+              {details?.invoiceCount ?? client.invoiceCount} total
+            </span>
+          </div>
+          {isPending ? (
+            <div className="flex items-center gap-2 border border-border px-3 py-4 text-xs text-muted">
+              <Loader size={14} className="animate-spin" /> Loading invoice history…
+            </div>
+          ) : error ? (
+            <p role="alert" className="border border-border px-3 py-4 text-xs text-red-300">
+              Couldn’t load this client’s invoices. {error.message}
+            </p>
+          ) : invoices.length === 0 ? (
+            <p className="border border-border px-3 py-4 text-xs text-muted">
+              No invoices have been created for this client yet.
+            </p>
+          ) : (
+            <div className="max-h-60 divide-y divide-border overflow-y-auto border-y border-border">
+              {invoices.map((invoice) => (
+                <Link
+                  key={invoice.id}
+                  href={`/Invoices/${encodeURIComponent(invoice.id)}`}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 transition-colors hover:bg-white/5"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-medium text-white">
+                      {invoice.title}
+                    </span>
+                    <span className="mt-1 block truncate font-mono text-[10px] text-muted">
+                      {invoice.invRef || invoice.number} · Due{" "}
+                      {new Date(invoice.dueDate).toLocaleDateString("en", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
+                    </span>
+                  </span>
+                  <span className="text-right">
+                    <span className="block text-xs font-semibold text-white">
+                      {formatMoney(
+                        invoice.total,
+                        invoice.businessSnapshot?.currency || "NGN",
+                      )}
+                    </span>
+                    <span className={`mt-1 block text-[9px] uppercase tracking-wide ${invoice.status === "PAID" ? "text-primary" : invoice.status === "PARTIALLY_PAID" ? "text-sky-300" : "text-amber-300"}`}>
+                      {invoice.status.replaceAll("_", " ")}
+                    </span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
 
         <footer className="flex justify-end gap-2 border-t border-border p-5 sm:px-6">
           <button

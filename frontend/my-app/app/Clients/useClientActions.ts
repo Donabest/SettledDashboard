@@ -11,6 +11,7 @@ export function useClientActions() {
       updateClient(id, values),
     onSuccess: (_result, { values }) => {
       void queryClient.invalidateQueries({ queryKey: ["clients"] });
+      void queryClient.invalidateQueries({ queryKey: ["client"] });
       notify({
         tone: "success",
         title: "Client updated",
@@ -25,6 +26,7 @@ export function useClientActions() {
     mutationFn: deleteClient,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["clients"] });
+      void queryClient.invalidateQueries({ queryKey: ["client"] });
       notify({
         tone: "success",
         title: "Client deleted",

@@ -25,6 +25,30 @@ export async function getAllClient({ page, limit, search, sort }: clientParam) {
   });
 }
 
+export type clientInvoiceSummary = {
+  id: string;
+  title: string;
+  number: string;
+  invRef: string | null;
+  status: "PAID" | "UNPAID" | "PARTIALLY_PAID";
+  total: string;
+  dueDate: string;
+  issueDate: string;
+  businessSnapshot: { currency?: string };
+};
+
+export type clientDetails = clientType & {
+  invoiceCount: number;
+  totalBilled: number;
+  invoices: clientInvoiceSummary[];
+};
+
+export async function getClientById(id: string) {
+  return apiFetch<{ status: string; data: clientDetails }>(
+    `clients/${encodeURIComponent(id)}`,
+  );
+}
+
 export type createdClient = Pick<
   clientType,
   "id" | "name" | "email" | "phone" | "address" | "city" | "country"
