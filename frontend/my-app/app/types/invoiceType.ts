@@ -9,6 +9,7 @@ export type invoiceType = {
     businessEmail: string | null;
     businessName: string | null;
     businessPhone: string | null;
+    BTCAddress: string | null;
     currency: string;
     defaultTaxRate: number;
     invoiceNumber: number;

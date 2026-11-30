@@ -92,3 +92,14 @@ export async function deleteInvoice(id: string) {
 export async function getInvoiceById(id: string) {
   return apiFetch<{ status: string; data: invoiceType }>(`invoices/${id}`);
 }
+
+export type PublicInvoice = Omit<invoiceType, "payments"> & {
+  payments: Pick<invoiceType["payments"][number], "id" | "amount" | "status" | "channel">[];
+};
+
+export async function getPublicInvoiceBySlug(slug: string) {
+  return apiFetch<{ status: string; invoice: PublicInvoice }>(
+    `invoices/public/${encodeURIComponent(slug)}`,
+    { auth: false },
+  );
+}

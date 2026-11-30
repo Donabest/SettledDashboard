@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download, Pencil, Send, Trash2 } from "lucide-react";
+import { Check, Copy, Download, Pencil, Send, Trash2 } from "lucide-react";
 import { getAuthSession } from "../services/authSessions";
 import { API_URL } from "../services/apiFetch";
 import { sendInvoice } from "../services/invoiceApi";
@@ -23,6 +23,22 @@ export default function InvoiceDetailToolbar({
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [hasSent, setHasSent] = useState(false);
+  const [hasCopied, setHasCopied] = useState(false);
+
+  async function copyPublicLink() {
+    const publicUrl = `${window.location.origin}/Invoices/public/${encodeURIComponent(invoice.slug)}`;
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      setHasCopied(true);
+      window.setTimeout(() => setHasCopied(false), 2200);
+    } catch {
+      notify({
+        tone: "error",
+        title: "Couldn't copy link",
+        description: "Copy the invoice URL from your browser address bar.",
+      });
+    }
+  }
 
   async function sendToClient() {
     setIsSending(true);
@@ -54,7 +70,8 @@ export default function InvoiceDetailToolbar({
       notify({
         tone: "error",
         title: "Sign in required",
-        description: "Your session has expired. Sign in again to download this invoice.",
+        description:
+          "Your session has expired. Sign in again to download this invoice.",
       });
       return;
     }
@@ -126,6 +143,14 @@ export default function InvoiceDetailToolbar({
       >
         <Download size={14} />
         {isDownloading ? "Preparing PDF…" : "Download PDF"}
+      </button>
+      <button
+        type="button"
+        onClick={copyPublicLink}
+        className="inline-flex items-center gap-2 border border-border px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/5"
+      >
+        {hasCopied ? <Check size={14} /> : <Copy size={14} />}
+        {hasCopied ? "Link copied" : "Copy link"}
       </button>
       <button
         type="button"

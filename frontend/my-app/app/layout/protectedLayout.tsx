@@ -30,6 +30,7 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const AUTH_ROUTES = ["/login", "/signup"];
   const isAuthPage = AUTH_ROUTES.includes(pathName);
+  const isPublicInvoice = pathName.startsWith("/Invoices/public/");
 
   const token = useSyncExternalStore<string | null | undefined>(
     subscribeToAuth,
@@ -57,13 +58,17 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
             : "checking";
 
   useEffect(() => {
+    if (isPublicInvoice) return;
     if (authState === "guest" && !isAuthPage) router.replace("/login");
     if (authState === "authenticated" && isAuthPage) router.replace("/");
     if (authState === "error" && isUnauthorized) {
       clearAuthSession();
       queryClient.clear();
     }
-  }, [authState, isAuthPage, isUnauthorized, router, queryClient]);
+  }, [authState, isAuthPage, isPublicInvoice, isUnauthorized, router, queryClient]);
+
+  if (isPublicInvoice)
+    return <div className="h-full min-h-0 overflow-y-auto bg-main text-white">{children}</div>;
 
   if (isAuthPage)
     return <main className="h-full overflow-hidden ">{children}</main>;
