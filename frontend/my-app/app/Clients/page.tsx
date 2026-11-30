@@ -4,6 +4,7 @@ import {
   Loader,
   Mail,
   MapPin,
+  Eye,
   Pencil,
   Search,
   Trash2,
@@ -22,6 +23,7 @@ import type { ClientFormValues } from "../components/clientModal";
 import { useCreateClient } from "./useCreateClient";
 import TableRowActionMenu from "../components/tableRowActionMenu";
 import ClientDeleteDialog from "../components/clientDeleteDialog";
+import ClientDetailsDialog from "../components/clientDetailsDialog";
 import { useClientActions } from "./useClientActions";
 import type { clientType } from "../types/clientType";
 import { useActionFeedback } from "../context/actionFeedback";
@@ -31,6 +33,7 @@ function Page() {
   const [selectedClient, setSelectedClient] = useState<clientType | null>(null);
   const [modalVersion, setModalVersion] = useState(0);
   const [clientToDelete, setClientToDelete] = useState<clientType | null>(null);
+  const [clientToView, setClientToView] = useState<clientType | null>(null);
   const [createError, setCreateError] = useState("");
   const { createClient, isCreating } = useCreateClient();
   const { updateClient, isUpdating, deleteClient, isDeleting } =
@@ -163,6 +166,17 @@ function Page() {
             onConfirm={confirmDeleteClient}
           />
         )}
+        {clientToView && (
+          <ClientDetailsDialog
+            client={clientToView}
+            onClose={() => setClientToView(null)}
+            onEdit={() => {
+              const client = clientToView;
+              setClientToView(null);
+              openClientEditModal(client);
+            }}
+          />
+        )}
         <section className="mt-7 flex flex-col justify-between gap-4 rounded-sm border border-border bg-card p-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-sm bg-sky-400/10 text-sky-400">
@@ -236,6 +250,11 @@ function Page() {
                   <TableRowActionMenu
                     label={`client ${client.name}`}
                     actions={[
+                      {
+                        label: "View client",
+                        icon: Eye,
+                        onSelect: () => setClientToView(client),
+                      },
                       {
                         label: "Edit client",
                         icon: Pencil,
