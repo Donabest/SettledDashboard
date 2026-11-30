@@ -1,13 +1,7 @@
 "use client";
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  ArrowUpRight,
-  Eye,
-  Loader,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { ArrowUpRight, Eye, Loader, Pencil, Trash2 } from "lucide-react";
 import { useGetAllInvoice } from "../Invoices/useInvoice";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -153,7 +147,7 @@ function InvoiceTable({
   showViewAll = false,
   className = "",
 }: InvoiceTableProps) {
-  const limit = 8;
+  const limit = 10;
   const searchParams = useSearchParams();
 
   const page = Number(searchParams.get("page") ?? 1);

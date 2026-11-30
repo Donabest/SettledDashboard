@@ -6,10 +6,12 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, CreditCard, Loader, Receipt, X } from "lucide-react";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { formatMoney } from "../utils/format";
+import PaymentInvoicePicker from "./paymentInvoicePicker";
 import {
   getPaymentInvoiceOptions,
   recordPayment,
 } from "../services/paymentApi";
+import type { PaymentInvoiceOption } from "../services/paymentApi";
 
 type PaymentInput = Parameters<typeof recordPayment>[1];
 
@@ -28,7 +30,8 @@ export default function RecordPaymentDialog({
     scheduleId?: string,
   ) => Promise<void>;
 }) {
-  const [invoiceId, setInvoiceId] = useState("");
+  const [selectedInvoice, setSelectedInvoice] =
+    useState<PaymentInvoiceOption | null>(null);
   const [invoiceSearch, setInvoiceSearch] = useState("");
   const [invoiceSearchInput, setInvoiceSearchInput] = useState("");
   const [scheduleId, setScheduleId] = useState("");
@@ -49,7 +52,6 @@ export default function RecordPaymentDialog({
     queryFn: () => getPaymentInvoiceOptions(invoiceSearch),
   });
   const invoices = data?.data ?? [];
-  const selectedInvoice = invoices.find((invoice) => invoice.id === invoiceId);
   const pendingSchedules = selectedInvoice?.splitPayment
     ? selectedInvoice.paymentSchedule.filter(
         (schedule) => schedule.status === "PENDING",
@@ -58,6 +60,13 @@ export default function RecordPaymentDialog({
   const selectedSchedule = pendingSchedules.find(
     (schedule) => schedule.id === scheduleId,
   );
+
+  function searchInvoices(value: string) {
+    const nextValue = value.slice(0, 50);
+    setInvoiceSearchInput(nextValue);
+    clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(() => setInvoiceSearch(nextValue), 350);
+  }
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,6 +81,8 @@ export default function RecordPaymentDialog({
       selectedInvoice.splitPayment ? selectedSchedule?.id : undefined,
     );
   }
+
+  const currency = selectedInvoice?.businessSnapshot.currency || "NGN";
 
   return (
     <div className="fixed inset-0 z-100 flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-[2px]">
@@ -114,48 +125,27 @@ export default function RecordPaymentDialog({
         </header>
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-6">
-          <label className="block">
+          <div>
             <span className="label">Invoice</span>
-            <input
-              value={invoiceSearchInput}
-              onChange={(event) => {
-                const value = event.target.value.slice(0, 50);
-                setInvoiceSearchInput(value);
+            <PaymentInvoicePicker
+              invoices={invoices}
+              selectedInvoice={selectedInvoice}
+              isLoading={isPending}
+              search={invoiceSearchInput}
+              onSearch={searchInvoices}
+              onSelect={(invoice) => {
+                setSelectedInvoice(invoice);
+                setScheduleId("");
+                setInvoiceSearchInput("");
+                setInvoiceSearch("");
                 clearTimeout(searchTimer.current);
-                searchTimer.current = setTimeout(() => {
-                  setInvoiceSearch(value);
-                  setInvoiceId("");
-                  setScheduleId("");
-                }, 350);
               }}
-              placeholder="Search invoice or client..."
-              className="input mb-2 rounded-none border-border outline-none"
-              aria-label="Search unpaid invoices"
-            />
-            <select
-              required
-              value={invoiceId}
-              onChange={(event) => {
-                setInvoiceId(event.target.value);
+              onClear={() => {
+                setSelectedInvoice(null);
                 setScheduleId("");
               }}
-              className="input rounded-none border-border outline-none"
-            >
-              <option value="">
-                {isPending ? "Loading invoices…" : "Select an unpaid invoice"}
-              </option>
-              {invoices.map((invoice) => (
-                <option key={invoice.id} value={invoice.id}>
-                  {invoice.invRef || invoice.number} ·{" "}
-                  {invoice.clientSnapshot.name} ·{" "}
-                  {formatMoney(
-                    invoice.total,
-                    invoice.businessSnapshot.currency || "NGN",
-                  )}
-                </option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
 
           {invoicesError && (
             <p role="alert" className="text-xs text-red-300">
@@ -163,14 +153,16 @@ export default function RecordPaymentDialog({
             </p>
           )}
           {!isPending && !invoicesError && invoices.length === 0 && (
-            <div className="border border-border bg-secondary/40 p-3 text-xs text-muted">
-              {invoiceSearch
-                ? "No matching unpaid invoices. "
-                : "No unpaid invoices are available. "}
+            <div className="flex flex-wrap items-center justify-between gap-2 border border-border bg-secondary/40 p-3 text-xs text-muted">
+              <span>
+                {invoiceSearch
+                  ? "No matching unpaid invoices."
+                  : "No unpaid invoices are available."}
+              </span>
               <Link
                 href="/Invoices/new"
                 onClick={onClose}
-                className="ml-1 inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+                className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
               >
                 Create invoice <ArrowUpRight size={12} />
               </Link>
@@ -197,7 +189,7 @@ export default function RecordPaymentDialog({
                 <span className="mt-1 block text-xs font-medium text-white">
                   {formatMoney(
                     selectedSchedule?.amount ?? selectedInvoice.total,
-                    selectedInvoice.businessSnapshot.currency || "NGN",
+                    currency,
                   )}
                 </span>
               </div>
@@ -216,11 +208,7 @@ export default function RecordPaymentDialog({
                 <option value="">Select a due installment</option>
                 {pendingSchedules.map((schedule) => (
                   <option key={schedule.id} value={schedule.id}>
-                    {schedule.description} ·{" "}
-                    {formatMoney(
-                      schedule.amount,
-                      selectedInvoice.businessSnapshot.currency || "NGN",
-                    )}
+                    {schedule.description} · {formatMoney(schedule.amount, currency)}
                   </option>
                 ))}
               </select>
@@ -252,10 +240,7 @@ export default function RecordPaymentDialog({
             </label>
             <label className="block">
               <span className="label">
-                Reference{" "}
-                <span className="font-normal normal-case text-muted">
-                  (optional)
-                </span>
+                Reference <span className="font-normal normal-case text-muted">(optional)</span>
               </span>
               <input
                 value={reference}
@@ -266,11 +251,7 @@ export default function RecordPaymentDialog({
             </label>
           </div>
 
-          {error && (
-            <p role="alert" className="text-xs text-red-300">
-              {error}
-            </p>
-          )}
+          {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
           <div className="flex justify-end gap-2 border-t border-border pt-4">
             <button
               type="button"
@@ -282,19 +263,10 @@ export default function RecordPaymentDialog({
             </button>
             <button
               type="submit"
-              disabled={
-                isSaving ||
-                isPending ||
-                !selectedInvoice ||
-                (selectedInvoice.splitPayment && !selectedSchedule)
-              }
+              disabled={isSaving || isPending || !selectedInvoice || (selectedInvoice.splitPayment && !selectedSchedule)}
               className="inline-flex items-center gap-2 bg-primary px-4 py-2 text-xs font-semibold text-secondary hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isSaving ? (
-                <Loader size={13} className="animate-spin" />
-              ) : (
-                <CreditCard size={13} />
-              )}
+              {isSaving ? <Loader size={13} className="animate-spin" /> : <CreditCard size={13} />}
               {isSaving ? "Recording…" : "Record payment"}
             </button>
           </div>
