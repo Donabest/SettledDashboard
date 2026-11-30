@@ -218,7 +218,7 @@ export default function InvoiceDetailPage() {
               type="button"
               onClick={downloadPdf}
               disabled={isDownloading}
-              className="inline-flex items-center gap-2 border border-border px-3 py-2 text-xs font-semibold text-white transition-colors hover:border-primary/40 hover:bg-primary/5 disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex items-center gap-2 border border-border px-3 py-2 text-xs font-semibold text-white transition-colors cursor-pointer hover:bg-primary/5 disabled:cursor-wait disabled:opacity-60"
             >
               <Download size={14} />
               {isDownloading ? "Preparing PDF…" : "Download PDF"}
@@ -227,7 +227,7 @@ export default function InvoiceDetailPage() {
               type="button"
               onClick={sendInvoiceToClient}
               disabled={isSending || hasSent}
-              className="inline-flex items-center gap-2 bg-primary px-3 py-2 text-xs font-semibold text-secondary transition-colors hover:bg-primary/85 disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex items-center gap-2 bg-primary px-3 py-2 text-xs font-semibold text-secondary transition-colors cursor-pointer hover:bg-primary/85 disabled:cursor-wait disabled:opacity-60"
             >
               <Send size={14} />
               {isSending
