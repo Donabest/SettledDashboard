@@ -66,7 +66,7 @@ export type invoiceType = {
   }[];
 
   slug: string;
-  splitPayment: true;
+  splitPayment: boolean;
   status: status;
   subtotal: string;
   taxRate: string;

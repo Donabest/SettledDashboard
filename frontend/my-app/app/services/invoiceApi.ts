@@ -1,5 +1,6 @@
 import { invoicesResponse } from "../types/apiResponseType";
 import { createInvoiceValues } from "../types/types";
+import { invoiceType } from "../types/invoiceType";
 import { apiFetch } from "./apiFetch";
 
 export type InvoiceQuery = {
@@ -38,4 +39,8 @@ export async function createInvoice(input: createInvoiceValues) {
     body: JSON.stringify(input),
   };
   return apiFetch(path, init);
+}
+
+export async function getInvoiceById(id: string) {
+  return apiFetch<{ status: string; data: invoiceType }>(`invoices/${id}`);
 }

@@ -1,5 +1,5 @@
 "use client";
-import { ArrowUpRight, Loader, MoreHorizontal } from "lucide-react";
+import { ArrowUpRight, Loader } from "lucide-react";
 import { useGetAllInvoice } from "../Invoices/useInvoice";
 import Link from "next/link";
 import { cn } from "../lib/utils";
@@ -113,13 +113,16 @@ function InvoiceTable({
               {(invoices ?? []).map((invoice) => (
                 <tr
                   key={invoice.id}
-                  className="transition-colors cursor-pointer hover:bg-white/2.5"
+                  className="transition-colors hover:bg-white/2.5"
                 >
                   <td className="px-5 py-4">
-                    <span className="inline-flex border border-border bg-secondary px-2 py-1 font-mono text-[11px] font-medium text-white/80">
+                    <Link
+                      href={`/Invoices/${invoice.id}`}
+                      className="inline-flex border border-border bg-secondary px-2 py-1 font-mono text-[11px] font-medium text-white/80 transition-colors hover:border-primary/40 hover:text-primary"
+                    >
                       {invoice.invRef ||
                         `${invoice.businessSnapshot.invoicePrefix}${invoice.businessSnapshot.invoiceNumber}`}
-                    </span>
+                    </Link>
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-2.5">
@@ -153,12 +156,13 @@ function InvoiceTable({
                     </span>
                   </td>
                   <td className="px-3 py-4 text-center">
-                    <button
-                      className="rounded p-1 text-muted transition-colors cursor-pointer hover:bg-white/5 hover:text-white"
-                      aria-label={`Actions for ${invoice.id}`}
+                    <Link
+                      href={`/Invoices/${invoice.id}`}
+                      className="inline-flex p-1 text-muted transition-colors hover:bg-white/5 hover:text-white"
+                      aria-label={`View invoice ${invoice.invRef || invoice.id}`}
                     >
-                      <MoreHorizontal size={17} />
-                    </button>
+                      <ArrowUpRight size={17} />
+                    </Link>
                   </td>
                 </tr>
               ))}
