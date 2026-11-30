@@ -6,12 +6,54 @@ import {
   safeClientUpdate,
 } from "../schemas/clientzodSchema.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
-import * as factory from "./handleFactory.ts";
 import AppError from "../utils/appError.ts";
 import { activityLog } from "../services/activityLog.ts";
 import type { paramId } from "../lib/type.ts";
 
-export const getClient = factory.getOne(prisma.client);
+export const getClient = catchAsync(
+  async (req: Request<paramId>, res, next) => {
+    const client = await prisma.client.findUnique({
+      where: { id: req.params.id, userId: req.user.id },
+      include: {
+        invoices: {
+          where: { userId: req.user.id },
+          orderBy: { issueDate: "desc" },
+          select: {
+            id: true,
+            title: true,
+            number: true,
+            invRef: true,
+            status: true,
+            total: true,
+            dueDate: true,
+            issueDate: true,
+            businessSnapshot: true,
+          },
+        },
+      },
+    });
+
+    if (!client) {
+      return next(
+        new AppError(`Can't find client with an ID:${req.params.id}`, 404),
+      );
+    }
+
+    const totalBilled = client.invoices.reduce(
+      (total, invoice) => total + Number(invoice.total),
+      0,
+    );
+
+    res.status(200).json({
+      status: "success",
+      data: {
+        ...client,
+        invoiceCount: client.invoices.length,
+        totalBilled,
+      },
+    });
+  },
+);
 
 export const createClient = catchAsync(async (req, res, next) => {
   const result = safeClientQuery.safeParse(req.body);
