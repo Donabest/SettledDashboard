@@ -206,10 +206,13 @@ export const updateInvoice = async (req: Request<paramId>) => {
       throw new AppError(`There is no invoice with id:(${id})`, 404);
 
     // guard for checking paid invoice
-    if (existingInvoice.status === "PAID")
+    if (
+      existingInvoice.status === "PAID" ||
+      existingInvoice.status === "PARTIALLY_PAID"
+    )
       throw new AppError(
-        "This invoice is already been paid,can't perform this action",
-        404,
+        "Paid or partially paid invoices can't be edited",
+        409,
       );
 
     //check for the client Identity provided

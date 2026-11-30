@@ -64,23 +64,29 @@ export const getInvoice = catchAsync(
 );
 
 export const deleteInvoice = catchAsync(
-  async (req: Request<paramId>, res, next) => {
+  async (req: Request<paramId>, res) => {
     const id = req.params.id;
 
-    const invoice = await prisma.invoice.findUnique({
-      where: { id, userId: req.user.id },
-    });
-
-    if (!invoice) {
-      return next(new AppError(`Can't find an invoice with an ID:${id}`, 404));
-    }
-
-    if (invoice.status === "PAID")
-      throw new AppError("Can't delete already paid invoice", 404);
-
-    const business = invoice.businessSnapshot as BusinessSnapshot;
-
     await prisma.$transaction(async (tx) => {
+      const invoice = await tx.invoice.findFirst({
+        where: { id, userId: req.user.id },
+      });
+
+      if (!invoice) {
+        throw new AppError(`Can't find an invoice with an ID:${id}`, 404);
+      }
+
+      if (
+        invoice.status === "PAID" ||
+        invoice.status === "PARTIALLY_PAID"
+      ) {
+        throw new AppError(
+          "Paid or partially paid invoices can't be deleted",
+          409,
+        );
+      }
+
+      const business = invoice.businessSnapshot as BusinessSnapshot;
       await tx.invoice.delete({
         where: { id, userId: req.user.id },
       });
