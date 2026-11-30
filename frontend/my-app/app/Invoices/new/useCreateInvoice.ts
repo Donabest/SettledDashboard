@@ -8,13 +8,13 @@ export function useCreateInvoice() {
   const { notify } = useActionFeedback();
   const { mutateAsync, isPending, error } = useMutation({
     mutationFn: (input: createInvoiceValues) => createInvoice(input),
-    onSuccess: (_response, invoice) => {
+    onSuccess: (response, invoice) => {
       queryClient.invalidateQueries({ queryKey: ["invoice"] });
       notify({
         title: "Invoice created",
-        description: `“${invoice.title}” is saved and ready to review.`,
-        actionLabel: "View invoices",
-        actionHref: "/Invoices",
+        description: `“${invoice.title}” is ready to review.`,
+        actionLabel: "Review invoice",
+        actionHref: `/Invoices/${encodeURIComponent(response.invoices.id)}`,
       });
     },
   });

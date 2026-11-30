@@ -12,10 +12,12 @@ import {
   Mail,
   MapPin,
   Phone,
+  Send,
 } from "lucide-react";
 import { useGetInvoiceById } from "../useInvoice";
 import { getAuthSession } from "../../services/authSessions";
 import { API_URL } from "../../services/apiFetch";
+import { sendInvoice } from "../../services/invoiceApi";
 import { formatMoney, initials } from "../../utils/format";
 import { avatarColor } from "../../utils/avatarColorPalette";
 import { cn } from "../../lib/utils";
@@ -49,6 +51,32 @@ export default function InvoiceDetailPage() {
   const { invoice, isLoading, error } = useGetInvoiceById(id);
   const { notify } = useActionFeedback();
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [hasSent, setHasSent] = useState(false);
+
+  async function sendInvoiceToClient() {
+    setIsSending(true);
+    try {
+      await sendInvoice(id);
+      setHasSent(true);
+      notify({
+        tone: "success",
+        title: "Invoice sent",
+        description: `${invoice?.clientSnapshot.email} received the invoice and PDF attachment.`,
+      });
+    } catch (sendError) {
+      notify({
+        tone: "error",
+        title: "Couldn't send invoice",
+        description:
+          sendError instanceof Error
+            ? sendError.message
+            : "Please try sending the invoice again.",
+      });
+    } finally {
+      setIsSending(false);
+    }
+  }
 
   async function downloadPdf() {
     const token = getAuthSession();
@@ -178,22 +206,37 @@ export default function InvoiceDetailPage() {
   return (
     <div className="dashboard-scrollbar flex-1 overflow-auto p-4 font-grotesk">
       <div className="mx-auto max-w-7xl py-5 sm:py-6">
-        <div className="mb-5 flex items-center justify-between gap-4">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/Invoices"
             className="inline-flex items-center gap-2 text-xs text-muted transition-colors hover:text-white"
           >
             <ArrowLeft size={15} /> Invoices
           </Link>
-          <button
-            type="button"
-            onClick={downloadPdf}
-            disabled={isDownloading}
-            className="inline-flex items-center gap-2 border border-border px-3 py-2 text-xs font-semibold text-white transition-colors hover:border-primary/40 hover:bg-primary/5 disabled:cursor-wait disabled:opacity-60"
-          >
-            <Download size={14} />
-            {isDownloading ? "Preparing PDF…" : "Download PDF"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={downloadPdf}
+              disabled={isDownloading}
+              className="inline-flex items-center gap-2 border border-border px-3 py-2 text-xs font-semibold text-white transition-colors hover:border-primary/40 hover:bg-primary/5 disabled:cursor-wait disabled:opacity-60"
+            >
+              <Download size={14} />
+              {isDownloading ? "Preparing PDF…" : "Download PDF"}
+            </button>
+            <button
+              type="button"
+              onClick={sendInvoiceToClient}
+              disabled={isSending || hasSent}
+              className="inline-flex items-center gap-2 bg-primary px-3 py-2 text-xs font-semibold text-secondary transition-colors hover:bg-primary/85 disabled:cursor-wait disabled:opacity-60"
+            >
+              <Send size={14} />
+              {isSending
+                ? "Sending…"
+                : hasSent
+                  ? "Sent to client"
+                  : "Send to client"}
+            </button>
+          </div>
         </div>
 
         <section className="overflow-hidden border border-border bg-card">

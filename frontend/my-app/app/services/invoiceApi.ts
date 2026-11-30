@@ -11,6 +11,11 @@ export type InvoiceQuery = {
   sort?: string;
 };
 
+export type CreatedInvoiceResponse = {
+  status: string;
+  invoices: { id: string };
+};
+
 export async function getAllInvoice({
   page,
   limit,
@@ -32,13 +37,22 @@ export async function getAllInvoice({
   return apiFetch<invoicesResponse>(path);
 }
 
-export async function createInvoice(input: createInvoiceValues) {
+export async function createInvoice(
+  input: createInvoiceValues,
+): Promise<CreatedInvoiceResponse> {
   const path = "invoices";
   const init: RequestInit = {
     method: "POST",
     body: JSON.stringify(input),
   };
-  return apiFetch(path, init);
+  return apiFetch<CreatedInvoiceResponse>(path, init);
+}
+
+export async function sendInvoice(id: string) {
+  return apiFetch<{ status: string; message: string }>(
+    `invoices/${encodeURIComponent(id)}/send`,
+    { method: "POST" },
+  );
 }
 
 export async function getInvoiceById(id: string) {

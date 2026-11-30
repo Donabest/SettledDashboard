@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  Check,
   FileText,
   Hash,
   Mail,
   MapPin,
-  Send,
   UserPlus,
   UserRound,
 } from "lucide-react";
@@ -33,10 +32,10 @@ import { useCreateClient } from "@/app/Clients/useCreateClient";
 import type { createdClient } from "@/app/services/clientApi";
 
 export default function NewInvoicePage() {
+  const router = useRouter();
   const { createInvoice } = useCreateInvoice();
   const { createClient, isCreating } = useCreateClient();
   const { clients, isLoading } = useClientOptions();
-  const [isSent, setIsSent] = useState(false);
   const [selectedClient, setSelectedClient] = useState<createdClient | null>(
     null,
   );
@@ -173,11 +172,12 @@ export default function NewInvoicePage() {
     async (data) => {
       setServerError("");
       try {
-        await createInvoice({
+        const response = await createInvoice({
           ...data,
           terms: data.terms?.map((term) => term.text),
           paymentSchedule: data.splitPayment ? data.paymentSchedule : undefined,
         });
+        router.push(`/Invoices/${encodeURIComponent(response.invoices.id)}`);
       } catch (err) {
         setServerError(
           err instanceof Error ? err.message : "Couldn't create the invoice.",
@@ -206,20 +206,10 @@ export default function NewInvoicePage() {
                 New invoice
               </h1>
               <p className="mt-1 text-sm text-muted">
-                Create it once, then send it when it looks right.
+                Create the invoice, review its PDF, then send it from the
+                invoice page.
               </p>
             </div>
-          </div>
-          <div className="flex items-center gap-2 self-end sm:self-auto">
-            <span className="hidden items-center gap-1.5 text-xs text-muted sm:flex">
-              <Check size={14} className="text-primary" /> Changes saved
-            </span>
-            <button
-              onClick={() => setIsSent(true)}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-secondary transition hover:bg-primary/85"
-            >
-              <Send size={15} /> {isSent ? "Invoice sent" : "Review & send"}
-            </button>
           </div>
         </div>
 
