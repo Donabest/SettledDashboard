@@ -17,6 +17,10 @@ export const initializeTransaction = async (
       id: true,
       total: true,
       status: true,
+      payments: {
+        where: { status: "SUCCESS" },
+        select: { amount: true },
+      },
       businessSnapshot: true,
       splitPayment: true,
       client: {
@@ -115,7 +119,16 @@ export const initializeTransaction = async (
     return data;
   }
 
-  const amount = invoice.total.mul(100).toNumber();
+  const paidAmount = invoice.payments.reduce(
+    (total, payment) => total.add(payment.amount),
+    invoice.total.sub(invoice.total),
+  );
+  const outstandingBalance = invoice.total.sub(paidAmount);
+  if (outstandingBalance.lte(0)) {
+    throw new AppError("Invoice has no outstanding balance", 400);
+  }
+
+  const amount = outstandingBalance.mul(100).toNumber();
   const data = await paystackInitialize(email, amount, currency, reference);
 
   await prisma.$transaction(async (tx) => {
@@ -124,7 +137,7 @@ export const initializeTransaction = async (
         userId: invoice.user.id,
         invoiceId: invoice.id,
         reference: data.data.reference,
-        amount: invoice.total,
+        amount: outstandingBalance,
         status: "PENDING",
       },
     });

@@ -110,7 +110,17 @@ export const deleteInvoice = catchAsync(
 export const getViewInvoice = catchAsync(
   async (req: Request<paramSlug>, res, next) => {
     const { slug } = req.params;
-    const invoice = await prisma.invoice.findUnique({ where: { slug } });
+    const invoice = await prisma.invoice.findUnique({
+      where: { slug },
+      include: {
+        items: true,
+        paymentSchedule: { orderBy: { order: "asc" } },
+        payments: {
+          where: { status: "SUCCESS" },
+          select: { id: true, amount: true, status: true, channel: true },
+        },
+      },
+    });
 
     if (!invoice)
       return next(new AppError(`Invoice with (${slug}) doesn't exist`, 400));

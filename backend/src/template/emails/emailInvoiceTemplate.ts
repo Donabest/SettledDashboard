@@ -269,7 +269,7 @@ export const sendInvoiceEmailTemplate = (invoice: invoiceEmailType) => `
                   <tr>
                     <td align="center">
                       <a
-                        href="${process.env.FRONTEND_URL}/invoices/public/${invoice.id}/${invoice.slug}"
+                        href="${process.env.FRONTEND_URL?.replace(/\/+$/, "")}/Invoices/public/${encodeURIComponent(invoice.slug)}"
                         style="
                           display: inline-block;
                           padding: 13px 24px;
