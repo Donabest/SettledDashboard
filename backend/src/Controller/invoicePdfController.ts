@@ -18,10 +18,6 @@ export const downloadInvoicePdf = catchAsync(
 
     res.setHeader("Content-Length", pdf.length);
 
-    res.end(pdf);
-
-    // Puppeteer returns a Uint8Array in current versions. Express expects a
-    // Buffer for an unmodified binary PDF response.
     res.send(Buffer.from(pdf));
   },
 );

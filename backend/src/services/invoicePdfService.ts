@@ -25,7 +25,15 @@ export const generateInvoicePdf = async (invoiceId: string, userId: string) => {
 
   const html = invoiceTemplate(invoice);
 
-  const browser = await puppeteer.launch();
+  const browser = await puppeteer.launch({
+    headless: true,
+    args: [
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-dev-shm-usage",
+    ],
+    timeout: 60_000,
+  });
   try {
     const page = await browser.newPage();
 
