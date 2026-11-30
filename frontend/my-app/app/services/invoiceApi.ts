@@ -16,6 +16,24 @@ export type CreatedInvoiceResponse = {
   invoices: { id: string };
 };
 
+export type UpdateInvoiceInput = {
+  title?: string;
+  dueDate?: string;
+  notes?: string;
+  terms?: string[];
+  items?: {
+    description: string;
+    quantity: number;
+    unitPrice: number;
+  }[];
+  splitPayment?: boolean;
+  paymentSchedule?: {
+    percentage: number;
+    description: string;
+    dueDate: string;
+  }[];
+};
+
 export async function getAllInvoice({
   page,
   limit,
@@ -53,6 +71,22 @@ export async function sendInvoice(id: string) {
     `invoices/${encodeURIComponent(id)}/send`,
     { method: "POST" },
   );
+}
+
+export async function updateInvoice(
+  id: string,
+  input: UpdateInvoiceInput,
+) {
+  return apiFetch(`invoices/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteInvoice(id: string) {
+  return apiFetch<null>(`invoices/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }
 
 export async function getInvoiceById(id: string) {

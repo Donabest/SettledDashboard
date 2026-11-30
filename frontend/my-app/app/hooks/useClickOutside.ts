@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 export function useClickOutside(
   handleClickOutside: () => void,
   enabled = true,
+  additionalRef?: { readonly current: HTMLElement | null },
 ) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -10,7 +11,11 @@ export function useClickOutside(
     if (!enabled) return;
 
     function closeProfileMenu(event: MouseEvent) {
-      if (!ref.current?.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        !ref.current?.contains(target) &&
+        !additionalRef?.current?.contains(target)
+      ) {
         handleClickOutside();
       }
     }
@@ -25,7 +30,7 @@ export function useClickOutside(
       document.removeEventListener("mousedown", closeProfileMenu);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [handleClickOutside, enabled]);
+  }, [handleClickOutside, enabled, additionalRef]);
 
   return ref;
 }
