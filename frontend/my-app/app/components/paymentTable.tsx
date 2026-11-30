@@ -1,37 +1,51 @@
-import { MoreHorizontal } from "lucide-react";
+import { Eye } from "lucide-react";
 import { avatarColor } from "../utils/avatarColorPalette";
-import { initials } from "../utils/format";
+import { formatMoney, initials } from "../utils/format";
 import { cn } from "../lib/utils";
+import TableRowActionMenu from "./tableRowActionMenu";
+import type { PaymentRecord } from "../services/paymentApi";
 
-type Payment = {
-  id: string;
-  client: string;
-  invoice: string;
-  date: string;
-  method: string;
-  amount: string;
-  status: string;
-  statusClass: string;
+const statusStyles: Record<PaymentRecord["status"], string> = {
+  SUCCESS: "bg-primary/10 text-primary ring-primary/20",
+  PENDING: "bg-amber-400/10 text-amber-300 ring-amber-400/20",
+  FAILED: "bg-red-500/10 text-red-400 ring-red-500/20",
 };
 
-function PaymentTable({ payments }: { payments: Payment[] }) {
+function paymentDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleDateString("en", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+}
+
+function PaymentTable({
+  payments,
+  onView,
+}: {
+  payments: PaymentRecord[];
+  onView: (payment: PaymentRecord) => void;
+}) {
   return (
-    <section className="mt-4 overflow-hidden rounded-sm border border-border bg-card">
+    <section className="mt-4 overflow-hidden border border-border bg-card">
       <div className="overflow-x-auto">
         <table className="w-full min-w-190 table-fixed text-left text-sm">
           <colgroup>
-            <col className="w-[12%]" />
-            <col className="w-[18%]" />
-            <col className="w-[13%]" />
-            <col className="w-[15%]" />
+            <col className="w-[16%]" />
             <col className="w-[17%]" />
+            <col className="w-[15%]" />
+            <col className="w-[12%]" />
+            <col className="w-[12%]" />
             <col className="w-[13%]" />
-            <col className="w-[8%]" />
+            <col className="w-[11%]" />
             <col className="w-[4%]" />
           </colgroup>
           <thead className="border-b border-border bg-white/2 text-[10px] font-bold uppercase tracking-wider text-muted">
             <tr>
-              <th className="th">ID</th>
+              <th className="th">Reference</th>
               <th className="th">Client</th>
               <th className="th">Invoice</th>
               <th className="th">Date</th>
@@ -46,58 +60,79 @@ function PaymentTable({ payments }: { payments: Payment[] }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-border/70">
-            {payments.map((payment) => (
-              <tr
-                key={payment.id}
-                className="transition-colors hover:bg-white/2.5"
-              >
-                <td className="px-5 py-4">
-                  <span className="inline-flex border border-border bg-secondary px-2 py-1 font-mono text-[11px] font-medium text-white/80">
-                    {payment.id}
-                  </span>
-                </td>
-                <td className="px-5 py-4 font-medium text-white">
-                  <div className="flex items-center gap-2.5">
+            {payments.map((payment) => {
+              const clientName = payment.invoice.clientSnapshot.name;
+              const currency =
+                payment.invoice.businessSnapshot.currency || "NGN";
+              return (
+                <tr
+                  key={payment.id}
+                  className="transition-colors hover:bg-white/2.5"
+                >
+                  <td className="px-5 py-4">
                     <span
-                      className={cn(
-                        "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ring-1 ring-inset",
-                        avatarColor(payment.client),
-                      )}
+                      className="inline-flex max-w-full truncate border border-border bg-secondary px-2 py-1 font-mono text-[10px] text-white/80"
+                      title={payment.reference}
                     >
-                      {initials(payment.client)}
+                      {payment.reference}
                     </span>
-                    <span className="truncate">{payment.client}</span>
-                  </div>
-                </td>
-                <td className="px-5 py-4">
-                  <span className="inline-flex border border-border bg-secondary px-2 py-1 font-mono text-[11px] text-white/70">
-                    {payment.invoice}
-                  </span>
-                </td>
-                <td className="px-5 py-4 text-xs text-muted">{payment.date}</td>
-                <td className="px-5 py-4 text-xs text-muted">
-                  {payment.method}
-                </td>
-                <td className="px-5 py-4 text-right font-medium text-white">
-                  {payment.amount}
-                </td>
-                <td className="px-5 py-4">
-                  <span
-                    className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ring-1 ring-inset ${payment.statusClass}`}
-                  >
-                    {payment.status}
-                  </span>
-                </td>
-                <td className="px-3 py-4 text-center">
-                  <button
-                    className="rounded p-1 text-muted transition-colors hover:bg-white/5 hover:text-white"
-                    aria-label={`Actions for ${payment.id}`}
-                  >
-                    <MoreHorizontal size={17} />
-                  </button>
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="px-5 py-4 font-medium text-white">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={cn(
+                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ring-1 ring-inset",
+                          avatarColor(clientName),
+                        )}
+                      >
+                        {initials(clientName)}
+                      </span>
+                      <span className="truncate">{clientName}</span>
+                    </div>
+                  </td>
+                  <td className="px-5 py-4">
+                    <span className="block truncate font-mono text-[11px] text-white/75">
+                      {payment.invoice.invRef || payment.invoice.number}
+                    </span>
+                    <span className="mt-1 block truncate text-[10px] text-muted">
+                      {payment.invoice.title}
+                    </span>
+                  </td>
+                  <td className="px-5 py-4 text-xs text-muted">
+                    {paymentDate(payment.createdAt)}
+                  </td>
+                  <td className="px-5 py-4 text-xs text-muted">
+                    {(
+                      payment.paymentMethod ||
+                      payment.channel ||
+                      "—"
+                    ).replaceAll("_", " ")}
+                  </td>
+                  <td className="px-5 py-4 text-right font-medium text-white">
+                    {formatMoney(payment.amount, currency)}
+                  </td>
+                  <td className="px-5 py-4">
+                    <span
+                      className={`inline-flex px-2 py-1 text-[9px] font-semibold uppercase ring-1 ring-inset ${statusStyles[payment.status]}`}
+                    >
+                      {payment.status}
+                    </span>
+                  </td>
+                  <td className="px-3 py-4 text-center">
+                    <TableRowActionMenu
+                      label={`payment ${payment.reference}`}
+                      actions={[
+                        {
+                          label: "View payment",
+                          icon: Eye,
+                          onSelect: () => onView(payment),
+                        },
+                      ]}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
