@@ -98,7 +98,7 @@ function Sidebar() {
                 {item.label === "Notifications" && unreadNotificationCount > 0 && (
                   <span
                     aria-label={`${unreadNotificationCount} unread notifications`}
-                    className="ml-auto inline-flex min-w-5 items-center justify-center bg-red-500 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white"
+                    className="absolute left-[1.55rem] top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold leading-none text-white"
                   >
                     {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
                   </span>
