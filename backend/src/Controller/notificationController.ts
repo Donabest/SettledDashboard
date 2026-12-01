@@ -9,13 +9,14 @@ export const getAllInvoiceNotications = catchAsync(
   async (req: Request, res) => {
     const query = new APIquery(req);
 
+    const where = { userId: req.user.id };
     const [notification, total] = await prisma.$transaction([
       prisma.notification.findMany({
-        where: { userId: req.user.id },
+        where,
         ...query.prismaPage(),
-        orderBy: { createdAt: "asc" },
+        orderBy: { createdAt: "desc" },
       }),
-      prisma.notification.count(),
+      prisma.notification.count({ where }),
     ]);
 
     res.status(200).json({
@@ -31,13 +32,14 @@ export const getUnreadInvoiceNotification = catchAsync(
   async (req: Request, res) => {
     const query = new APIquery(req);
 
+    const where = { userId: req.user.id, isRead: false };
     const [unreadNotification, total] = await prisma.$transaction([
       prisma.notification.findMany({
-        where: { userId: req.user.id, isRead: false },
+        where,
         ...query.prismaPage(),
-        orderBy: { createdAt: "asc" },
+        orderBy: { createdAt: "desc" },
       }),
-      prisma.notification.count(),
+      prisma.notification.count({ where }),
     ]);
 
     res.status(200).json({
