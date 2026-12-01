@@ -1,5 +1,8 @@
+"use client";
+
 import { LogOut, Settings, User } from "lucide-react";
 import Link from "next/link";
+import { useLogOut } from "../services/useLogOut";
 
 type props = {
   isProfile: boolean;
@@ -18,7 +21,14 @@ const profileMenuList = [
     link: "/Settings",
   },
 ];
-function profileMenu({ isProfile, closeMenu }: props) {
+function ProfileMenu({ isProfile, closeMenu }: props) {
+  const { logOutUser, isPending } = useLogOut();
+
+  async function handleLogOut() {
+    closeMenu();
+    await logOutUser();
+  }
+
   return (
     <>
       {isProfile && (
@@ -47,11 +57,15 @@ function profileMenu({ isProfile, closeMenu }: props) {
           </div>
           <div className="border-t border-border pt-1">
             <button
+              type="button"
               role="menuitem"
-              className="flex w-full items-center gap-2.5 rounded-sm px-3 py-2 text-xs text-red-400 transition-colors cursor-pointer hover:bg-red-500/10"
+              disabled={isPending}
+              aria-busy={isPending}
+              className="flex w-full items-center gap-2.5 rounded-sm px-3 py-2 text-xs text-red-400 transition-colors cursor-pointer hover:bg-red-500/10 disabled:cursor-wait disabled:opacity-60"
+              onClick={handleLogOut}
             >
               <LogOut size={15} />
-              Sign out
+              {isPending ? "Signing out…" : "Sign out"}
             </button>
           </div>
         </div>
@@ -60,4 +74,4 @@ function profileMenu({ isProfile, closeMenu }: props) {
   );
 }
 
-export default profileMenu;
+export default ProfileMenu;

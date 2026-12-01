@@ -20,6 +20,10 @@ export type User = {
   message?: string;
 };
 
+export type logOutResponse = {
+  status: "success";
+};
+
 export type invoicesResponse = {
   status: "Success";
   length: number;

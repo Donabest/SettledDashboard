@@ -13,7 +13,7 @@ import {
 import { cn } from "../lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { notifications } from "../data/notifications";
+import { useUnreadNotificationCount } from "../Notifications/useNotifications";
 
 const sidebarSections = [
   {
@@ -42,12 +42,9 @@ const bottomNavigation = [
   { label: "Settings", icon: Settings, link: "/Settings" },
 ];
 
-const unreadNotification = notifications.filter(
-  (unreadNotification) => unreadNotification.unread === true,
-).length;
-
 function Sidebar() {
   const pathName = usePathname();
+  const unreadNotificationCount = useUnreadNotificationCount();
   return (
     <aside className="font-grotesk bg-secondary pt-2 w-60 shrink-0 flex flex-col border-r border-border overflow-hidden">
       <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-7">
@@ -96,16 +93,16 @@ function Sidebar() {
                     : "text-gray-300 hover:bg-white/5 hover:text-white",
                 )}
               >
-                {item.label === "Notifications" && (
-                  <div
-                    className={cn(
-                      unreadNotification &&
-                        "absolute px-1 py-1 bg-red-500 rounded-full top-2.5 left-3.5 ",
-                    )}
-                  ></div>
-                )}
                 <Icon size={18} />
                 {item.label}
+                {item.label === "Notifications" && unreadNotificationCount > 0 && (
+                  <span
+                    aria-label={`${unreadNotificationCount} unread notifications`}
+                    className="ml-auto inline-flex min-w-5 items-center justify-center bg-red-500 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white"
+                  >
+                    {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
+                  </span>
+                )}
               </Link>
             );
           })}

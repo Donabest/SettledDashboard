@@ -7,18 +7,24 @@ export function useNotifications(page: number, unreadOnly: boolean) {
     queryFn: () => getNotifications(page, unreadOnly),
     placeholderData: keepPreviousData,
   });
-  const unreadCount = useQuery({
-    queryKey: ["notifications", "unread-count"],
-    queryFn: () => getNotifications(1, true, 1),
-    select: (result) => result.meta.total,
-  });
+  const unreadCount = useUnreadNotificationCount();
 
   return {
     notifications: list.data?.data ?? [],
     meta: list.data?.meta,
-    unreadCount: unreadCount.data ?? 0,
+    unreadCount,
     isLoading: list.isPending,
     isFetching: list.isFetching,
     error: list.error,
   };
+}
+
+export function useUnreadNotificationCount() {
+  const result = useQuery({
+    queryKey: ["notifications", "unread-count"],
+    queryFn: () => getNotifications(1, true, 1),
+    select: (result) => result.meta.total,
+    refetchInterval: 30_000,
+  });
+  return result.data ?? 0;
 }

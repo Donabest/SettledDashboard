@@ -1,4 +1,4 @@
-import { AuthResponse } from "../types/apiResponseType";
+import { AuthResponse, logOutResponse } from "../types/apiResponseType";
 import { AuthValues } from "../types/types";
 import { apiFetch } from "./apiFetch";
 
@@ -14,6 +14,14 @@ export async function AuthRequest(
   return apiFetch<AuthResponse>(`users/${mode}`, {
     method: "POST",
     body: JSON.stringify(input),
+    auth: false,
+    credentials: "include",
+  });
+}
+
+export async function logOut() {
+  return apiFetch<logOutResponse>("users/logout", {
+    method: "POST",
     auth: false,
     credentials: "include",
   });
