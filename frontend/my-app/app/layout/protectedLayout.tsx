@@ -31,7 +31,9 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const AUTH_ROUTES = ["/login", "/signup", "/forgot-password"];
   const isAuthPage =
-    AUTH_ROUTES.includes(pathName) || pathName.startsWith("/reset-password/");
+    AUTH_ROUTES.includes(pathName) ||
+    pathName.startsWith("/reset-password/") ||
+    pathName.startsWith("/api/v1/reset-password/");
   const isPublicInvoice = pathName.startsWith("/Invoices/public/");
 
   const token = useSyncExternalStore<string | null | undefined>(
