@@ -7,6 +7,7 @@ export const safeUserSelect = {
   role: true,
   clients: true,
   createdAt: true,
+  updatedAt: true,
 };
 
 export const selectInvoice = {
