@@ -14,6 +14,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader } from "lucide-react";
 import { ApiError } from "../lib/ApiError";
 import { API_URL } from "../services/apiFetch";
+import { useSettingImage } from "../Settings/useSettingImage";
 
 type AuthState = "checking" | "guest" | "authenticated" | "error";
 
@@ -43,6 +44,11 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   const { getUser, error, refetch } = useUser(token);
+  const { imageUrl: profileImageUrl } = useSettingImage(
+    "profile",
+    Boolean(getUser?.photo),
+    getUser?.updatedAt ?? getUser?.photo ?? "",
+  );
 
   const isUnauthorized = error instanceof ApiError && error.status === 401;
 
@@ -105,9 +111,9 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <main className="flex h-full flex-col overflow-hidden text-white">
-      <Navbar />
+      <Navbar user={getUser} profileImageUrl={profileImageUrl} />
       <section className="flex min-h-0 flex-1 overflow-hidden">
-        <Sidebar />
+        <Sidebar user={getUser} profileImageUrl={profileImageUrl} />
         <Suspense
           fallback={<div aria-busy="true" className="min-w-0 flex-1 bg-main" />}
         >

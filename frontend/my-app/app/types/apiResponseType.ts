@@ -19,6 +19,7 @@ export type User = {
   email: string;
   phone?: string | null;
   photo?: string | null;
+  updatedAt?: string;
   message?: string;
 };
 

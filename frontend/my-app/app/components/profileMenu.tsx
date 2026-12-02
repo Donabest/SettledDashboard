@@ -3,10 +3,14 @@
 import { LogOut, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { useLogOut } from "../services/useLogOut";
+import type { User as AccountUser } from "../types/apiResponseType";
+import ProfileAvatar from "./profileAvatar";
 
 type props = {
   isProfile: boolean;
   closeMenu: () => void;
+  user?: AccountUser;
+  profileImageUrl?: string | null;
 };
 
 const profileMenuList = [
@@ -21,7 +25,7 @@ const profileMenuList = [
     link: "/Settings",
   },
 ];
-function ProfileMenu({ isProfile, closeMenu }: props) {
+function ProfileMenu({ isProfile, closeMenu, user, profileImageUrl }: props) {
   const { logOutUser, isPending } = useLogOut();
 
   async function handleLogOut() {
@@ -36,11 +40,17 @@ function ProfileMenu({ isProfile, closeMenu }: props) {
           role="menu"
           className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-56 rounded-sm border border-border bg-card p-1.5 shadow-xl shadow-black/40"
         >
-          <div className="border-b border-border px-3 py-2.5">
-            <p className="text-sm font-medium text-white">John Doe</p>
-            <p className="mt-0.5 truncate text-xs text-muted">
-              john.doe@gmail.com
-            </p>
+          <div className="flex items-center gap-3 border-b border-border px-3 py-3">
+            <ProfileAvatar
+              user={user}
+              imageUrl={profileImageUrl}
+              className="h-9 w-9"
+            />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-white">
+                {user?.name ?? "Account"}
+              </p>
+            </div>
           </div>
           <div className="py-1">
             {profileMenuList.map((list, i) => (

@@ -4,7 +4,7 @@ import { fetchSettingImage } from "../services/settingsApi";
 export function useSettingImage(
   kind: "profile" | "logo",
   enabled: boolean,
-  version: number,
+  version: string | number,
 ) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

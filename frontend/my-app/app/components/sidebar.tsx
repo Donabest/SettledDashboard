@@ -14,6 +14,8 @@ import { cn } from "../lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useUnreadNotificationCount } from "../Notifications/useNotifications";
+import type { User } from "../types/apiResponseType";
+import ProfileAvatar from "./profileAvatar";
 
 const sidebarSections = [
   {
@@ -42,7 +44,13 @@ const bottomNavigation = [
   { label: "Settings", icon: Settings, link: "/Settings" },
 ];
 
-function Sidebar() {
+function Sidebar({
+  user,
+  profileImageUrl,
+}: {
+  user?: User;
+  profileImageUrl?: string | null;
+}) {
   const pathName = usePathname();
   const unreadNotificationCount = useUnreadNotificationCount();
   return (
@@ -95,26 +103,35 @@ function Sidebar() {
               >
                 <Icon size={18} />
                 {item.label}
-                {item.label === "Notifications" && unreadNotificationCount > 0 && (
-                  <span
-                    aria-label={`${unreadNotificationCount} unread notifications`}
-                    className="absolute left-[1.55rem] top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold leading-none text-white"
-                  >
-                    {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
-                  </span>
-                )}
+                {item.label === "Notifications" &&
+                  unreadNotificationCount > 0 && (
+                    <span
+                      aria-label={`${unreadNotificationCount} unread notifications`}
+                      className="absolute left-[1.55rem] top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold leading-none text-white"
+                    >
+                      {unreadNotificationCount > 99
+                        ? "99+"
+                        : unreadNotificationCount}
+                    </span>
+                  )}
               </Link>
             );
           })}
         </div>
 
         <div className="mt-3 flex items-center gap-3 border-t border-border px-3 pt-4">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-secondary">
-            JD
-          </div>
+          <ProfileAvatar
+            user={user}
+            imageUrl={profileImageUrl}
+            className="h-9 w-9"
+          />
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-white">John Doe</p>
-            <p className="truncate text-xs text-gray-400">john.doe@gmail.com</p>
+            <p className="truncate text-sm font-medium text-white">
+              {user?.name ?? "Account"}
+            </p>
+            <p className="truncate text-xs text-gray-400">
+              {user?.email ?? ""}
+            </p>
           </div>
         </div>
       </div>

@@ -4,8 +4,16 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ProfileMenu from "./profileMenu";
 import { useClickOutside } from "../hooks/useClickOutside";
+import type { User } from "../types/apiResponseType";
+import ProfileAvatar from "./profileAvatar";
 
-function Navbar() {
+function Navbar({
+  user,
+  profileImageUrl,
+}: {
+  user?: User;
+  profileImageUrl?: string | null;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
 
@@ -52,14 +60,25 @@ function Navbar() {
           aria-haspopup="menu"
           className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-left transition-colors cursor-pointer hover:bg-white/5"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-secondary">
-            JD
+          <ProfileAvatar
+            user={user}
+            imageUrl={profileImageUrl}
+            className="h-9 w-9"
+          />
+          <span className="hidden min-w-0 flex-col items-start sm:flex">
+            <span className="max-w-44 truncate text-sm font-medium text-white">
+              {user?.name ?? "Account"}
+            </span>
           </span>
-          <span className="hidden text-sm font-medium sm:block">John Doe</span>
           <ChevronDown size={15} className="text-muted" />
         </button>
 
-        {<ProfileMenu isProfile={isProfileMenuOpen} closeMenu={closeMenu} />}
+        <ProfileMenu
+          isProfile={isProfileMenuOpen}
+          closeMenu={closeMenu}
+          user={user}
+          profileImageUrl={profileImageUrl}
+        />
       </div>
     </nav>
   );
