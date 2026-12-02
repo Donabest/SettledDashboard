@@ -30,6 +30,27 @@ interface AuthTokenPayload extends JwtPayload {
   id: string;
 }
 
+function getFrontendBaseUrl() {
+  const configuredUrl = process.env.FRONTEND_URL?.trim();
+  if (!configuredUrl) {
+    throw new AppError("Password reset page is not configured", 500);
+  }
+
+  let frontendUrl: URL;
+  try {
+    frontendUrl = new URL(configuredUrl);
+  } catch {
+    throw new AppError("Password reset page URL is invalid", 500);
+  }
+
+  frontendUrl.pathname = frontendUrl.pathname
+    .replace(/\/api\/v\d+\/?$/i, "")
+    .replace(/\/+$/, "");
+  frontendUrl.search = "";
+  frontendUrl.hash = "";
+  return frontendUrl.toString().replace(/\/$/, "");
+}
+
 function tokenGenerator(id: string) {
   return jwt.sign({ id }, process.env.JWT_SECRET!, {
     expiresIn: "7d",
@@ -200,10 +221,7 @@ export const forgetPassword = catchAsync(async (req, res, next) => {
     return next(new AppError("There was no user with that email", 400));
   }
 
-  const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, "");
-  if (!frontendUrl) {
-    throw new AppError("Password reset page is not configured", 500);
-  }
+  const frontendUrl = getFrontendBaseUrl();
 
   const resetToken = crypto.randomBytes(32).toString("hex");
 
@@ -253,6 +271,16 @@ export const forgetPassword = catchAsync(async (req, res, next) => {
     );
   }
 });
+
+export const redirectToResetPasswordForm = catchAsync(
+  async (req: Request<tokenType>, res) => {
+    const frontendUrl = getFrontendBaseUrl();
+    res.redirect(
+      302,
+      `${frontendUrl}/reset-password/${encodeURIComponent(req.params.token)}`,
+    );
+  },
+);
 
 export const resetPassword = catchAsync(
   async (req: Request<tokenType>, res, next) => {

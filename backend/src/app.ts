@@ -22,6 +22,7 @@ import { globalErrorHandler } from "./Controller/globalErrorHandler.ts";
 import * as paymentController from "./Controller/paymentController.ts";
 import AppError from "./utils/appError.ts";
 import { prisma } from "./lib/client.ts";
+import { redirectToResetPasswordForm } from "./Controller/authController.ts";
 
 export const app: Express = express();
 
@@ -76,6 +77,9 @@ app.post(
   express.raw({ type: "application/json" }),
   paymentController.handlePaystackWebhook,
 );
+
+// Keep previously emailed reset links working; old emails used /api/v1/user.
+app.get("/api/v1/user/resetPassword/:token", redirectToResetPasswordForm);
 
 // Express Middleware
 app.use(express.json({ limit: "10kb" }));

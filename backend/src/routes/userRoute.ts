@@ -18,7 +18,9 @@ export const loginLimiter = rateLimit({
 });
 
 router.post("/forgetPassword", authController.forgetPassword);
+router.get("/resetPassword/:token", authController.redirectToResetPasswordForm);
 router.patch("/resetPassword/:token", authController.resetPassword);
+
 router.patch(
   "/updateMyPassword",
   authController.protect,
