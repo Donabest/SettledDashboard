@@ -8,6 +8,7 @@ import { useUser } from "../services/useUser";
 import { getAuthSession, getAuthUser } from "../services/authSessions";
 import { updateProfile } from "../services/userApi";
 import { uploadProfilePhoto } from "../services/settingsApi";
+import { useSettingImage } from "../Settings/useSettingImage";
 import { avatarColor } from "../utils/avatarColorPalette";
 import { initials } from "../utils/format";
 import type { User } from "../types/apiResponseType";
@@ -22,9 +23,15 @@ function ProfileSettings({ activeTab }: prop) {
   const { notify } = useActionFeedback();
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoVersion, setPhotoVersion] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const user = getUser;
+  const { imageUrl: savedPhoto, error: photoError } = useSettingImage(
+    "profile",
+    Boolean(user?.photo),
+    photoVersion,
+  );
   const displayName = user?.name ?? getAuthUser()?.name ?? "Account";
   const profile = draft ?? {
     name: user?.name ?? "",
@@ -63,14 +70,18 @@ function ProfileSettings({ activeTab }: prop) {
       notify({ tone: "error", title: "Photo not accepted", description: "Choose a JPG, PNG, or WEBP image under 2 MB." });
       return;
     }
-    setPhotoPreview(URL.createObjectURL(file));
+    const localPreview = URL.createObjectURL(file);
+    setPhotoPreview(localPreview);
     setIsUploading(true);
     try {
       const updatedUser = await uploadProfilePhoto(file);
       queryClient.setQueryData<User>(["user"], updatedUser);
-      setPhotoPreview(updatedUser.photo ?? null);
+      URL.revokeObjectURL(localPreview);
+      setPhotoPreview(null);
+      setPhotoVersion((version) => version + 1);
       notify({ title: "Photo updated", description: "Your profile photo has been saved." });
     } catch (error) {
+      URL.revokeObjectURL(localPreview);
       setPhotoPreview(null);
       notify({ tone: "error", title: "Couldn't upload photo", description: error instanceof Error ? error.message : "Please try again." });
     } finally {
@@ -78,7 +89,7 @@ function ProfileSettings({ activeTab }: prop) {
     }
   }
 
-  const photo = photoPreview ?? user?.photo ?? null;
+  const photo = photoPreview ?? savedPhoto;
   const userId = user?.id ?? "profile";
 
   return (
@@ -97,6 +108,7 @@ function ProfileSettings({ activeTab }: prop) {
             <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={isUploading} onChange={(event) => void changePhoto(event.currentTarget.files?.[0])} />
           </label>
           <p className="mt-1.5 text-[11px] text-muted">JPG, PNG, or WEBP. Max 2 MB.</p>
+          {photoError && user?.photo && <div className="mt-1"><p role="alert" className="max-w-sm text-[11px] text-amber-300">{photoError}</p><button type="button" onClick={() => setPhotoVersion((version) => version + 1)} className="mt-1 text-[11px] text-white hover:underline">Retry image</button></div>}
         </div>
       </div>
 

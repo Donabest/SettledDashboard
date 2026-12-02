@@ -15,6 +15,7 @@ import {
   userSettingsQueryKey,
 } from "../Settings/useUserSettings";
 import SettingsHeader from "./settingsHeader";
+import { useSettingImage } from "../Settings/useSettingImage";
 
 const businessFields = [
   {
@@ -62,7 +63,13 @@ function BusinessSettings({ activeTab }: prop) {
   const { notify } = useActionFeedback();
   const [draft, setDraft] = useState<UserSettingsInput>({});
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [logoVersion, setLogoVersion] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  const { imageUrl: savedLogo, error: logoError } = useSettingImage(
+    "logo",
+    Boolean(settings?.logoUrl),
+    logoVersion,
+  );
 
   if (activeTab !== "Business") return null;
 
@@ -89,17 +96,21 @@ function BusinessSettings({ activeTab }: prop) {
       });
       return;
     }
-    setLogoPreview(URL.createObjectURL(file));
+    const localPreview = URL.createObjectURL(file);
+    setLogoPreview(localPreview);
     setIsUploading(true);
     try {
       await uploadBusinessLogo(file);
       await queryClient.invalidateQueries({ queryKey: userSettingsQueryKey });
+      URL.revokeObjectURL(localPreview);
       setLogoPreview(null);
+      setLogoVersion((version) => version + 1);
       notify({
         title: "Logo updated",
         description: "Your business logo has been saved.",
       });
     } catch (error) {
+      URL.revokeObjectURL(localPreview);
       setLogoPreview(null);
       notify({
         tone: "error",
@@ -112,7 +123,7 @@ function BusinessSettings({ activeTab }: prop) {
     }
   }
 
-  const logoUrl = logoPreview ?? settings?.logoUrl;
+  const logoUrl = logoPreview ?? savedLogo;
 
   return (
     <div>
@@ -138,6 +149,20 @@ function BusinessSettings({ activeTab }: prop) {
           <p className="mt-1 text-xs text-muted">
             Upload a square logo for invoices and receipts.
           </p>
+          {logoError && settings?.logoUrl && (
+            <div className="mt-1">
+              <p role="alert" className="max-w-sm text-[11px] text-amber-300">
+                {logoError}
+              </p>
+              <button
+                type="button"
+                onClick={() => setLogoVersion((version) => version + 1)}
+                className="mt-1 text-[11px] text-white hover:underline"
+              >
+                Retry image
+              </button>
+            </div>
+          )}
         </div>
         <label className="inline-flex cursor-pointer items-center justify-center gap-2 border border-border px-3 py-2 text-xs text-white transition-colors hover:bg-white/5">
           <ImageUp size={15} />

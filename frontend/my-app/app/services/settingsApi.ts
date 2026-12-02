@@ -1,4 +1,5 @@
-import { apiFetch } from "./apiFetch";
+import { apiFetch, API_URL } from "./apiFetch";
+import { getAuthSession } from "./authSessions";
 
 export type UserSettings = {
   id: string;
@@ -64,4 +65,21 @@ export async function uploadProfilePhoto(file: File) {
     data: { user: import("../types/apiResponseType").User };
   }>("settings/uploadProfilePhoto", { method: "PATCH", body });
   return response.data.user;
+}
+
+export async function fetchSettingImage(kind: "profile" | "logo") {
+  if (!API_URL) throw new Error("API configuration is missing.");
+  const token = getAuthSession();
+  if (!token) throw new Error("Your session has expired. Please sign in again.");
+
+  const response = await fetch(`${API_URL}/settings/image/${kind}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.message ?? "Image could not be retrieved.");
+  }
+  return URL.createObjectURL(await response.blob());
 }
