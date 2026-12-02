@@ -17,6 +17,30 @@ export const createNotication = async (
   { userId, title, message, actionUrl, type, referenceId }: dataType,
   tx: Prisma.TransactionClient | PrismaClient,
 ) => {
+  const preferences = await tx.userSettings.findUnique({
+    where: { userId },
+    select: {
+      notificationsEnabled: true,
+      invoiceNotifications: true,
+      paymentNotifications: true,
+      clientNotifications: true,
+      reminderNotifications: true,
+    },
+  });
+
+  if (preferences?.notificationsEnabled === false) return null;
+
+  const categoryEnabled =
+    type === "INVOICE_OVERDUE" || type === "INVOICE_DUE_SOON" || type === "REMINDER_SENT"
+      ? preferences?.reminderNotifications
+      : type === "PAYMENT_RECEIVED" || type === "PAYMENT_PAID" || type === "PAYMENT_FAILED"
+        ? preferences?.paymentNotifications
+        : type === "CLIENT_CREATED"
+          ? preferences?.clientNotifications
+          : preferences?.invoiceNotifications;
+
+  if (categoryEnabled === false) return null;
+
   return await tx.notification.create({
     data: {
       userId,

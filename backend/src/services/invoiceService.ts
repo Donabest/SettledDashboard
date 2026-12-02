@@ -90,7 +90,7 @@ export const invoiceService = async (req: Request) => {
           amount: total.mul(0.5),
           description: "Final Balance",
           status: "ON_HOLD",
-          dueDate: addDays(now, 30),
+          dueDate: addDays(now, userSetting.defaultPaymentTermDays),
         },
       ];
     }
@@ -120,6 +120,7 @@ export const invoiceService = async (req: Request) => {
           total,
           paidAt: null,
           notes: note,
+          terms: result.data.terms ?? userSetting.defaultTerms,
           splitPayment,
           issueDate: new Date(),
           items: { createMany: { data: calculatedItems } },

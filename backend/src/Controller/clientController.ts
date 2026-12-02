@@ -9,6 +9,7 @@ import { catchAsync } from "../utils/catchAsync.ts";
 import AppError from "../utils/appError.ts";
 import { activityLog } from "../services/activityLog.ts";
 import type { paramId } from "../lib/type.ts";
+import { createNotication } from "../services/notification.ts";
 
 export const getClient = catchAsync(
   async (req: Request<paramId>, res, next) => {
@@ -75,6 +76,18 @@ export const createClient = catchAsync(async (req, res, next) => {
         userId: req.user.id,
         description: `${client.name} was added to your client list.`,
         type: "CLIENT_CREATED",
+      },
+      tx,
+    );
+
+    await createNotication(
+      {
+        userId: req.user.id,
+        type: "CLIENT_CREATED",
+        title: "New client added",
+        message: `${client.name} was added to your client list.`,
+        actionUrl: "/Clients",
+        referenceId: client.id,
       },
       tx,
     );

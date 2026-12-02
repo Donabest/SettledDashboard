@@ -32,6 +32,7 @@ router.post("/logout", authController.logout);
 router.get("/me", authController.protect, UserController.getMe);
 router.patch("/updateMe", authController.protect, UserController.updateMe);
 router.patch("/deleteMe", authController.protect, UserController.deleteMe);
+router.delete("/me", authController.protect, UserController.deleteMyAccount);
 
 router.use(authController.protect, authController.redirectTo("Admin"));
 

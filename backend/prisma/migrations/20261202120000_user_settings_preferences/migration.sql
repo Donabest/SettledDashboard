@@ -1,0 +1,13 @@
+ALTER TABLE "User" ADD COLUMN "phone" TEXT;
+
+ALTER TABLE "UserSettings"
+ADD COLUMN "defaultTerms" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+ADD COLUMN "defaultPaymentTermDays" INTEGER NOT NULL DEFAULT 30,
+ADD COLUMN "notificationsEnabled" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN "invoiceNotifications" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN "paymentNotifications" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN "clientNotifications" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN "reminderNotifications" BOOLEAN NOT NULL DEFAULT true;
+
+ALTER TYPE "NotificationType" ADD VALUE 'INVOICE_VIEWED';
+ALTER TYPE "NotificationType" ADD VALUE 'CLIENT_CREATED';

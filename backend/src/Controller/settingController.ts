@@ -6,10 +6,13 @@ import { S3Client } from "@aws-sdk/client-s3";
 import multerS3 from "multer-s3";
 import multer from "multer";
 import { activityLog } from "../services/activityLog.ts";
+import { safeUserSelect } from "../helper/userSelect.ts";
 
 export const getUserSetting = catchAsync(async (req, res) => {
-  const userSetting = await prisma.userSettings.findUnique({
+  const userSetting = await prisma.userSettings.upsert({
     where: { userId: req.user.id },
+    create: { userId: req.user.id },
+    update: {},
   });
 
   res.status(200).json({
@@ -81,6 +84,21 @@ export const upload = multer({
   },
 });
 
+export const uploadProfile = multer({
+  storage: multerS3({
+    s3,
+    bucket: process.env.AWS_BUCKET_NAME || "",
+    contentType: multerS3.AUTO_CONTENT_TYPE,
+    metadata: (req, file, cb) => cb(null, { fieldName: file.fieldname }),
+    key: (req, _file, cb) => cb(null, `profile/${req.user.id}/profile-photo`),
+  }),
+  limits: { fileSize: 2 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (allowedTypes.includes(file.mimetype)) cb(null, true);
+    else cb(null, false);
+  },
+});
+
 export const uploadBusinessLogo = catchAsync(async (req, res) => {
   if (!req.file) {
     throw new AppError("Please upload a valid JPEG, PNG, or WebP image.", 400);
@@ -98,5 +116,22 @@ export const uploadBusinessLogo = catchAsync(async (req, res) => {
     message: "Business logo uploaded successfully.",
     fileUrl: req.file.location,
     s3Key: req.file.key,
+  });
+});
+
+export const uploadProfilePhoto = catchAsync(async (req, res) => {
+  if (!req.file) {
+    throw new AppError("Please upload a valid JPEG, PNG, or WebP image.", 400);
+  }
+
+  const user = await prisma.user.update({
+    where: { id: req.user.id },
+    data: { photo: req.file.location },
+    select: safeUserSelect,
+  });
+
+  res.status(200).json({
+    status: "success",
+    data: { user },
   });
 });

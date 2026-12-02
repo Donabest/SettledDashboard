@@ -17,3 +17,9 @@ router
     settingController.upload.single("image"),
     settingController.uploadBusinessLogo,
   );
+
+router.patch(
+  "/uploadProfilePhoto",
+  settingController.uploadProfile.single("image"),
+  settingController.uploadProfilePhoto,
+);

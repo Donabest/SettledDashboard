@@ -14,6 +14,7 @@ import Email from "../utils/email.ts";
 import { activityLog } from "../services/activityLog.ts";
 import { generateInvoicePdf } from "../services/invoicePdfService.ts";
 import { safeInvoicePaymentOptionsQuery } from "../schemas/queryzodSchema.ts";
+import { createNotication } from "../services/notification.ts";
 
 export const createInvoice = catchAsync(async (req: Request, res) => {
   const invoice = await service.invoiceService(req);
@@ -147,6 +148,17 @@ export const getViewInvoice = catchAsync(
             metadata: {
               invoiceId: invoice.id,
             },
+          },
+          tx,
+        );
+        await createNotication(
+          {
+            userId: invoice.userId,
+            type: "INVOICE_VIEWED",
+            title: "Invoice viewed",
+            message: `Invoice ${business.invoicePrefix}${business.invoiceNumber} was viewed by your client.`,
+            actionUrl: `/Invoices/${invoice.id}`,
+            referenceId: invoice.id,
           },
           tx,
         );

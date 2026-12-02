@@ -28,6 +28,7 @@ export const updateMeSchema = z
         message: "Please enter a valid email address",
       })
       .optional(),
+    phone: z.string().trim().max(30, "Phone number is too long").nullable().optional(),
 
     photo: z.string().optional(),
   })

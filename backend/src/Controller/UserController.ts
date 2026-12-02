@@ -88,6 +88,19 @@ export const deleteMe = catchAsync(async (req, res, next) => {
   });
 });
 
+export const deleteMyAccount = catchAsync(async (req, res) => {
+  const userId = req.user.id;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.payment.deleteMany({ where: { userId } });
+    await tx.invoice.deleteMany({ where: { userId } });
+    await tx.client.deleteMany({ where: { userId } });
+    await tx.user.delete({ where: { id: userId } });
+  });
+
+  res.status(204).json({ status: "success", user: null });
+});
+
 export const deleteUser = catchAsync(
   async (req: Request<paramId>, res, next) => {
     const { id } = req.params;

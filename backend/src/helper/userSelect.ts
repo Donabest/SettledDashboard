@@ -2,6 +2,7 @@ export const safeUserSelect = {
   id: true,
   name: true,
   email: true,
+  phone: true,
   photo: true,
   role: true,
   clients: true,
