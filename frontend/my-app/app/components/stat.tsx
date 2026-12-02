@@ -1,75 +1,98 @@
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
-import { cn } from "../lib/utils";
+import { FileText, HandCoins, Hourglass, TriangleAlert } from "lucide-react";
+import { formatMoney } from "../utils/format";
+import type { ReportData } from "../services/reportApi";
 
-const billingSummary = [
-  {
-    title: "Total Billed",
-    value: "$47,425.50",
-    invoices: "All invoices",
-    trend: "+12.4%",
-    negative: false,
-  },
-  {
-    title: "Collected",
-    value: "$32,840.00",
-    invoices: "3 invoices to collect",
-    trend: "+8.2%",
-    negative: false,
-  },
-  {
-    title: "Awaiting",
-    value: "$9,700.00",
-    invoices: "3 invoices awaiting",
-    trend: "+4.6%",
-    negative: false,
-  },
-  {
-    title: "Overdue",
-    value: "$4,885.50",
-    invoices: "3 invoices overdue",
-    trend: "-2.1%",
-    negative: true,
-  },
-];
+export default function Stat({
+  report,
+  isLoading,
+}: {
+  report?: ReportData;
+  isLoading: boolean;
+}) {
+  if (isLoading && !report) {
+    return (
+      <div className="grid gap-4 pt-8 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((item) => (
+          <div
+            key={item}
+            className="h-25 animate-pulse border border-border/50 bg-card"
+          />
+        ))}
+      </div>
+    );
+  }
 
-function Stat() {
+  if (!report) {
+    return (
+      <p
+        role="alert"
+        className="mt-8 border border-rose-400/30 px-4 py-3 text-sm text-rose-200"
+      >
+        Dashboard totals could not be loaded.
+      </p>
+    );
+  }
+
+  const collected = report.collectionHealth.collected;
+  const outstanding = report.collectionHealth.outstanding;
+  const overdue = report.collectionHealth.overdue;
+  const totalBilled = collected + outstanding + overdue;
+  const awaitingCount = Math.max(
+    0,
+    report.invoiceCounts.outstanding - report.invoiceCounts.overdue,
+  );
+
+  const cards = [
+    {
+      title: "Total billed",
+      value: totalBilled,
+      detail: `${report.invoiceCounts.total} invoices issued`,
+      icon: FileText,
+    },
+    {
+      title: "Collected",
+      value: collected,
+      detail: "Payments applied to this year's invoices",
+      icon: HandCoins,
+    },
+    {
+      title: "Awaiting",
+      value: outstanding,
+      detail: `${awaitingCount} invoices awaiting payment`,
+      icon: Hourglass,
+    },
+    {
+      title: "Overdue",
+      value: overdue,
+      detail: `${report.invoiceCounts.overdue} overdue invoices`,
+      icon: TriangleAlert,
+    },
+  ];
+
   return (
-    <div className=" flex grid-cols-1 gap-4 pt-10 sm:grid-cols-2 xl:grid-cols-4">
-      {billingSummary.map((summary) => {
-        const TrendIcon = summary.negative ? ArrowDownRight : ArrowUpRight;
-
-        return (
-          <article
-            key={summary.title}
-            className={cn(
-              "space-y-1 px-6 py-3 border border-border/50  transition-all duration-200  hover:shadow-2xl hover:shadow-black/20",
-            )}
-          >
-            <div className="flex justify-between items-center gap-6 font-unbounded pb-1">
-              <p className="text-[10px] font-bold uppercase text-muted">
-                {summary.title}:
-              </p>
-              <h4 className="text-xs font-bold tracking-wide ">
-                {summary.value}
-              </h4>
-            </div>
-
-            <div className=" flex justify-between items-center gap-4 pt-1.5  border-t border-border/70 ">
-              <p className="text-xs text-muted ">{summary.invoices}</p>
-              <span
-                className={`flex items-center justify-center gap-0.5 text-xs font-semibold ${
-                  summary.negative ? "text-red-400" : "text-primary"
-                }`}
-              >
-                <TrendIcon size={12} />
-                {summary.trend}
-              </span>
-            </div>
-          </article>
-        );
-      })}
-    </div>
+    <section
+      className="grid gap-4 pt-8 sm:grid-cols-2 xl:grid-cols-4"
+      aria-label="Invoice summary"
+    >
+      {cards.map(({ title, value, detail, icon: Icon }) => (
+        <article
+          key={title}
+          className="space-y-1 border border-border/50 px-5 py-4 transition-colors hover:bg-white/2"
+        >
+          <div className="flex items-center justify-between gap-3 pb-1">
+            <p className="font-unbounded text-[10px] font-bold uppercase text-muted">
+              {title}
+            </p>
+            <Icon size={15} className="text-muted" />
+          </div>
+          <h4 className="text-xl font-semibold tracking-tight text-white">
+            {formatMoney(value, report.currency)}
+          </h4>
+          <div className="border-t border-border/70 pt-2 text-xs text-muted">
+            {detail}
+          </div>
+        </article>
+      ))}
+    </section>
   );
 }
-
-export default Stat;

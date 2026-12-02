@@ -1,27 +1,19 @@
-import Link from "next/link";
-import Button from "./components/button";
-import DashboardOverviewInsights from "./components/dashboardOverviewInsights";
-import RecentInvoices from "./components/recentInvoices";
-import Stat from "./components/stat";
+import DashboardHome from "./components/dashboardHome";
 
-function page() {
-  const date = new Date(Date.now()).toDateString();
-  return (
-    <div className="dashboard-scrollbar flex-1 overflow-auto max-w-7xl mx-auto p-4 font-grotesk mt-6 ">
-      <div className="flex justify-between items-center">
-        <div className="flex flex-col space-y-2">
-          <span className="text-muted text-sm italic">{date}</span>
-          <p className="text-3xl">Good morning, Don</p>
-        </div>
-        <Link href="/Invoices/new">
-          <Button>New Invoice</Button>
-        </Link>
-      </div>
-      <Stat />
-      <DashboardOverviewInsights />
-      <RecentInvoices />
-    </div>
-  );
+export const dynamic = "force-dynamic";
+
+export default function Page() {
+  const now = new Date();
+  const date = new Intl.DateTimeFormat("en-NG", {
+    dateStyle: "full",
+    timeZone: "Africa/Lagos",
+  }).format(now);
+  const hour = Number(new Intl.DateTimeFormat("en", {
+    hour: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Africa/Lagos",
+  }).format(now));
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+
+  return <DashboardHome date={date} greeting={greeting} />;
 }
-
-export default page;

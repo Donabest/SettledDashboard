@@ -1,118 +1,123 @@
+"use client";
+
 import {
   Area,
   AreaChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
-  TooltipContentProps,
-  TooltipValueType,
   XAxis,
   YAxis,
 } from "recharts";
-import { MoreHorizontal } from "lucide-react";
-import { revenueData } from "../data/dashboard";
+import type { ReportData } from "../services/reportApi";
+import { formatMoney } from "../utils/format";
 
-function ChartTooltip({
-  active,
-  payload,
-  label,
-}: TooltipContentProps<TooltipValueType, string | number>) {
-  if (!active || !payload?.length) return null;
+function RevenueOverview({
+  report,
+  isLoading,
+}: {
+  report?: ReportData;
+  isLoading: boolean;
+}) {
+  if (isLoading && !report) {
+    return <div className="h-104 animate-pulse border border-border bg-card" />;
+  }
+
   return (
-    <div className="bg-card border border-border rounded-lg px-4 py-3 shadow-2xl">
-      <div className="text-xs font-mono text-muted-foreground mb-2">
-        {label}
+    <article className="min-w-0 border border-border bg-card p-5">
+      <div>
+        <p className="font-unbounded text-[10px] font-bold uppercase tracking-wide text-muted">
+          Revenue overview
+        </p>
+        <p className="mt-2 text-xs text-muted">
+          Payments received and open balances on invoices issued this year
+        </p>
       </div>
-      {payload.map((p) => (
-        <div key={p.name} className="flex items-center gap-2 text-sm">
-          <span
-            className="size-2 rounded-full"
-            style={{ background: p.color }}
-          />
-          <span className="text-muted-foreground capitalize">{p.name}:</span>
-          <span className="font-mono text-foreground">{p.value}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function RevenueOverview() {
-  return (
-    <article className="min-w-0 rounded-sm border border-border bg-card p-5">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="font-unbounded text-[10px] font-bold uppercase text-muted">
-            Revenue overview
-          </p>
-          <p className="mt-2 text-sm text-muted">Mar – Aug 2026</p>
-        </div>
-        <button
-          className="rounded-md p-1 text-muted transition-colors hover:bg-white/5 hover:text-white"
-          aria-label="More revenue options"
-        >
-          <MoreHorizontal size={18} />
-        </button>
-      </div>
-
-      <div className="my-5 flex items-center gap-4 text-xs text-muted">
+      <div className="my-5 flex items-center gap-5 text-xs text-muted">
         <span className="flex items-center gap-2">
           <i className="h-2 w-2 rounded-full bg-[#c9a96e]" />
-          Paid
+          Received
         </span>
         <span className="flex items-center gap-2">
           <i className="h-2 w-2 rounded-full bg-[#8b909f]" />
-          Pending
+          Open balance
         </span>
       </div>
-      <ResponsiveContainer width="100%" height={300}>
-        <AreaChart
-          data={revenueData}
-          margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
-        >
-          <defs>
-            <linearGradient key="gp" id="dGP" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#c9a96e" stopOpacity={0.25} />
-              <stop offset="95%" stopColor="#c9a96e" stopOpacity={0} />
-            </linearGradient>
-            <linearGradient key="gpd" id="dGPd" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#8b909f" stopOpacity={0.15} />
-              <stop offset="95%" stopColor="#8b909f" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid stroke="rgba(255,255,255,0.04)" vertical={false} />
-          <XAxis
-            dataKey="month"
-            tick={{ fill: "#8b909f", fontSize: 11, fontFamily: "DM Mono" }}
-            axisLine={false}
-            tickLine={false}
-          />
-          <YAxis
-            tick={{ fill: "#8b909f", fontSize: 10, fontFamily: "DM Mono" }}
-            axisLine={false}
-            tickLine={false}
-            tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`}
-          />
-          <Tooltip content={(prop) => <ChartTooltip {...prop} />} />
-          <Area
-            key="ap"
-            type="monotone"
-            dataKey="pending"
-            stroke="#8b909f"
-            strokeWidth={1.5}
-            strokeDasharray="4 4"
-            fill="url(#dGPd)"
-          />
-          <Area
-            key="ap2"
-            type="monotone"
-            dataKey="paid"
-            stroke="#c9a96e"
-            strokeWidth={2}
-            fill="url(#dGP)"
-          />
-        </AreaChart>
-      </ResponsiveContainer>
+      {!report ? (
+        <div className="flex h-72 items-center justify-center text-sm text-muted">
+          Revenue overview could not be loaded.
+        </div>
+      ) : report.monthlyRevenue.every(
+          (month) => month.paid === 0 && month.pending === 0,
+        ) ? (
+        <div className="flex h-72 items-center justify-center text-sm text-muted">
+          No invoice or payment activity this year.
+        </div>
+      ) : (
+        <ResponsiveContainer width="100%" height={288}>
+          <AreaChart
+            data={report.monthlyRevenue}
+            margin={{ top: 4, right: 8, left: -18, bottom: 0 }}
+          >
+            <defs>
+              <linearGradient id="dashboardPaid" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#c9a96e" stopOpacity={0.22} />
+                <stop offset="95%" stopColor="#c9a96e" stopOpacity={0} />
+              </linearGradient>
+              <linearGradient id="dashboardOpen" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#8b909f" stopOpacity={0.13} />
+                <stop offset="95%" stopColor="#8b909f" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
+            <XAxis
+              dataKey="month"
+              tick={{ fill: "#9699a6", fontSize: 10 }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              tick={{ fill: "#9699a6", fontSize: 10 }}
+              axisLine={false}
+              tickLine={false}
+              tickFormatter={(value: number) =>
+                new Intl.NumberFormat("en", {
+                  notation: "compact",
+                  maximumFractionDigits: 1,
+                }).format(value)
+              }
+            />
+            <Tooltip
+              formatter={(value) =>
+                formatMoney(Number(value ?? 0), report.currency)
+              }
+              contentStyle={{
+                background: "#0c0e13",
+                border: "1px solid #343843",
+                borderRadius: 2,
+                color: "#fff",
+              }}
+              labelStyle={{ color: "#9699a6", marginBottom: 6 }}
+            />
+            <Area
+              type="monotone"
+              dataKey="pending"
+              name="Open balance"
+              stroke="#8b909f"
+              strokeWidth={1.5}
+              fill="url(#dashboardOpen)"
+            />
+            <Area
+              type="monotone"
+              dataKey="paid"
+              name="Received"
+              stroke="#c9a96e"
+              strokeWidth={2}
+              fill="url(#dashboardPaid)"
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      )}
     </article>
   );
 }
