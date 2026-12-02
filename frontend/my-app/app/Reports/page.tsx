@@ -1,11 +1,27 @@
 "use client";
 
-import { ArrowUpRight, CalendarDays, Download } from "lucide-react";
-import RevenueOverview from "../components/revenueOverview";
-import { reportStats, topClients } from "../data/reports";
+import { CalendarDays, Download, RotateCcw } from "lucide-react";
+import { useState } from "react";
 import PageHeader from "../components/pageHeader";
+import type { ReportRange } from "../services/reportApi";
+import { CollectionHealth } from "./collectionHealth";
+import { exportReportCsv } from "./exportReportCsv";
+import { ReportKpiCards } from "./reportKpiCards";
+import { ReportRevenueChart } from "./reportRevenueChart";
+import { TopClientsTable } from "./topClientsTable";
+import { useReport } from "./useReport";
 
-function Page() {
+function dateLabel(value: string) {
+  return new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(value));
+}
+
+export default function ReportsPage() {
+  const [range, setRange] = useState<ReportRange>({});
+  const { report, isLoading, error } = useReport(range);
+
   return (
     <div className="dashboard-scrollbar flex-1 overflow-auto p-4 font-grotesk">
       <div className="mx-auto max-w-7xl py-6">
@@ -15,143 +31,121 @@ function Page() {
             currentPage="Reports"
             desc="See how your business is performing at a glance."
           />
-          <div className="flex gap-2">
-            <button className="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-xs text-muted transition-colors hover:bg-white/5 hover:text-white">
-              <CalendarDays size={15} />
-              Mar – Aug 2026
-            </button>
-            <button className="flex items-center gap-2 rounded-sm bg-sky-400 px-3 py-2 text-xs font-semibold text-secondary transition-colors hover:bg-sky-300">
-              <Download size={15} />
-              Export
+          <div className="flex flex-wrap items-end gap-2">
+            <form
+              key={`${report?.period.startDate ?? ""}-${report?.period.endDate ?? ""}`}
+              onSubmit={(event) => {
+                event.preventDefault();
+                const form = new FormData(event.currentTarget);
+                setRange({
+                  startDate: String(form.get("startDate") ?? "") || undefined,
+                  endDate: String(form.get("endDate") ?? "") || undefined,
+                });
+              }}
+              className="flex flex-wrap items-end gap-2"
+            >
+              <label className="grid gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted">
+                From
+                <span className="flex h-9 items-center gap-2 border border-border bg-card px-2.5">
+                  <CalendarDays size={14} className="text-muted" />
+                  <input
+                    name="startDate"
+                    type="date"
+                    defaultValue={report?.period.startDate.slice(0, 10)}
+                    className="w-30 bg-transparent text-xs text-white outline-none scheme-dark"
+                  />
+                </span>
+              </label>
+              <label className="grid gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted">
+                To
+                <span className="flex h-9 items-center gap-2 border border-border bg-card px-2.5">
+                  <CalendarDays size={14} className="text-muted" />
+                  <input
+                    name="endDate"
+                    type="date"
+                    defaultValue={report?.period.endDate.slice(0, 10)}
+                    className="w-30 bg-transparent text-xs text-white outline-none scheme-dark"
+                  />
+                </span>
+              </label>
+              <button
+                type="submit"
+                className="h-9 border border-border px-3 text-xs font-medium text-white transition-colors hover:bg-white/5"
+              >
+                Apply
+              </button>
+            </form>
+            {Object.keys(range).length > 0 && (
+              <button
+                onClick={() => setRange({})}
+                className="inline-flex h-9 items-center gap-1.5 border border-border px-2.5 text-xs text-muted hover:text-white"
+                aria-label="Reset report range"
+              >
+                <RotateCcw size={13} />
+                Reset
+              </button>
+            )}
+            <button
+              onClick={() => report && exportReportCsv(report)}
+              disabled={!report || isLoading}
+              className="inline-flex h-9 items-center gap-2 bg-primary px-3 text-xs font-semibold text-secondary transition-colors hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Download size={14} />
+              Export CSV
             </button>
           </div>
         </div>
 
-        <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {reportStats.map((stat) => (
-            <article
-              key={stat.label}
-              className="border border-border/50 px-5 py-4 transition-shadow hover:shadow-2xl hover:shadow-black/20"
-            >
-              <p className="font-unbounded text-[10px] font-bold uppercase text-muted">
-                {stat.label}
-              </p>
-              <p className="mt-3 text-2xl font-semibold text-white">
-                {stat.value}
-              </p>
-              <div className="mt-3 flex items-center gap-1.5 border-t border-border/70 pt-2 text-xs">
-                <span
-                  className={`flex items-center font-semibold ${stat.warning ? "text-amber-400" : "text-primary"}`}
-                >
-                  {!stat.warning && <ArrowUpRight size={13} />}
-                  {stat.change}
-                </span>
-                <span className="text-muted">{stat.detail}</span>
-              </div>
-            </article>
-          ))}
-        </section>
+        {report && (
+          <p className="mt-3 text-xs text-muted">
+            Showing {dateLabel(report.period.startDate)} –{" "}
+            {dateLabel(report.period.endDate)}
+          </p>
+        )}
 
-        <section className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.85fr)]">
-          <RevenueOverview />
-          <article className="rounded-sm border border-border bg-card p-5">
-            <p className="font-unbounded text-[10px] font-bold uppercase text-muted">
-              Collection health
-            </p>
-            <div className="mt-7 flex justify-center">
-              <div className="flex h-40 w-40 items-center justify-center rounded-full border-14 border-primary border-r-amber-400 border-b-amber-400">
-                <div className="text-center">
-                  <p className="text-3xl font-semibold text-white">85%</p>
-                  <p className="mt-1 text-[10px] uppercase tracking-wider text-muted">
-                    Collected
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="mt-7 space-y-3 border-t border-border pt-4">
-              <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-2 text-muted">
-                  <i className="h-2 w-2 rounded-full bg-primary" />
-                  Paid
-                </span>
-                <span className="font-medium text-white">$32,840</span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-2 text-muted">
-                  <i className="h-2 w-2 rounded-full bg-amber-400" />
-                  Pending
-                </span>
-                <span className="font-medium text-white">$9,700</span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-2 text-muted">
-                  <i className="h-2 w-2 rounded-full bg-red-500" />
-                  Overdue
-                </span>
-                <span className="font-medium text-white">$4,885</span>
-              </div>
-            </div>
-          </article>
-        </section>
+        {error && (
+          <div
+            role="alert"
+            className="mt-6 border border-rose-400/30 bg-rose-400/5 px-4 py-3 text-sm text-rose-200"
+          >
+            Couldn’t load report data. {error.message}
+          </div>
+        )}
 
-        <section className="mt-6 overflow-hidden rounded-sm border border-border bg-card">
-          <div className="flex items-center justify-between border-b border-border px-5 py-4">
-            <div>
-              <h2 className="text-sm font-semibold text-white">Top clients</h2>
-              <p className="mt-1 text-xs text-muted">
-                Clients generating the most revenue this period.
-              </p>
+        {isLoading && !report ? (
+          <div className="mt-7 space-y-4" aria-label="Loading report">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {[1, 2, 3, 4].map((item) => (
+                <div
+                  key={item}
+                  className="h-32 animate-pulse border border-border bg-card"
+                />
+              ))}
             </div>
-            <button className="text-xs font-medium text-sky-400 hover:underline">
-              View clients
-            </button>
+            <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.85fr)]">
+              <div className="h-104 animate-pulse border border-border bg-card" />
+              <div className="h-104 animate-pulse border border-border bg-card" />
+            </div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-150 text-left text-sm">
-              <thead className="bg-white/2 text-[10px] font-bold uppercase tracking-wider text-muted">
-                <tr>
-                  <th className="px-5 py-3 font-inherit">Client</th>
-                  <th className="px-5 py-3 font-inherit">Invoices</th>
-                  <th className="px-5 py-3 text-right font-inherit">Revenue</th>
-                  <th className="px-5 py-3 text-right font-inherit">Share</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/70">
-                {topClients.map((client) => (
-                  <tr
-                    key={client.name}
-                    className="transition-colors hover:bg-white/2.5"
-                  >
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <span
-                          className={`flex h-7 w-7 items-center justify-center rounded-full text-[9px] font-bold text-white ${client.color}`}
-                        >
-                          {client.initials}
-                        </span>
-                        <span className="font-medium text-white">
-                          {client.name}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5 text-xs text-muted">
-                      {client.invoiceCount}
-                    </td>
-                    <td className="px-5 py-3.5 text-right font-medium text-white">
-                      {client.paid}
-                    </td>
-                    <td className="px-5 py-3.5 text-right text-xs text-sky-400">
-                      {client.share}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        ) : report ? (
+          <div
+            className={
+              isLoading ? "opacity-60 transition-opacity" : "transition-opacity"
+            }
+          >
+            <ReportKpiCards report={report} />
+            <section className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.85fr)]">
+              <ReportRevenueChart report={report} />
+              <CollectionHealth report={report} />
+            </section>
+            <TopClientsTable report={report} />
           </div>
-        </section>
+        ) : !error ? (
+          <div className="mt-8 border border-border px-5 py-10 text-center text-sm text-muted">
+            Loading report data…
+          </div>
+        ) : null}
       </div>
     </div>
   );
 }
-
-export default Page;
