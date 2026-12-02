@@ -30,12 +30,14 @@ import ClientModal from "@/app/components/clientModal";
 import type { ClientFormValues } from "@/app/components/clientModal";
 import { useCreateClient } from "@/app/Clients/useCreateClient";
 import type { createdClient } from "@/app/services/clientApi";
+import { useUserSettings } from "@/app/Settings/useUserSettings";
 
 export default function NewInvoicePage() {
   const router = useRouter();
   const { createInvoice } = useCreateInvoice();
   const { createClient, isCreating } = useCreateClient();
   const { clients, isLoading } = useClientOptions();
+  const { settings } = useUserSettings();
   const [selectedClient, setSelectedClient] = useState<createdClient | null>(
     null,
   );
@@ -51,7 +53,7 @@ export default function NewInvoicePage() {
       discount: 0,
       splitPayment: false,
       dueDate: "",
-      notes: "Thank you for your choosing us.",
+      notes: "",
       items: [
         {
           description: "Brand strategy & visual identity",
@@ -73,14 +75,25 @@ export default function NewInvoicePage() {
     setValue,
     clearErrors,
     control,
+    getFieldState,
     formState: { isSubmitting },
   } = form;
 
   useEffect(() => {
     const dueDateDefault = new Date();
-    dueDateDefault.setDate(dueDateDefault.getDate() + 30);
-    setValue("dueDate", dueDateDefault.toISOString().slice(0, 10));
-  }, [setValue]);
+    dueDateDefault.setDate(
+      dueDateDefault.getDate() + (settings?.defaultPaymentTermDays ?? 30),
+    );
+    if (!getFieldState("dueDate").isDirty) {
+      setValue("dueDate", dueDateDefault.toISOString().slice(0, 10));
+    }
+    if (settings && !getFieldState("taxRate").isDirty) {
+      setValue("taxRate", settings.defaultTaxRate);
+    }
+    if (settings && !getFieldState("notes").isDirty) {
+      setValue("notes", settings.defaultNotes ?? "");
+    }
+  }, [getFieldState, setValue, settings]);
 
   const selectClient = (clientId: string) => {
     const client = clients.find(

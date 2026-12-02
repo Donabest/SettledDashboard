@@ -1,24 +1,40 @@
 import { User } from "../types/apiResponseType";
-import { API_URL } from "./authApi";
-import { getAuthSession } from "./authSessions";
+import { apiFetch } from "./apiFetch";
 
 export async function getCurrentUser(): Promise<User> {
-  const token = getAuthSession();
-  if (!token) throw new Error("Not Logged In");
+  const response = await apiFetch<{ status: string; user: User }>("users/me");
+  return response.user;
+}
 
-  const res = await fetch(`${API_URL}/users/me`, {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  });
+export type UpdateProfileInput = {
+  name: string;
+  email: string;
+  phone: string | null;
+};
 
-  const data = await res.json().catch(() => null);
+export async function updateProfile(input: UpdateProfileInput) {
+  const response = await apiFetch<{ status: string; data: { user: User } }>(
+    "users/updateMe",
+    { method: "PATCH", body: JSON.stringify(input) },
+  );
+  return response.data.user;
+}
 
-  if (!res.ok) {
-    throw new Error(data?.message ?? `Request Failed ((${res.status}))`);
-  }
+export async function updatePassword(input: {
+  currentPassword: string;
+  password: string;
+  confirmPassword: string;
+}) {
+  return apiFetch<{ token: string; status: string; user: User }>(
+    "users/updateMyPassword",
+    { method: "PATCH", body: JSON.stringify(input) },
+  );
+}
 
-  return data;
+export async function deactivateMyAccount() {
+  return apiFetch<null>("users/deleteMe", { method: "PATCH" });
+}
+
+export async function deleteMyAccount() {
+  return apiFetch<null>("users/me", { method: "DELETE" });
 }

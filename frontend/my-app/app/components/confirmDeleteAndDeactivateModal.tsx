@@ -7,14 +7,20 @@ type props = {
   confirm: string;
   setConfirm: Dispatch<SetStateAction<string>>;
   close: () => void;
+  onConfirm: () => void;
+  isSubmitting: boolean;
+  error: string;
 };
 function ConfirmDeleteAndDeactivateModal({
   action,
   confirm,
   close,
   setConfirm,
+  onConfirm,
+  isSubmitting,
+  error,
 }: props) {
-  const ref = useClickOutside(close);
+  const ref = useClickOutside(isSubmitting ? () => {} : close);
   const isDelete = action === "delete";
 
   const canContinue = isDelete
@@ -32,7 +38,7 @@ function ConfirmDeleteAndDeactivateModal({
         >
           <div
             ref={ref}
-            className="w-full max-w-md rounded-sm border border-border bg-card p-5 shadow-2xl shadow-black/50"
+            className="w-full max-w-md border border-border bg-card p-5"
           >
             <div className="flex h-10 w-10 items-center justify-center rounded-sm bg-red-500/10 text-red-400">
               <AlertTriangle size={20} />
@@ -51,22 +57,34 @@ function ConfirmDeleteAndDeactivateModal({
             <input
               autoFocus
               value={confirm}
+              disabled={isSubmitting}
               onChange={(event) => setConfirm(event.target.value)}
               placeholder={isDelete ? "Type DELETE" : "Type DEACTIVATE"}
               className="mt-5 w-full rounded-sm border border-border bg-secondary px-3 py-2.5 text-sm text-white outline-none placeholder:text-muted focus:border-red-500/60"
             />
+            {error && (
+              <p role="alert" className="mt-2 text-xs text-red-300">
+                {error}
+              </p>
+            )}
             <div className="mt-5 flex justify-end gap-2">
               <button
                 onClick={close}
+                disabled={isSubmitting}
                 className="rounded-sm border border-border px-3 py-2 text-xs text-muted cursor-pointer hover:bg-white/5 hover:text-white"
               >
                 Cancel
               </button>
               <button
-                disabled={!canContinue}
+                disabled={!canContinue || isSubmitting}
+                onClick={onConfirm}
                 className="rounded-sm bg-red-500 px-3 py-2 text-xs font-medium text-white transition-colors cursor-pointer hover:bg-red-400 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {isDelete ? "Delete account" : "Deactivate account"}
+                {isSubmitting
+                  ? "Please wait…"
+                  : isDelete
+                    ? "Delete account"
+                    : "Deactivate account"}
               </button>
             </div>
           </div>

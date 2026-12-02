@@ -1,90 +1,170 @@
+"use client";
+
 import { Save } from "lucide-react";
 import { useState } from "react";
-import { prop } from "../utils/type";
+import type { prop } from "../utils/type";
+import type { UserSettingsInput } from "../services/settingsApi";
+import { currencies } from "../data/currencies";
+import {
+  useSaveUserSettings,
+  useUserSettings,
+} from "../Settings/useUserSettings";
 import InvoicingSettingPreview from "./invoicingSettingPreview";
 import SettingsHeader from "./settingsHeader";
 import InvoiceSettingsField from "./invoiceSettingsField";
 
-function InvocingSettings({ activeTab }: prop) {
-  const [prefix, setPrefix] = useState("INV-");
-  const [prefixNum, setPrefixNum] = useState("10001");
-  const [terms, setTerms] = useState("Due within 14 days");
-  const [currency, setCurrency] = useState("$");
+function InvoicingSettings({ activeTab }: prop) {
+  const { settings, isLoading } = useUserSettings();
+  const { saveSettings, isSaving } = useSaveUserSettings();
+  const [draft, setDraft] = useState<UserSettingsInput>({});
+
+  if (activeTab !== "Invoicing") return null;
+
+  async function submit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      await saveSettings(draft);
+      setDraft({});
+    } catch {
+      // The shared settings mutation reports the server error.
+    }
+  }
+
+  const prefix = String(draft.invoicePrefix ?? settings?.invoicePrefix ?? "");
+  const currency = String(draft.currency ?? settings?.currency ?? "NGN");
+  const dueDays = Number(
+    draft.defaultPaymentTermDays ?? settings?.defaultPaymentTermDays ?? 30,
+  );
+  const defaultNotes = String(
+    draft.defaultNotes ?? settings?.defaultNotes ?? "",
+  );
+  const taxRate = Number(draft.defaultTaxRate ?? settings?.defaultTaxRate ?? 0);
 
   return (
-    <>
-      {activeTab === "Invoicing" && (
-        <div>
-          <SettingsHeader
-            title="Invoicing"
-            desc="Set the defaults your clients see on every invoice."
-          />
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <InvoiceSettingsField label="Invoice prefix">
-              <input
-                value={prefix}
-                onChange={(event) => setPrefix(event.target.value)}
-                className="w-full rounded-sm border border-border bg-secondary px-3 py-2.5 text-sm text-white outline-none "
-              />
-            </InvoiceSettingsField>
-
-            <InvoiceSettingsField label="Payment terms">
-              <select
-                value={terms}
-                onChange={(event) => setTerms(event.target.value)}
-                className="w-full rounded-sm border border-border bg-secondary px-3 py-2.5 text-sm text-white outline-none "
-              >
-                <option>Due on receipt</option>
-                <option>Due within 7 days</option>
-                <option>Due within 14 days</option>
-                <option>Due within 30 days</option>
-              </select>
-            </InvoiceSettingsField>
-
-            <InvoiceSettingsField label="Invoice Number">
-              <input
-                value={prefixNum}
-                onChange={(event) => setPrefixNum(event.target.value)}
-                className="w-full rounded-sm border border-border bg-secondary px-3 py-2.5 text-sm text-white outline-none "
-              />
-            </InvoiceSettingsField>
-            <InvoiceSettingsField label="Currency">
-              <select
-                name="Currency"
-                value={currency}
-                className="w-full rounded-sm border border-border bg-secondary px-3 py-2.5 text-sm text-white outline-none "
-                onChange={(event) => setCurrency(event.target.value)}
-              >
-                <option value="₦">NGN</option>
-                <option value="$">USD</option>
-                <option value="€">EUR</option>
-              </select>
-            </InvoiceSettingsField>
-          </div>
-          <div className="mt-4">
-            <InvoiceSettingsField label="Invoice note">
-              <textarea
-                defaultValue="Thank you for your business."
-                rows={3}
-                className="w-full resize-none rounded-sm border border-border bg-secondary px-3 py-2.5 text-sm text-white outline-none "
-              />
-            </InvoiceSettingsField>
-          </div>
-
-          <button className="mt-6 flex items-center gap-2 rounded-sm  px-4 py-2.5 text-xs font-semibold text-secondary transition-colors ">
-            <Save size={15} />
-            Save invoicing settings
-          </button>
+    <div>
+      <SettingsHeader
+        title="Invoicing"
+        desc="Set the defaults used when you create invoices."
+      />
+      {isLoading && !settings ? (
+        <div className="mt-6 h-48 animate-pulse bg-white/3" />
+      ) : (
+        <>
+          <form onSubmit={submit} className="mt-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <InvoiceSettingsField label="Invoice prefix">
+                <input
+                  value={prefix}
+                  maxLength={12}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      invoicePrefix: event.target.value,
+                    }))
+                  }
+                  className="input rounded-none"
+                />
+              </InvoiceSettingsField>
+              <InvoiceSettingsField label="Next invoice number">
+                <input
+                  value={`${prefix}${settings?.invoiceNumber ?? "—"}`}
+                  readOnly
+                  className="input rounded-none text-muted"
+                />
+              </InvoiceSettingsField>
+              <InvoiceSettingsField label="Default payment terms">
+                <select
+                  value={dueDays}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      defaultPaymentTermDays: Number(event.target.value),
+                    }))
+                  }
+                  className="input rounded-none"
+                >
+                  <option value={0}>Due on receipt</option>
+                  <option value={7}>Due within 7 days</option>
+                  <option value={14}>Due within 14 days</option>
+                  <option value={30}>Due within 30 days</option>
+                  <option value={60}>Due within 60 days</option>
+                </select>
+              </InvoiceSettingsField>
+              <InvoiceSettingsField label="Currency">
+                <select
+                  value={currency}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      currency: event.target.value,
+                    }))
+                  }
+                  className="input rounded-none"
+                >
+                  {currencies.map((item) => (
+                    <option key={item.code} value={item.code}>
+                      {item.code} — {item.label}
+                    </option>
+                  ))}
+                  {!currencies.some((item) => item.code === currency) && (
+                    <option value={currency}>{currency}</option>
+                  )}
+                </select>
+              </InvoiceSettingsField>
+              <InvoiceSettingsField label="Default tax rate (%)">
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.01"
+                  value={taxRate}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      defaultTaxRate: Number(event.target.value),
+                    }))
+                  }
+                  className="input rounded-none"
+                />
+              </InvoiceSettingsField>
+              <div className="sm:col-span-2">
+                <InvoiceSettingsField label="Default invoice note">
+                  <textarea
+                    rows={3}
+                    value={defaultNotes}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        defaultNotes: event.target.value,
+                      }))
+                    }
+                    placeholder="A short note shown to clients"
+                    className="input resize-y rounded-none"
+                  />
+                </InvoiceSettingsField>
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={isSaving || Object.keys(draft).length === 0}
+              className="mt-6 inline-flex items-center gap-2 border border-border px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:border-white/20 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Save size={15} />
+              {isSaving ? "Saving…" : "Save invoicing settings"}
+            </button>
+          </form>
           <InvoicingSettingPreview
-            pre={prefix}
-            term={terms}
-            preNum={prefixNum}
-            curr={currency}
+            prefix={prefix}
+            invoiceNumber={settings?.invoiceNumber ?? 0}
+            currency={currency}
+            dueDays={dueDays}
+            businessName={settings?.businessName ?? "Your business"}
+            businessEmail={settings?.businessEmail ?? ""}
           />
-        </div>
+        </>
       )}
-    </>
+    </div>
   );
 }
 
-export default InvocingSettings;
+export default InvoicingSettings;

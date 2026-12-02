@@ -24,7 +24,10 @@ export async function apiFetch<T>(
       ...init,
       signal: AbortSignal.timeout(30_000),
       headers: {
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...(init.body &&
+        !(typeof FormData !== "undefined" && init.body instanceof FormData)
+          ? { "Content-Type": "application/json" }
+          : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers,
       },

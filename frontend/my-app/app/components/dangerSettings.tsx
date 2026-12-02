@@ -5,16 +5,54 @@ import { useState } from "react";
 import { prop } from "../utils/type";
 import ConfirmDeleteAndDeactivateModal from "./confirmDeleteAndDeactivateModal";
 import SettingsHeader from "./settingsHeader";
+import { deactivateMyAccount, deleteMyAccount } from "../services/userApi";
+import { clearAuthSession } from "../services/authSessions";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { useActionFeedback } from "../context/actionFeedback";
 
 function DangerSettings({ activeTab }: prop) {
   const [action, setAction] = useState<"deactivate" | "delete" | null>(null);
   const [confirmation, setConfirmation] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { notify } = useActionFeedback();
 
   if (activeTab !== "Danger zone") return null;
 
   function closeDialog() {
+    if (isSubmitting) return;
     setAction(null);
     setConfirmation("");
+    setError("");
+  }
+
+  async function confirmAction() {
+    if (!action) return;
+    setIsSubmitting(true);
+    setError("");
+    try {
+      if (action === "delete") {
+        await deleteMyAccount();
+      } else {
+        await deactivateMyAccount();
+      }
+      notify({
+        title: action === "delete" ? "Account deleted" : "Account deactivated",
+        description:
+          action === "delete"
+            ? "Your account and workspace data were removed."
+            : "Your account has been deactivated.",
+      });
+      clearAuthSession();
+      queryClient.clear();
+      router.replace("/login");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Please try again.");
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -65,6 +103,9 @@ function DangerSettings({ activeTab }: prop) {
         setConfirm={setConfirmation}
         action={action}
         close={closeDialog}
+        onConfirm={() => void confirmAction()}
+        isSubmitting={isSubmitting}
+        error={error}
       />
     </div>
   );

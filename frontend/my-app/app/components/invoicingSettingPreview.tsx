@@ -1,39 +1,52 @@
-type prop = {
-  pre: string;
-  term: string;
-  preNum: string;
-  curr: string;
+import { formatMoney } from "../utils/format";
+
+type Props = {
+  prefix: string;
+  invoiceNumber: number;
+  currency: string;
+  dueDays: number;
+  businessName: string;
+  businessEmail: string;
 };
-function invoicingSettingPreview({ pre, term, preNum, curr }: prop) {
+
+export default function InvoicingSettingPreview({
+  prefix,
+  invoiceNumber,
+  currency,
+  dueDays,
+  businessName,
+  businessEmail,
+}: Props) {
+  const terms = dueDays === 0 ? "Due on receipt" : `Due within ${dueDays} days`;
   return (
-    <div className="mt-3 border-t border-border pt-6">
+    <div className="mt-7 border-t border-border pt-6">
       <p className="font-unbounded text-[10px] font-bold uppercase tracking-wider text-muted">
         Invoice preview
       </p>
-      <article className="mt-3 max-w-md rounded-sm border border-border bg-secondary p-5">
-        <div className="flex items-start justify-between">
+      <article className="mt-3 max-w-md border border-border bg-secondary p-5">
+        <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold text-white">Settled Studio</p>
-            <p className="mt-1 text-xs text-muted">hello@settledstudio.com</p>
+            <p className="text-sm font-semibold text-white">{businessName}</p>
+            <p className="mt-1 text-xs text-muted">{businessEmail}</p>
           </div>
-          <p className="font-mono text-xs ">
-            {pre}
-            {preNum}
+          <p className="font-mono text-xs text-white">
+            {prefix}
+            {invoiceNumber || "Next"}
           </p>
         </div>
         <div className="mt-5 border-y border-border py-3 text-xs text-muted">
-          <div className="flex justify-between">
-            <span>Website design</span>
-            <span className="text-white">{curr}1,250.00</span>
+          <div className="flex justify-between gap-3">
+            <span>Invoice item</span>
+            <span className="text-white">{formatMoney(1250, currency)}</span>
           </div>
         </div>
-        <div className="mt-3 flex justify-between text-xs">
-          <span className="text-muted">{term}</span>
-          <span className="font-semibold text-white">Total {curr}1,250.00</span>
+        <div className="mt-3 flex justify-between gap-3 text-xs">
+          <span className="text-muted">{terms}</span>
+          <span className="font-semibold text-white">
+            Total {formatMoney(1250, currency)}
+          </span>
         </div>
       </article>
     </div>
   );
 }
-
-export default invoicingSettingPreview;
