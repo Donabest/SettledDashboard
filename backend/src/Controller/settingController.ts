@@ -2,11 +2,12 @@ import { prisma } from "../lib/client.ts";
 import { safeSettingUpdate } from "../schemas/userSettingZodSchema.ts";
 import AppError from "../utils/appError.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
-import { S3Client } from "@aws-sdk/client-s3";
+import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import multerS3 from "multer-s3";
 import multer from "multer";
 import { activityLog } from "../services/activityLog.ts";
 import { safeUserSelect } from "../helper/userSelect.ts";
+import type { Request } from "express";
 
 export const getUserSetting = catchAsync(async (req, res) => {
   const userSetting = await prisma.userSettings.upsert({
@@ -135,3 +136,67 @@ export const uploadProfilePhoto = catchAsync(async (req, res) => {
     data: { user },
   });
 });
+
+export const getSettingImage = catchAsync(
+  async (req: Request<{ kind: string }>, res) => {
+    const kind = req.params.kind;
+    if (kind !== "profile" && kind !== "logo") {
+      throw new AppError("Image not found", 404);
+    }
+
+    const hasImage =
+      kind === "profile"
+        ? Boolean(
+            await prisma.user
+              .findUnique({
+                where: { id: req.user.id },
+                select: { photo: true },
+              })
+              .then((user) => user?.photo),
+          )
+        : Boolean(
+            await prisma.userSettings
+              .findUnique({
+                where: { userId: req.user.id },
+                select: { logoUrl: true },
+              })
+              .then((settings) => settings?.logoUrl),
+          );
+
+    if (!hasImage) throw new AppError("Image not found", 404);
+
+    const key =
+      kind === "profile"
+        ? `profile/${req.user.id}/profile-photo`
+        : `logo/${req.user.id}/business-logo`;
+    let object;
+    try {
+      object = await s3.send(
+        new GetObjectCommand({
+          Bucket: process.env.AWS_BUCKET_NAME,
+          Key: key,
+        }),
+      );
+    } catch (error) {
+      const code = (error as { name?: string }).name;
+      if (code === "AccessDenied") {
+        throw new AppError(
+          "Image storage denied read access. Grant s3:GetObject for this bucket.",
+          503,
+        );
+      }
+      if (code === "NoSuchKey" || code === "NotFound") {
+        throw new AppError("The uploaded image was not found in storage.", 404);
+      }
+      throw error;
+    }
+    const bytes = await object.Body?.transformToByteArray();
+    if (!bytes) throw new AppError("Image could not be retrieved", 404);
+
+    res
+      .status(200)
+      .set("Cache-Control", "private, no-store")
+      .type(object.ContentType ?? "application/octet-stream")
+      .send(Buffer.from(bytes));
+  },
+);

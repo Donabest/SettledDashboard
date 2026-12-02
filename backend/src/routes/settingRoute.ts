@@ -23,3 +23,5 @@ router.patch(
   settingController.uploadProfile.single("image"),
   settingController.uploadProfilePhoto,
 );
+
+router.get("/image/:kind", settingController.getSettingImage);
