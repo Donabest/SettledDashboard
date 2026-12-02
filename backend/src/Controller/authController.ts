@@ -200,6 +200,11 @@ export const forgetPassword = catchAsync(async (req, res, next) => {
     return next(new AppError("There was no user with that email", 400));
   }
 
+  const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, "");
+  if (!frontendUrl) {
+    throw new AppError("Password reset page is not configured", 500);
+  }
+
   const resetToken = crypto.randomBytes(32).toString("hex");
 
   const hashedResetToken = crypto
@@ -217,7 +222,7 @@ export const forgetPassword = catchAsync(async (req, res, next) => {
     },
   });
 
-  const resetURL = `${req.protocol}://${req.get("host")}/api/v1/user/resetPassword/${resetToken}`;
+  const resetURL = `${frontendUrl}/reset-password/${resetToken}`;
 
   try {
     await new Email({
@@ -235,8 +240,10 @@ export const forgetPassword = catchAsync(async (req, res, next) => {
       message: "Please check your inbox for link to reset your password",
     });
   } catch (err) {
-    currentUser.passwordResetToken = null;
-    currentUser.passwordResetTokenExpires = null;
+    await prisma.user.update({
+      where: { id: currentUser.id },
+      data: { passwordResetToken: null, passwordResetTokenExpires: null },
+    });
 
     return next(
       new AppError(
