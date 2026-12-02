@@ -112,7 +112,7 @@ function LoginForm({ onChange, values }: AuthProps) {
         </FieldWrap>
 
         <div className="text-end text-muted text-sm font-bricolage hover:text-white ">
-          <Link href="/">forget password ?</Link>
+          <Link href="/forgot-password">Forgot password?</Link>
         </div>
 
         {error && (
@@ -139,7 +139,7 @@ function LoginForm({ onChange, values }: AuthProps) {
         <p>
           New to Settled ?
           <span className="text-white/80 underline underline-offset-4 hover:text-white">
-            <Link href="/login">Log in</Link>
+            <Link href="/login"> Sign up</Link>
           </span>
         </p>
       </div>

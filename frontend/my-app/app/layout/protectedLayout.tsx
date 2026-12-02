@@ -29,8 +29,9 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const pathName = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const AUTH_ROUTES = ["/login", "/signup"];
-  const isAuthPage = AUTH_ROUTES.includes(pathName);
+  const AUTH_ROUTES = ["/login", "/signup", "/forgot-password"];
+  const isAuthPage =
+    AUTH_ROUTES.includes(pathName) || pathName.startsWith("/reset-password/");
   const isPublicInvoice = pathName.startsWith("/Invoices/public/");
 
   const token = useSyncExternalStore<string | null | undefined>(
@@ -71,10 +72,21 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
       clearAuthSession();
       queryClient.clear();
     }
-  }, [authState, isAuthPage, isPublicInvoice, isUnauthorized, router, queryClient]);
+  }, [
+    authState,
+    isAuthPage,
+    isPublicInvoice,
+    isUnauthorized,
+    router,
+    queryClient,
+  ]);
 
   if (isPublicInvoice)
-    return <div className="h-full min-h-0 overflow-y-auto bg-main text-white">{children}</div>;
+    return (
+      <div className="h-full min-h-0 overflow-y-auto bg-main text-white">
+        {children}
+      </div>
+    );
 
   if (isAuthPage)
     return <main className="h-full overflow-hidden ">{children}</main>;

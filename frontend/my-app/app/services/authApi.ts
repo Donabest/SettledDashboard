@@ -26,3 +26,25 @@ export async function logOut() {
     credentials: "include",
   });
 }
+
+export async function requestPasswordReset(email: string) {
+  return apiFetch<{ status: string; message: string }>("users/forgetPassword", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+    auth: false,
+  });
+}
+
+export async function resetPassword(
+  token: string,
+  input: { password: string; confirmPassword: string },
+) {
+  return apiFetch<AuthResponse>(
+    `users/resetPassword/${encodeURIComponent(token)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+      auth: false,
+    },
+  );
+}
