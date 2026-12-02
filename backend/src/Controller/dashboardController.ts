@@ -2,6 +2,7 @@ import { prisma } from "../lib/client.ts";
 import { dashboardQuerySchema } from "../schemas/dashboardzodSchema.ts";
 import AppError from "../utils/appError.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
+import { getReportData } from "../services/reportService.ts";
 
 export const getDashboardStats = catchAsync(async (req, res, next) => {
   const userId = req.user.id;
@@ -113,4 +114,26 @@ export const getDashboardStats = catchAsync(async (req, res, next) => {
     status: "success",
     data,
   });
+});
+
+export const getDashboardReport = catchAsync(async (req, res) => {
+  const result = dashboardQuerySchema.safeParse(req.query);
+
+  if (!result.success) {
+    throw new AppError("Invalid date range", 400);
+  }
+
+  const now = new Date();
+  const start = result.data.startDate ?? new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
+  const end = result.data.endDate ?? new Date(Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  ));
+  if (start > end) {
+    throw new AppError("End date must be on or after the start date", 400);
+  }
+  const data = await getReportData(req.user.id, start, end);
+
+  res.status(200).json({ status: "success", data });
 });

@@ -9,3 +9,8 @@ router.get(
   authController.protect,
   dashboardController.getDashboardStats,
 );
+router.get(
+  "/report",
+  authController.protect,
+  dashboardController.getDashboardReport,
+);
