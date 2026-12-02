@@ -85,7 +85,9 @@ export class APIquery {
       : filters;
 
     const select = Object.keys(selectObj).length > 0 ? selectObj : undefined;
-    const orderBy = sort ? { [sort]: direction } : { createdAt: direction };
+    const orderBy = sort
+      ? { [sort]: direction }
+      : { createdAt: "desc" as const };
 
     return { where, select, orderBy };
   }
@@ -140,11 +142,7 @@ export class APIquery {
 
     if (date) {
       const now = new Date();
-      const currentMonthStart = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        1,
-      );
+      const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
       if (date === "THIS_MONTH") {
         filters.push({ createdAt: { gte: currentMonthStart } });
       } else {
@@ -209,7 +207,9 @@ export class APIquery {
       userId: this.req.user.id,
       AND: filters,
     };
-    const orderBy = sort ? { [sort]: "desc" as const } : { createdAt: "desc" as const };
+    const orderBy = sort
+      ? { [sort]: "desc" as const }
+      : { createdAt: "desc" as const };
     return { where, orderBy };
   }
 
@@ -283,12 +283,17 @@ export class APIquery {
         "USER_PROFILE_UPDATED",
       ] as const;
       const matchingTypes = activityTypes.filter((activityType) =>
-        activityType.toLowerCase().replaceAll("_", " ").includes(normalizedSearch),
+        activityType
+          .toLowerCase()
+          .replaceAll("_", " ")
+          .includes(normalizedSearch),
       );
       filters.push({
         OR: [
           { description: { contains: search, mode: "insensitive" } },
-          ...(matchingTypes.length ? [{ type: { in: [...matchingTypes] } }] : []),
+          ...(matchingTypes.length
+            ? [{ type: { in: [...matchingTypes] } }]
+            : []),
         ],
       });
     }
@@ -298,7 +303,9 @@ export class APIquery {
       AND: filters,
     };
     const orderBy =
-      sort === "OLDEST" ? { createdAt: "asc" as const } : { createdAt: "desc" as const };
+      sort === "OLDEST"
+        ? { createdAt: "asc" as const }
+        : { createdAt: "desc" as const };
     return { where, orderBy };
   }
 
