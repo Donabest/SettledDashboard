@@ -1,4 +1,5 @@
 import { hash } from "bcrypt-ts";
+import { OAuth2Client } from "google-auth-library";
 import type { NextFunction, Request, Response } from "express";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import { safeUserSelect } from "../helper/userSelect.ts";
@@ -14,6 +15,7 @@ import {
 } from "../schemas/authzodSchema.ts";
 import Email from "../utils/email.ts";
 import { activityLog } from "../services/activityLog.ts";
+import { getFrontendUrl } from "../utils/frontendUrl.ts";
 
 type tokenType = {
   token: string;
@@ -28,27 +30,6 @@ type UserRole = "User" | "Admin";
 
 interface AuthTokenPayload extends JwtPayload {
   id: string;
-}
-
-function getFrontendBaseUrl() {
-  const configuredUrl = process.env.FRONTEND_URL?.trim();
-  if (!configuredUrl) {
-    throw new AppError("Password reset page is not configured", 500);
-  }
-
-  let frontendUrl: URL;
-  try {
-    frontendUrl = new URL(configuredUrl);
-  } catch {
-    throw new AppError("Password reset page URL is invalid", 500);
-  }
-
-  frontendUrl.pathname = frontendUrl.pathname
-    .replace(/\/api\/v\d+\/?$/i, "")
-    .replace(/\/+$/, "");
-  frontendUrl.search = "";
-  frontendUrl.hash = "";
-  return frontendUrl.toString().replace(/\/$/, "");
 }
 
 function tokenGenerator(id: string) {
@@ -125,7 +106,9 @@ export const signUp = catchAsync(async (req, res, next) => {
     email,
     subject: "Account Creation",
     name,
-  }).sendWelcomeEmail();
+  })
+    .sendWelcomeEmail()
+    .catch(console.error);
   createSignIn(newUser, res, 201);
 });
 
@@ -142,6 +125,88 @@ export const login = catchAsync(async (req, res, next) => {
   const { password, ...logInUser } = user;
 
   createSignIn(logInUser, res, 200);
+});
+
+const googleClient = new OAuth2Client();
+
+export const googleAuth = catchAsync(async (req, res, next) => {
+  const credential = req.body?.credential;
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId)
+    return next(new AppError("Google sign-in is not configured", 503));
+  if (typeof credential !== "string" || !credential) {
+    return next(new AppError("Google credential is required", 400));
+  }
+
+  let payload;
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: clientId,
+    });
+    payload = ticket.getPayload();
+  } catch {
+    return next(new AppError("Google credential is invalid or expired", 401));
+  }
+
+  if (!payload?.sub || !payload.email || !payload.email_verified) {
+    return next(new AppError("Google did not provide a verified email", 401));
+  }
+
+  const existingUser = await prisma.user.findUnique({
+    where: { email: payload.email },
+  });
+  if (existingUser && !existingUser.active) {
+    return next(new AppError("This account is no longer active", 401));
+  }
+  if (existingUser?.googleId && existingUser.googleId !== payload.sub) {
+    return next(
+      new AppError("This email is linked to a different Google account", 409),
+    );
+  }
+
+  const user = existingUser
+    ? await prisma.user.update({
+        where: { id: existingUser.id },
+        data: {
+          googleId: payload.sub,
+          ...(payload.picture && !existingUser.photo
+            ? { photo: payload.picture }
+            : {}),
+        },
+        select: safeUserSelect,
+      })
+    : await prisma.user.create({
+        data: {
+          name: payload.name?.trim() || payload.email.split("@")[0],
+          email: payload.email,
+          googleId: payload.sub,
+          photo: payload.picture,
+          password: await hash(crypto.randomBytes(32).toString("hex"), 12),
+          userSettings: { create: { businessEmail: payload.email } },
+        },
+        select: safeUserSelect,
+      });
+
+  if (!existingUser) {
+    void activityLog(
+      {
+        userId: user.id,
+        type: "USER_SIGNED_UP",
+        description: "Created a Settled account with Google",
+      },
+      prisma,
+    ).catch(console.error);
+    void new Email({
+      email: user.email,
+      subject: "Account Creation",
+      name: user.name,
+    })
+      .sendWelcomeEmail()
+      .catch(console.error);
+  }
+
+  createSignIn(user, res, existingUser ? 200 : 201);
 });
 
 export const logout = (req: Request, res: Response) => {
@@ -221,8 +286,6 @@ export const forgetPassword = catchAsync(async (req, res, next) => {
     return next(new AppError("There was no user with that email", 400));
   }
 
-  const frontendUrl = getFrontendBaseUrl();
-
   const resetToken = crypto.randomBytes(32).toString("hex");
 
   const hashedResetToken = crypto
@@ -230,6 +293,7 @@ export const forgetPassword = catchAsync(async (req, res, next) => {
     .update(resetToken)
     .digest("hex");
 
+  const resetURL = getFrontendUrl(`/reset-password/${resetToken}`);
   const resetTokenExpireIn = new Date(Date.now() + 10 * 60 * 1000);
 
   await prisma.user.update({
@@ -239,8 +303,6 @@ export const forgetPassword = catchAsync(async (req, res, next) => {
       passwordResetTokenExpires: resetTokenExpireIn,
     },
   });
-
-  const resetURL = `${frontendUrl}/reset-password/${resetToken}`;
 
   try {
     await new Email({
@@ -274,10 +336,9 @@ export const forgetPassword = catchAsync(async (req, res, next) => {
 
 export const redirectToResetPasswordForm = catchAsync(
   async (req: Request<tokenType>, res) => {
-    const frontendUrl = getFrontendBaseUrl();
     res.redirect(
       302,
-      `${frontendUrl}/reset-password/${encodeURIComponent(req.params.token)}`,
+      getFrontendUrl(`/reset-password/${encodeURIComponent(req.params.token)}`),
     );
   },
 );

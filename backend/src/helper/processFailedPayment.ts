@@ -54,7 +54,7 @@ export async function processFailedPayment(event: any) {
           type: "PAYMENT_FAILED",
           title: "Payment failed",
           message: `A payment attempt for invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber} was unsuccessful.`,
-          actionUrl: `/invoices/${payment.invoice.id}`,
+          actionUrl: `/Invoices/${payment.invoice.id}`,
           referenceId: payment.invoice.id,
         },
         tx,

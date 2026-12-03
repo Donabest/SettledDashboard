@@ -1,4 +1,5 @@
 import Email from "../utils/email.ts";
+import { getFrontendUrl } from "../utils/frontendUrl.ts";
 import type { Prisma } from "../../generated/prisma/client.ts";
 import type { JsonValue } from "@prisma/client/runtime/client";
 
@@ -40,7 +41,7 @@ export const sendPaymentConfirmationEmail = async (
     currency: business.currency,
     total: invoice.total,
     paidAt: invoice.paidAt?.toLocaleString(),
-    invoiceUrl: `${process.env.FRONTEND_URL}/invoices/${invoice.id}`,
+    invoiceUrl: getFrontendUrl(`/Invoices/${encodeURIComponent(invoice.id)}`),
   };
 
   await new Email({

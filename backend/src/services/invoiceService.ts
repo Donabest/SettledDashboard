@@ -180,7 +180,7 @@ export const invoiceService = async (req: Request) => {
         title: "Invoice created",
         type: "INVOICE_CREATED",
         message: `Created invoice ${b.invoicePrefix}${b.invoiceNumber}`,
-        actionUrl: `invoices/${invoice.id}`,
+        actionUrl: `/Invoices/${invoice.id}`,
         referenceId: invoice.id,
       },
       prisma,

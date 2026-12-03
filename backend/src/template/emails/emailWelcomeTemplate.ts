@@ -1,4 +1,4 @@
-export const emailWelcomeTemplate = (name: string) => `
+export const emailWelcomeTemplate = (name: string, dashboardUrl: string) => `
 <!doctype html>
 <html lang="en">
   <head>
@@ -128,7 +128,7 @@ export const emailWelcomeTemplate = (name: string) => `
       <div class="container">
         <!-- Header -->
         <div class="header">
-          <a href="" class="logo">
+          <a href="${dashboardUrl}" class="logo">
             Sett<span style="color: #00c853">✓</span>ed
           </a>
         </div>
@@ -143,7 +143,7 @@ export const emailWelcomeTemplate = (name: string) => `
         </p>
 
         <div class="button-wrapper">
-          <a href="http://localhost:3000" class="button">
+          <a href="${dashboardUrl}" class="button">
             Go to dashboard
           </a>
         </div>
@@ -154,23 +154,6 @@ export const emailWelcomeTemplate = (name: string) => `
               If you have any questions about your account, invoices, or
               payments, we're here to help.
             </p>
-            <div class="button-wrapper">
-              <a href="/" class="button"> Contact Us </a>
-            </div>
-            <div class="support-icon">
-              <a href="/">
-                <img
-                  src="https://logo-287238357808-eu-north-1-an.s3.eu-north-1.amazonaws.com/email-asset/instagram-2-1-logo-svgrepo-com.svg"
-                  alt="Instagram"
-                />
-              </a>
-              <a href="">
-                <img
-                  src="https://logo-287238357808-eu-north-1-an.s3.eu-north-1.amazonaws.com/email-asset/icons8-x-50.png"
-                  alt="X"
-                />
-              </a>
-            </div>
           </div>
         </div>
         <!-- Footer -->

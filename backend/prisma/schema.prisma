@@ -128,6 +128,7 @@ model User {
   email                     String         @unique
   phone                     String?
   password                  String
+  googleId                  String?        @unique
   photo                     String?
   changePasswordAt          DateTime?
   createdAt                 DateTime       @default(now())

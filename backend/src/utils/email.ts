@@ -11,6 +11,7 @@ import type {
 import { forgetPasswordTemplate } from "../template/emails/forgetPasswordEmailTemplate.ts";
 import { paymentTemplate } from "../template/emails/paymentEmailTemplate.ts";
 import { reminderTemplate } from "../template/emails/reminderEmailTemplate.ts";
+import { getFrontendUrl } from "./frontendUrl.ts";
 type optionsType = {
   name: string;
   email: string;
@@ -42,7 +43,7 @@ class Email {
   }
 
   async sendWelcomeEmail() {
-    this.sendEmail(emailWelcomeTemplate(this.name));
+    await this.sendEmail(emailWelcomeTemplate(this.name, getFrontendUrl()));
   }
 
   async sendInvoiceEmail(invoice: invoiceEmailType, pdf: Buffer) {
@@ -56,15 +57,15 @@ class Email {
   }
 
   async sendResetPasswordEmail(resetPass: resetPassswordType) {
-    this.sendEmail(forgetPasswordTemplate(resetPass));
+    await this.sendEmail(forgetPasswordTemplate(resetPass));
   }
 
   async sendPaymentEmail(inv: paymentEmailType) {
-    this.sendEmail(paymentTemplate(inv));
+    await this.sendEmail(paymentTemplate(inv));
   }
 
   async sendReminderEmail(inv: invoiceReminderType, isOverdue = false) {
-    this.sendEmail(reminderTemplate(inv, isOverdue));
+    await this.sendEmail(reminderTemplate(inv, isOverdue));
   }
 }
 

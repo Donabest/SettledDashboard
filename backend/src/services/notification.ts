@@ -87,7 +87,7 @@ export const notifyInvoiceOverdue = async (
       message: overdue
         ? `Invoice ${business.invoicePrefix}${business.invoiceNumber} is now overdue.`
         : `Invoice ${business.invoicePrefix}${business.invoiceNumber} is due in 3 days.`,
-      actionUrl: `/invoices/${invoice.id}`,
+      actionUrl: `/Invoices/${invoice.id}`,
       referenceId: invoice.id,
       deduplicationKey: deduplicationKey,
     },

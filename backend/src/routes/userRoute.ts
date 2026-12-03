@@ -29,6 +29,7 @@ router.patch(
 
 router.post("/signUp", authController.signUp);
 router.post("/login", loginLimiter, authController.login);
+router.post("/google", loginLimiter, authController.googleAuth);
 router.post("/logout", authController.logout);
 
 router.get("/me", authController.protect, UserController.getMe);

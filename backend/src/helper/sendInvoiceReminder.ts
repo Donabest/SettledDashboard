@@ -8,6 +8,7 @@ import { prisma } from "../lib/client.ts";
 import type { BusinessSnapshot, clientSnapshot } from "../lib/type.ts";
 import { activityLog } from "../services/activityLog.ts";
 import { notifyInvoiceOverdue } from "../services/notification.ts";
+import { getFrontendUrl } from "../utils/frontendUrl.ts";
 
 type Schedule = {
   id: string;
@@ -16,6 +17,7 @@ type Schedule = {
 };
 type invoice = {
   id: string;
+  slug: string;
   user: {
     id: string;
     name: string;
@@ -47,9 +49,9 @@ export async function sendInvoiceReminder(
     dueDate: (schedule ? schedule.dueDate : invoice.dueDate).toLocaleString(),
     currency: business.currency ?? "NGN",
     businessName: business.businessName ?? invoice.user.name,
-    paymentUrl: schedule
-      ? `${process.env.FRONTEND_URL}/${invoice.id}/pay?scheduleId=${schedule.id}`
-      : `${process.env.FRONTEND_URL}/${invoice.id}/pay`,
+    paymentUrl: getFrontendUrl(
+      `/Invoices/public/${encodeURIComponent(invoice.slug)}`,
+    ),
   };
 
   await new Email({

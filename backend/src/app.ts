@@ -23,13 +23,14 @@ import * as paymentController from "./Controller/paymentController.ts";
 import AppError from "./utils/appError.ts";
 import { prisma } from "./lib/client.ts";
 import { redirectToResetPasswordForm } from "./Controller/authController.ts";
+import { getFrontendOrigin } from "./utils/frontendUrl.ts";
 
 export const app: Express = express();
 
 const allowedOrigin = [
   "http://localhost:2000",
   "http://localhost:3000",
-  process.env.FRONTEND_URL,
+  getFrontendOrigin(),
 ].filter((origin): origin is string => Boolean(origin));
 
 const corsOptions: CorsOptions = {

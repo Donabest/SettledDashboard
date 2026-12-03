@@ -1,4 +1,5 @@
 import type { invoiceEmailType } from "../../lib/type.ts";
+import { getFrontendUrl } from "../../utils/frontendUrl.ts";
 
 export const sendInvoiceEmailTemplate = (invoice: invoiceEmailType) => `
 <!doctype html>
@@ -269,7 +270,7 @@ export const sendInvoiceEmailTemplate = (invoice: invoiceEmailType) => `
                   <tr>
                     <td align="center">
                       <a
-                        href="${process.env.FRONTEND_URL?.replace(/\/+$/, "")}/Invoices/public/${encodeURIComponent(invoice.slug)}"
+                        href="${getFrontendUrl(`/Invoices/public/${encodeURIComponent(invoice.slug)}`)}"
                         style="
                           display: inline-block;
                           padding: 13px 24px;
