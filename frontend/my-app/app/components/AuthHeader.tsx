@@ -4,7 +4,7 @@ import { SquareArrowRightEnter, UserPlus } from "lucide-react";
 import { cn } from "../lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import GoogleSignInButton from "./GoogleSignInButton";
 import { googleAuthRequest } from "../services/authApi";
@@ -20,17 +20,42 @@ function AuthHeader({ isSignUp }: { isSignUp: boolean }) {
   const router = useRouter();
   const [googleError, setGoogleError] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
+  const googleErrorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeIndex = pathname.startsWith("/signup") ? 1 : 0;
+
+  function clearGoogleError() {
+    if (googleErrorTimer.current) clearTimeout(googleErrorTimer.current);
+    googleErrorTimer.current = null;
+    setGoogleError("");
+  }
+
+  function showGoogleError(message: string) {
+    if (googleErrorTimer.current) clearTimeout(googleErrorTimer.current);
+    setGoogleError(message);
+    googleErrorTimer.current = setTimeout(() => {
+      setGoogleError("");
+      googleErrorTimer.current = null;
+    }, 6000);
+  }
+
+  useEffect(
+    () => () => {
+      if (googleErrorTimer.current) clearTimeout(googleErrorTimer.current);
+    },
+    [],
+  );
 
   async function handleGoogleAuthorizationCode(code: string) {
     setGoogleLoading(true);
-    setGoogleError("");
+    clearGoogleError();
     try {
       const response = await googleAuthRequest(code);
       saveAuthSession(response.token, response.user);
       router.replace("/");
     } catch (error) {
-      setGoogleError(error instanceof Error ? error.message : "Google sign-in failed.");
+      showGoogleError(
+        error instanceof Error ? error.message : "Google sign-in failed.",
+      );
     } finally {
       setGoogleLoading(false);
     }
@@ -74,7 +99,7 @@ function AuthHeader({ isSignUp }: { isSignUp: boolean }) {
           >
             <GoogleSignInButton
               onAuthorizationCode={handleGoogleAuthorizationCode}
-              onError={setGoogleError}
+              onError={showGoogleError}
             />
           </div>
           {googleError && (
