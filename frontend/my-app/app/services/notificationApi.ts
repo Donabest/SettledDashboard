@@ -3,6 +3,8 @@ import { apiFetch } from "./apiFetch";
 export type NotificationType =
   | "INVOICE_OVERDUE"
   | "INVOICE_CREATED"
+  | "INVOICE_VIEWED"
+  | "CLIENT_CREATED"
   | "PAYMENT_RECEIVED"
   | "PAYMENT_PAID"
   | "PAYMENT_FAILED"

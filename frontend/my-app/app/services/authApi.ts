@@ -2,11 +2,6 @@ import { AuthResponse, logOutResponse } from "../types/apiResponseType";
 import { AuthValues } from "../types/types";
 import { apiFetch } from "./apiFetch";
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL?.trim().replace(
-  /\/+$/,
-  "",
-);
-
 export async function AuthRequest(
   mode: "signup" | "login",
   input: AuthValues,

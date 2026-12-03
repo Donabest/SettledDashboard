@@ -4,12 +4,17 @@ import FloatingCard from "../components/floatingCard";
 import LoginInvoicePreview from "../components/loginInvoicePreview";
 
 import AuthHeader from "../components/AuthHeader";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthValues } from "../types/types";
 import LoginForm from "./loginForm";
+import { API_URL } from "../services/apiFetch";
 
 function Page() {
   const [values, setValues] = useState<AuthValues>({ email: "", password: "" });
+
+  useEffect(() => {
+    fetch(`${API_URL}/health`).catch(() => {});
+  }, []);
 
   return (
     <section className="max-w-6xl mx-auto text-white">
