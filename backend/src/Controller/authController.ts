@@ -15,7 +15,7 @@ import {
 } from "../schemas/authzodSchema.ts";
 import Email from "../utils/email.ts";
 import { activityLog } from "../services/activityLog.ts";
-import { getFrontendUrl } from "../utils/frontendUrl.ts";
+import { getFrontendOrigin, getFrontendUrl } from "../utils/frontendUrl.ts";
 
 type tokenType = {
   token: string;
@@ -127,26 +127,39 @@ export const login = catchAsync(async (req, res, next) => {
   createSignIn(logInUser, res, 200);
 });
 
-const googleClient = new OAuth2Client();
-
 export const googleAuth = catchAsync(async (req, res, next) => {
-  const credential = req.body?.credential;
+  const code = req.body?.code;
   const clientId = process.env.GOOGLE_CLIENT_ID;
-  if (!clientId)
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  if (!clientId || !clientSecret)
     return next(new AppError("Google sign-in is not configured", 503));
-  if (typeof credential !== "string" || !credential) {
-    return next(new AppError("Google credential is required", 400));
+  if (req.get("X-Requested-With") !== "XMLHttpRequest") {
+    return next(
+      new AppError("Google sign-in request could not be verified", 403),
+    );
+  }
+  if (typeof code !== "string" || !code) {
+    return next(new AppError("Google authorization code is required", 400));
   }
 
   let payload;
   try {
+    const googleClient = new OAuth2Client(
+      clientId,
+      clientSecret,
+      getFrontendOrigin(),
+    );
+    const { tokens } = await googleClient.getToken({ code });
+    if (!tokens.id_token) throw new Error("Google did not return an ID token");
     const ticket = await googleClient.verifyIdToken({
-      idToken: credential,
+      idToken: tokens.id_token,
       audience: clientId,
     });
     payload = ticket.getPayload();
   } catch {
-    return next(new AppError("Google credential is invalid or expired", 401));
+    return next(
+      new AppError("Google authorization code is invalid or expired", 401),
+    );
   }
 
   if (!payload?.sub || !payload.email || !payload.email_verified) {

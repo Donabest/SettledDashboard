@@ -41,7 +41,7 @@ const corsOptions: CorsOptions = {
     return callback(new Error("Blocked by CORS Policy"));
   },
   methods: ["POST", "PATCH", "GET", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
   optionsSuccessStatus: 200,
   credentials: true,
 };
