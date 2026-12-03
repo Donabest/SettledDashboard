@@ -4,7 +4,11 @@ import { SquareArrowRightEnter, UserPlus } from "lucide-react";
 import { cn } from "../lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FcGoogle } from "react-icons/fc";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import GoogleSignInButton from "./GoogleSignInButton";
+import { googleAuthRequest } from "../services/authApi";
+import { saveAuthSession } from "../services/authSessions";
 
 const tabs = [
   { href: "/login", label: "Log in", icon: UserPlus },
@@ -13,7 +17,24 @@ const tabs = [
 
 function AuthHeader({ isSignUp }: { isSignUp: boolean }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [googleError, setGoogleError] = useState("");
+  const [googleLoading, setGoogleLoading] = useState(false);
   const activeIndex = pathname.startsWith("/signup") ? 1 : 0;
+
+  async function handleGoogleCredential(credential: string) {
+    setGoogleLoading(true);
+    setGoogleError("");
+    try {
+      const response = await googleAuthRequest(credential);
+      saveAuthSession(response.token, response.user);
+      router.replace("/");
+    } catch (error) {
+      setGoogleError(error instanceof Error ? error.message : "Google sign-in failed.");
+    } finally {
+      setGoogleLoading(false);
+    }
+  }
 
   return (
     <>
@@ -45,13 +66,17 @@ function AuthHeader({ isSignUp }: { isSignUp: boolean }) {
             : "Pick up where your invoices left off."}
         </p>
       </div>
-      <button className="flex justify-center items-center gap-4 border border-border w-full p-3 cursor-pointer hover:bg-border/20 transition-all duration-200 ease-in-out">
-        <FcGoogle size={25} />
-        <span>Continue with Google</span>
-      </button>
-      <div className="divider" role="separator">
-        <span className="text-sm text-white/70">or use email</span>
-      </div>
+      {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && (
+        <>
+          <div className={googleLoading ? "pointer-events-none opacity-50" : ""} aria-busy={googleLoading}>
+            <GoogleSignInButton onCredential={handleGoogleCredential} />
+          </div>
+          {googleError && <p role="alert" className="mt-2 text-sm text-red-400">{googleError}</p>}
+          <div className="divider" role="separator">
+            <span className="text-sm text-white/70">or use email</span>
+          </div>
+        </>
+      )}
     </>
   );
 }

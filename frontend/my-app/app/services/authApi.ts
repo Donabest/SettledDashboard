@@ -19,6 +19,15 @@ export async function AuthRequest(
   });
 }
 
+export async function googleAuthRequest(credential: string) {
+  return apiFetch<AuthResponse>("users/google", {
+    method: "POST",
+    body: JSON.stringify({ credential }),
+    auth: false,
+    credentials: "include",
+  });
+}
+
 export async function logOut() {
   return apiFetch<logOutResponse>("users/logout", {
     method: "POST",
