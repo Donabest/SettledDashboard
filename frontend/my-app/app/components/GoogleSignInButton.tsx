@@ -1,17 +1,21 @@
 "use client";
 
-import Script from "next/script";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { FcGoogle } from "react-icons/fc";
 
-type CredentialResponse = { credential: string };
+type CodeResponse = { code?: string; error?: string };
+type CodeClient = { requestCode(): void };
 type GoogleIdentity = {
   accounts: {
-    id: {
-      initialize(options: {
+    oauth2: {
+      initCodeClient(options: {
         client_id: string;
-        callback: (response: CredentialResponse) => void;
-      }): void;
-      renderButton(element: HTMLElement, options: Record<string, unknown>): void;
+        scope: string;
+        ux_mode: "popup";
+        redirect_uri: string;
+        callback: (response: CodeResponse) => void;
+        error_callback: (error: { type: string }) => void;
+      }): CodeClient;
     };
   };
 };
@@ -22,43 +26,112 @@ declare global {
   }
 }
 
+function loadGoogleIdentity(): Promise<void> {
+  if (window.google) return Promise.resolve();
+
+  return new Promise((resolve, reject) => {
+    let script = document.querySelector<HTMLScriptElement>(
+      'script[src="https://accounts.google.com/gsi/client"]',
+    );
+
+    if (!script) {
+      script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+    }
+
+    const cleanup = () => {
+      script?.removeEventListener("load", handleLoad);
+      script?.removeEventListener("error", handleError);
+    };
+    const handleLoad = () => {
+      cleanup();
+      if (window.google) resolve();
+      else reject(new Error("Google sign-in could not load."));
+    };
+    const handleError = () => {
+      cleanup();
+      reject(new Error("Google sign-in could not load."));
+    };
+
+    script.addEventListener("load", handleLoad, { once: true });
+    script.addEventListener("error", handleError, { once: true });
+    if (!script.parentElement) document.head.appendChild(script);
+  });
+}
+
 export default function GoogleSignInButton({
-  onCredential,
+  onAuthorizationCode,
+  onError,
 }: {
-  onCredential: (credential: string) => void;
+  onAuthorizationCode: (code: string) => void;
+  onError: (message: string) => void;
 }) {
-  const buttonRef = useRef<HTMLDivElement>(null);
-  const callbackRef = useRef(onCredential);
-  callbackRef.current = onCredential;
+  const codeClientRef = useRef<CodeClient | null>(null);
+  const onCodeRef = useRef(onAuthorizationCode);
+  const onErrorRef = useRef(onError);
+  const [ready, setReady] = useState(false);
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
-  function renderGoogleButton() {
-    if (!clientId || !buttonRef.current || !window.google) return;
-    buttonRef.current.replaceChildren();
-    window.google.accounts.id.initialize({
-      client_id: clientId,
-      callback: ({ credential }) => callbackRef.current(credential),
-    });
-    window.google.accounts.id.renderButton(buttonRef.current, {
-      type: "standard",
-      theme: "outline",
-      size: "large",
-      shape: "rectangular",
-      text: "continue_with",
-      width: buttonRef.current.clientWidth,
-    });
-  }
+  useEffect(() => {
+    onCodeRef.current = onAuthorizationCode;
+  }, [onAuthorizationCode]);
+
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
+
+  useEffect(() => {
+    if (!clientId) return;
+    let cancelled = false;
+
+    loadGoogleIdentity()
+      .then(() => {
+        if (cancelled || !window.google) return;
+        codeClientRef.current = window.google.accounts.oauth2.initCodeClient({
+          client_id: clientId,
+          scope: "openid email profile",
+          ux_mode: "popup",
+          redirect_uri: window.location.origin,
+          callback: ({ code, error }) => {
+            if (code) onCodeRef.current(code);
+            else if (error)
+              onErrorRef.current("Google sign-in was not completed.");
+          },
+          error_callback: () => {
+            onErrorRef.current("Google sign-in popup could not be opened.");
+          },
+        });
+        setReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          onErrorRef.current(
+            "Google sign-in is unavailable. Refresh to try again.",
+          );
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      codeClientRef.current = null;
+    };
+  }, [clientId]);
 
   if (!clientId) return null;
 
   return (
-    <>
-      <Script
-        src="https://accounts.google.com/gsi/client"
-        strategy="afterInteractive"
-        onLoad={renderGoogleButton}
-      />
-      <div ref={buttonRef} className="flex min-h-11 w-full justify-center" />
-    </>
+    <button
+      type="button"
+      disabled={!ready}
+      onClick={() => codeClientRef.current?.requestCode()}
+      className="flex w-full items-center justify-center gap-3 border border-border bg-main px-4 py-3 text-sm text-white transition-colors cursor-pointer hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <span className="flex size-7 items-center justify-center p-1">
+        <FcGoogle size={20} />
+      </span>
+      <span>Continue with Google</span>
+    </button>
   );
 }

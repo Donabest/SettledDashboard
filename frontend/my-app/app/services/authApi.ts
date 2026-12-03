@@ -19,12 +19,13 @@ export async function AuthRequest(
   });
 }
 
-export async function googleAuthRequest(credential: string) {
+export async function googleAuthRequest(code: string) {
   return apiFetch<AuthResponse>("users/google", {
     method: "POST",
-    body: JSON.stringify({ credential }),
+    body: JSON.stringify({ code }),
     auth: false,
     credentials: "include",
+    headers: { "X-Requested-With": "XMLHttpRequest" },
   });
 }
 

@@ -22,11 +22,11 @@ function AuthHeader({ isSignUp }: { isSignUp: boolean }) {
   const [googleLoading, setGoogleLoading] = useState(false);
   const activeIndex = pathname.startsWith("/signup") ? 1 : 0;
 
-  async function handleGoogleCredential(credential: string) {
+  async function handleGoogleAuthorizationCode(code: string) {
     setGoogleLoading(true);
     setGoogleError("");
     try {
-      const response = await googleAuthRequest(credential);
+      const response = await googleAuthRequest(code);
       saveAuthSession(response.token, response.user);
       router.replace("/");
     } catch (error) {
@@ -68,10 +68,20 @@ function AuthHeader({ isSignUp }: { isSignUp: boolean }) {
       </div>
       {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && (
         <>
-          <div className={googleLoading ? "pointer-events-none opacity-50" : ""} aria-busy={googleLoading}>
-            <GoogleSignInButton onCredential={handleGoogleCredential} />
+          <div
+            className={googleLoading ? "pointer-events-none opacity-50" : ""}
+            aria-busy={googleLoading}
+          >
+            <GoogleSignInButton
+              onAuthorizationCode={handleGoogleAuthorizationCode}
+              onError={setGoogleError}
+            />
           </div>
-          {googleError && <p role="alert" className="mt-2 text-sm text-red-400">{googleError}</p>}
+          {googleError && (
+            <p role="alert" className="mt-2 text-sm text-red-400">
+              {googleError}
+            </p>
+          )}
           <div className="divider" role="separator">
             <span className="text-sm text-white/70">or use email</span>
           </div>
