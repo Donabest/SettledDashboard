@@ -14,7 +14,14 @@ export async function processFailedPayment(event: any) {
         reference,
       },
       include: {
-        invoice: { select: { id: true, slug: true, userId: true, businessSnapshot: true } },
+        invoice: {
+          select: {
+            id: true,
+            slug: true,
+            userId: true,
+            businessSnapshot: true,
+          },
+        },
       },
     });
 
@@ -43,7 +50,10 @@ export async function processFailedPayment(event: any) {
           userId: payment.invoice.userId,
           type: "PAYMENT_FAILED",
           description: `Payment failed for invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}.`,
-          metadata: { invoiceId: payment.invoice.id, invoiceSlug: payment.invoice.slug },
+          metadata: {
+            invoiceId: payment.invoice.id,
+            invoiceSlug: payment.invoice.slug,
+          },
         },
         tx,
       );

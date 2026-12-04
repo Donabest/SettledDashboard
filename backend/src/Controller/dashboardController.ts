@@ -124,12 +124,13 @@ export const getDashboardReport = catchAsync(async (req, res) => {
   }
 
   const now = new Date();
-  const start = result.data.startDate ?? new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
-  const end = result.data.endDate ?? new Date(Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate(),
-  ));
+  const start =
+    result.data.startDate ?? new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
+  const end =
+    result.data.endDate ??
+    new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    );
   if (start > end) {
     throw new AppError("End date must be on or after the start date", 400);
   }

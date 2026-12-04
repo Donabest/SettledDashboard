@@ -68,7 +68,10 @@ export const initializeTransaction = async (
     );
   }
 
-  const safeInvoiceRef = (invoice.invRef || invoice.slug).replace(/[^a-zA-Z0-9-]/g, "-");
+  const safeInvoiceRef = (invoice.invRef || invoice.slug).replace(
+    /[^a-zA-Z0-9-]/g,
+    "-",
+  );
   const reference = `SETTLED-${safeInvoiceRef}-${nanoid(15)}`;
   const currency = bussiness.currency;
   const email = invoice.client.email;

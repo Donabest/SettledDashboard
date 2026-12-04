@@ -5,12 +5,15 @@ import { catchAsync } from "../utils/catchAsync.ts";
 import type { paramId } from "../lib/type.ts";
 import AppError from "../utils/appError.ts";
 
-async function normalizeInvoiceActionUrls<T extends { actionUrl: string | null; referenceId: string | null }>(
-  notifications: T[],
-  userId: string,
-) {
+async function normalizeInvoiceActionUrls<
+  T extends { actionUrl: string | null; referenceId: string | null },
+>(notifications: T[], userId: string) {
   const legacyIds = notifications
-    .filter((item) => item.actionUrl?.startsWith("/Invoices/") && !item.actionUrl.startsWith("/Invoices/public/"))
+    .filter(
+      (item) =>
+        item.actionUrl?.startsWith("/Invoices/") &&
+        !item.actionUrl.startsWith("/Invoices/public/"),
+    )
     .map((item) => item.referenceId)
     .filter((id): id is string => Boolean(id));
   if (legacyIds.length === 0) return notifications;
@@ -19,7 +22,9 @@ async function normalizeInvoiceActionUrls<T extends { actionUrl: string | null; 
     where: { userId, id: { in: legacyIds } },
     select: { id: true, slug: true },
   });
-  const slugById = new Map(invoices.map((invoice) => [invoice.id, invoice.slug]));
+  const slugById = new Map(
+    invoices.map((invoice) => [invoice.id, invoice.slug]),
+  );
   return notifications.map((item) => {
     const slug = item.referenceId ? slugById.get(item.referenceId) : undefined;
     return slug
@@ -42,7 +47,10 @@ export const getAllInvoiceNotications = catchAsync(
       prisma.notification.count({ where }),
     ]);
 
-    const normalizedNotifications = await normalizeInvoiceActionUrls(notification, req.user.id);
+    const normalizedNotifications = await normalizeInvoiceActionUrls(
+      notification,
+      req.user.id,
+    );
     res.status(200).json({
       status: "success",
       length: notification.length,
@@ -66,7 +74,10 @@ export const getUnreadInvoiceNotification = catchAsync(
       prisma.notification.count({ where }),
     ]);
 
-    const normalizedNotifications = await normalizeInvoiceActionUrls(unreadNotification, req.user.id);
+    const normalizedNotifications = await normalizeInvoiceActionUrls(
+      unreadNotification,
+      req.user.id,
+    );
     res.status(200).json({
       status: "success",
       length: unreadNotification.length,

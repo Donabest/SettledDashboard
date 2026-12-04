@@ -42,7 +42,9 @@ export const sendPaymentConfirmationEmail = async (
     currency: business.currency,
     total: invoice.total,
     paidAt: invoice.paidAt?.toLocaleString(),
-    invoiceUrl: getFrontendUrl(`/Invoices/public/${encodeURIComponent(invoice.slug)}`),
+    invoiceUrl: getFrontendUrl(
+      `/Invoices/public/${encodeURIComponent(invoice.slug)}`,
+    ),
   };
 
   await new Email({

@@ -186,7 +186,9 @@ export async function getReportData(
     year: "numeric",
     timeZone: "UTC",
   });
-  const monthCursor = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1));
+  const monthCursor = new Date(
+    Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1),
+  );
   const finalMonth = new Date(
     Date.UTC(endInclusive.getUTCFullYear(), endInclusive.getUTCMonth(), 1),
   );

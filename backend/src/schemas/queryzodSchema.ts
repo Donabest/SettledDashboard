@@ -54,13 +54,9 @@ export const safeInvoicePaymentOptionsQuery = safeAPIquery.extend({
 
 export const safeActivityQuery = safeAPIquery.extend({
   sort: z.enum(["NEWEST", "OLDEST"]).optional(),
-  type: z.enum([
-    "PAYMENT",
-    "INVOICE",
-    "REMINDER",
-    "CLIENT",
-    "ACCOUNT",
-  ]).optional(),
+  type: z
+    .enum(["PAYMENT", "INVOICE", "REMINDER", "CLIENT", "ACCOUNT"])
+    .optional(),
   date: z.enum(["TODAY", "YESTERDAY", "EARLIER"]).optional(),
   search: z.string().trim().max(50).optional(),
 });

@@ -225,7 +225,10 @@ export const recordPayment = catchAsync(
                       userId: req.user.id,
                       type: "PAYMENT_PAID",
                       description: `Invoice ${label} has been fully paid.`,
-                      metadata: { invoiceId: invoice.id, invoiceSlug: invoice.slug },
+                      metadata: {
+                        invoiceId: invoice.id,
+                        invoiceSlug: invoice.slug,
+                      },
                     },
                     prisma,
                   ),
@@ -313,7 +316,10 @@ export const recordPayment = catchAsync(
               userId: req.user.id,
               type: "PAYMENT_RECEIVED",
               description: `Received payment for invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}`,
-              metadata: { invoiceId: updatedInvoice.id, invoiceSlug: updatedInvoice.slug },
+              metadata: {
+                invoiceId: updatedInvoice.id,
+                invoiceSlug: updatedInvoice.slug,
+              },
             },
             tx,
           );
@@ -355,55 +361,55 @@ export const getAllPayment = catchAsync(async (req: Request, res, next) => {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const [payment, total, totalReceived, thisMonth, largest] =
     await prisma.$transaction([
-    prisma.payment.findMany({
-      where,
-      ...query.prismaPage(),
-      orderBy,
-      include: {
-        invoice: {
-          select: {
-            id: true,
-            title: true,
-            number: true,
-            invRef: true,
-            status: true,
-            total: true,
-            dueDate: true,
-            clientSnapshot: true,
-            businessSnapshot: true,
+      prisma.payment.findMany({
+        where,
+        ...query.prismaPage(),
+        orderBy,
+        include: {
+          invoice: {
+            select: {
+              id: true,
+              title: true,
+              number: true,
+              invRef: true,
+              status: true,
+              total: true,
+              dueDate: true,
+              clientSnapshot: true,
+              businessSnapshot: true,
+            },
+          },
+          paymentSchedule: {
+            select: {
+              id: true,
+              description: true,
+              percentage: true,
+              dueDate: true,
+            },
           },
         },
-        paymentSchedule: {
-          select: {
-            id: true,
-            description: true,
-            percentage: true,
-            dueDate: true,
-          },
+      }),
+      prisma.payment.count({ where }),
+      prisma.payment.aggregate({
+        where: { userId: req.user.id, status: "SUCCESS" },
+        _sum: { amount: true },
+        _avg: { amount: true },
+        _count: { _all: true },
+      }),
+      prisma.payment.aggregate({
+        where: {
+          userId: req.user.id,
+          status: "SUCCESS",
+          createdAt: { gte: monthStart },
         },
-      },
-    }),
-    prisma.payment.count({ where }),
-    prisma.payment.aggregate({
-      where: { userId: req.user.id, status: "SUCCESS" },
-      _sum: { amount: true },
-      _avg: { amount: true },
-      _count: { _all: true },
-    }),
-    prisma.payment.aggregate({
-      where: {
-        userId: req.user.id,
-        status: "SUCCESS",
-        createdAt: { gte: monthStart },
-      },
-      _sum: { amount: true },
-      _count: { _all: true },
-    }),
-    prisma.payment.findFirst({
-      where: { userId: req.user.id, status: "SUCCESS" },
-      orderBy: { amount: "desc" },
-      select: { amount: true, invoice: { select: { clientSnapshot: true } } },
-    }),
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+      prisma.payment.findFirst({
+        where: { userId: req.user.id, status: "SUCCESS" },
+        orderBy: { amount: "desc" },
+        select: { amount: true, invoice: { select: { clientSnapshot: true } } },
+      }),
     ]);
 
   const largestClient = largest?.invoice.clientSnapshot as

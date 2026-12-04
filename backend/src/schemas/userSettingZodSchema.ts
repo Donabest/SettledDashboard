@@ -7,7 +7,10 @@ export const safeSettingUpdate = z
     businessPhone: z.string().optional(),
     businessAddress: z.string().optional(),
     logoUrl: z.string().optional(),
-    currency: z.string().regex(/^[A-Z]{3}$/, "Currency must be a 3-letter ISO code").optional(),
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/, "Currency must be a 3-letter ISO code")
+      .optional(),
     invoicePrefix: z.string().max(12).optional(),
     defaultTaxRate: z.float32().min(0).max(100).optional(),
     defaultNotes: z.string().max(2000).optional(),

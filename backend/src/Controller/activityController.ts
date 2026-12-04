@@ -11,25 +11,31 @@ export const getAllInvoiceActivity = catchAsync(
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const [activity, total, todayCount, paymentCount] = await prisma.$transaction([
-      prisma.activity.findMany({
-        where,
-        ...pagination,
-        orderBy,
-      }),
-      prisma.activity.count({ where }),
-      prisma.activity.count({
-        where: { userId: req.user.id, createdAt: { gte: today } },
-      }),
-      prisma.activity.count({
-        where: {
-          userId: req.user.id,
-          type: {
-            in: ["PAYMENT_INITIALIZED", "PAYMENT_RECEIVED", "PAYMENT_FAILED", "PAYMENT_PAID"],
+    const [activity, total, todayCount, paymentCount] =
+      await prisma.$transaction([
+        prisma.activity.findMany({
+          where,
+          ...pagination,
+          orderBy,
+        }),
+        prisma.activity.count({ where }),
+        prisma.activity.count({
+          where: { userId: req.user.id, createdAt: { gte: today } },
+        }),
+        prisma.activity.count({
+          where: {
+            userId: req.user.id,
+            type: {
+              in: [
+                "PAYMENT_INITIALIZED",
+                "PAYMENT_RECEIVED",
+                "PAYMENT_FAILED",
+                "PAYMENT_PAID",
+              ],
+            },
           },
-        },
-      }),
-    ]);
+        }),
+      ]);
 
     res.status(200).json({
       status: "success",
