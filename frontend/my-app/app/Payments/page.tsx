@@ -20,7 +20,9 @@ const limit = 10;
 function Page() {
   const [isRecordOpen, setIsRecordOpen] = useState(false);
   const [recordError, setRecordError] = useState("");
-  const [selectedPayment, setSelectedPayment] = useState<PaymentRecord | null>(null);
+  const [selectedPayment, setSelectedPayment] = useState<PaymentRecord | null>(
+    null,
+  );
   const queryClient = useQueryClient();
   const { notify } = useActionFeedback();
   const searchParams = useSearchParams();
@@ -52,7 +54,9 @@ function Page() {
       void queryClient.invalidateQueries({ queryKey: ["payments"] });
       void queryClient.invalidateQueries({ queryKey: ["invoices"] });
       void queryClient.invalidateQueries({ queryKey: ["invoice"] });
-      void queryClient.invalidateQueries({ queryKey: ["payment-invoice-options"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["payment-invoice-options"],
+      });
       notify({
         tone: "success",
         title: "Payment recorded",
@@ -92,7 +96,9 @@ function Page() {
       await recordMutation.mutateAsync({ invoiceId, input, scheduleId });
     } catch (cause) {
       setRecordError(
-        cause instanceof Error ? cause.message : "Couldn’t record this payment.",
+        cause instanceof Error
+          ? cause.message
+          : "Couldn’t record this payment.",
       );
     }
   }
@@ -153,10 +159,17 @@ function Page() {
 
         <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {cards.map((stat) => (
-            <article key={stat.label} className="space-y-1 border border-border/50 px-6 py-3">
+            <article
+              key={stat.label}
+              className="space-y-1 border border-border/50 px-6 py-3"
+            >
               <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-2 font-unbounded">
-                <p className="text-[10px] font-bold uppercase text-muted">{stat.label}</p>
-                <h2 className="text-xs font-bold tracking-wide text-white">{stat.value}</h2>
+                <p className="text-[10px] font-bold uppercase text-muted">
+                  {stat.label}
+                </p>
+                <h2 className="text-xs font-bold tracking-wide text-white">
+                  {stat.value}
+                </h2>
               </div>
               <p className="pt-1 text-xs text-muted">{stat.detail}</p>
             </article>
@@ -166,7 +179,10 @@ function Page() {
         <section className="mt-6 rounded-sm border border-border bg-card p-3">
           <div className="flex flex-col gap-3 md:flex-row">
             <label className="relative flex-1">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+              <Search
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+              />
               <input
                 key={search}
                 defaultValue={search}
@@ -179,7 +195,13 @@ function Page() {
             <div className="flex gap-2">
               <select
                 value={status}
-                onChange={(event) => updateParams((params) => event.target.value ? params.set("status", event.target.value) : params.delete("status"))}
+                onChange={(event) =>
+                  updateParams((params) =>
+                    event.target.value
+                      ? params.set("status", event.target.value)
+                      : params.delete("status"),
+                  )
+                }
                 className="rounded-sm border border-border bg-secondary px-3 py-2 text-xs text-muted outline-none"
                 aria-label="Filter payments by status"
               >
@@ -190,7 +212,11 @@ function Page() {
               </select>
               <select
                 value={date}
-                onChange={(event) => updateParams((params) => event.target.value ? params.set("date", event.target.value) : params.delete("date"))}
+                onChange={(event) =>
+                  updateParams((params) =>
+                    event.target.value ? params.set("date", event.target.value) : params.delete("date"),
+                  )
+                }
                 className="rounded-sm border border-border bg-secondary px-3 py-2 text-xs text-muted outline-none"
                 aria-label="Filter payments by date"
               >
@@ -204,10 +230,14 @@ function Page() {
 
         {isLoading ? (
           <div className="mt-4 border border-border bg-card py-12 text-center text-sm text-muted">
-            <CreditCard size={18} className="mx-auto mb-2 animate-pulse" /> Loading payments…
+            <CreditCard size={18} className="mx-auto mb-2 animate-pulse" />{" "}
+            Loading payments…
           </div>
         ) : error ? (
-          <p role="alert" className="mt-4 border border-border bg-card py-12 text-center text-sm text-red-300">
+          <p
+            role="alert"
+            className="mt-4 border border-border bg-card py-12 text-center text-sm text-red-300"
+          >
             Couldn’t load payments. {error.message}
           </p>
         ) : payments.length > 0 ? (
@@ -216,12 +246,20 @@ function Page() {
           <div className="mt-4 border border-dashed border-border py-12 text-center">
             <CreditCard size={20} className="mx-auto text-muted" />
             <p className="mt-3 text-sm text-white">No payments found</p>
-            <p className="mt-1 text-xs text-muted">Try changing your search or filters.</p>
+            <p className="mt-1 text-xs text-muted">
+              Try changing your search or filters.
+            </p>
           </div>
         )}
 
         {!error && (
-          <NavigationButton meta={meta} page={page} showViewAll={false} isFetching={isFetching} path="payments" />
+          <NavigationButton
+            meta={meta}
+            page={page}
+            showViewAll={false}
+            isFetching={isFetching}
+            path="payments"
+          />
         )}
       </div>
     </div>

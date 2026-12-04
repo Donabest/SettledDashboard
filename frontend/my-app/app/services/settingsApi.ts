@@ -19,6 +19,7 @@ export type UserSettings = {
   bankName: string | null;
   accountName: string | null;
   accountNumber: string | null;
+  paystackConnected: boolean;
   BTCAddress: string | null;
   paymentInstructions: string | null;
   notificationsEnabled: boolean;
@@ -29,8 +30,52 @@ export type UserSettings = {
 };
 
 export type UserSettingsInput = Partial<
-  Omit<UserSettings, "id" | "userId" | "invoiceNumber">
+  Omit<UserSettings, "id" | "userId" | "invoiceNumber" | "paystackConnected">
 >;
+
+export type PaystackBank = { name: string; code: string };
+export type PaystackAccountInput = { bankCode: string; accountNumber: string };
+
+export async function getPaystackBanks() {
+  const response = await apiFetch<{ data: PaystackBank[] }>(
+    "settings/paystack/banks",
+  );
+  return response.data;
+}
+
+export async function resolvePaystackBankAccount(input: PaystackAccountInput) {
+  const response = await apiFetch<{
+    data: { account_name: string; bank_id: number };
+  }>("settings/paystack/resolve", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return response.data;
+}
+
+export async function connectPaystackAccount(
+  input: PaystackAccountInput & { expectedAccountName: string },
+) {
+  const response = await apiFetch<{
+    data: {
+      bankName: string | null;
+      accountName: string | null;
+      accountNumber: string | null;
+      paystackConnected: boolean;
+    };
+  }>("settings/paystack/connect", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return response.data;
+}
+
+export async function disconnectPaystackAccount() {
+  return apiFetch<{ data: { paystackConnected: boolean } }>(
+    "settings/paystack/connect",
+    { method: "DELETE" },
+  );
+}
 
 export async function getUserSettings() {
   const response = await apiFetch<{
@@ -70,7 +115,8 @@ export async function uploadProfilePhoto(file: File) {
 export async function fetchSettingImage(kind: "profile" | "logo") {
   if (!API_URL) throw new Error("API configuration is missing.");
   const token = getAuthSession();
-  if (!token) throw new Error("Your session has expired. Please sign in again.");
+  if (!token)
+    throw new Error("Your session has expired. Please sign in again.");
 
   const response = await fetch(`${API_URL}/settings/image/${kind}`, {
     headers: { Authorization: `Bearer ${token}` },

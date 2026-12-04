@@ -47,7 +47,7 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   const { getUser, error, refetch } = useUser(token);
-  const { imageUrl: profileImageUrl } = useSettingImage(
+  const { imageUrl: profileImageUrl, isLoading: isProfileImageLoading } = useSettingImage(
     "profile",
     Boolean(getUser?.photo),
     getUser?.updatedAt ?? getUser?.photo ?? "",
@@ -125,9 +125,9 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <main className="flex h-full flex-col overflow-hidden text-white">
-      <Navbar user={getUser} profileImageUrl={profileImageUrl} />
+      <Navbar user={getUser} profileImageUrl={profileImageUrl} isProfileImageLoading={isProfileImageLoading} />
       <section className="flex min-h-0 flex-1 overflow-hidden">
-        <Sidebar user={getUser} profileImageUrl={profileImageUrl} />
+        <Sidebar user={getUser} profileImageUrl={profileImageUrl} isProfileImageLoading={isProfileImageLoading} />
         <Suspense
           fallback={<div aria-busy="true" className="min-w-0 flex-1 bg-main" />}
         >

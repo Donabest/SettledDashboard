@@ -12,6 +12,8 @@ import {
 import InvoicingSettingPreview from "./invoicingSettingPreview";
 import SettingsHeader from "./settingsHeader";
 import InvoiceSettingsField from "./invoiceSettingsField";
+import SearchableSelect from "./searchableSelect";
+import { CalendarDays, Coins } from "lucide-react";
 
 function InvoicingSettings({ activeTab }: prop) {
   const { settings, isLoading } = useUserSettings();
@@ -73,43 +75,52 @@ function InvoicingSettings({ activeTab }: prop) {
                 />
               </InvoiceSettingsField>
               <InvoiceSettingsField label="Default payment terms">
-                <select
-                  value={dueDays}
-                  onChange={(event) =>
+                <SearchableSelect
+                  value={String(dueDays)}
+                  ariaLabel="Default payment terms"
+                  placeholder="Select payment terms"
+                  searchPlaceholder="Search terms..."
+                  icon={CalendarDays}
+                  itemLabel="terms"
+                  options={[
+                    { value: "0", label: "Due on receipt" },
+                    { value: "7", label: "Due within 7 days" },
+                    { value: "14", label: "Due within 14 days" },
+                    { value: "30", label: "Due within 30 days" },
+                    { value: "60", label: "Due within 60 days" },
+                  ]}
+                  onChange={(value) =>
                     setDraft((current) => ({
                       ...current,
-                      defaultPaymentTermDays: Number(event.target.value),
+                      defaultPaymentTermDays: Number(value),
                     }))
                   }
-                  className="input rounded-none"
-                >
-                  <option value={0}>Due on receipt</option>
-                  <option value={7}>Due within 7 days</option>
-                  <option value={14}>Due within 14 days</option>
-                  <option value={30}>Due within 30 days</option>
-                  <option value={60}>Due within 60 days</option>
-                </select>
+                />
               </InvoiceSettingsField>
               <InvoiceSettingsField label="Currency">
-                <select
+                <SearchableSelect
                   value={currency}
-                  onChange={(event) =>
+                  ariaLabel="Invoice currency"
+                  placeholder="Select currency"
+                  searchPlaceholder="Search currencies..."
+                  icon={Coins}
+                  itemLabel="currencies"
+                  options={[
+                    ...currencies.map((item) => ({
+                      value: item.code,
+                      label: `${item.code} — ${item.label}`,
+                    })),
+                    ...(!currencies.some((item) => item.code === currency)
+                      ? [{ value: currency, label: currency }]
+                      : []),
+                  ]}
+                  onChange={(value) =>
                     setDraft((current) => ({
                       ...current,
-                      currency: event.target.value,
+                      currency: value,
                     }))
                   }
-                  className="input rounded-none"
-                >
-                  {currencies.map((item) => (
-                    <option key={item.code} value={item.code}>
-                      {item.code} — {item.label}
-                    </option>
-                  ))}
-                  {!currencies.some((item) => item.code === currency) && (
-                    <option value={currency}>{currency}</option>
-                  )}
-                </select>
+                />
               </InvoiceSettingsField>
               <InvoiceSettingsField label="Default tax rate (%)">
                 <input

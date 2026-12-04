@@ -16,6 +16,7 @@ import {
 } from "../Settings/useUserSettings";
 import SettingsHeader from "./settingsHeader";
 import { useSettingImage } from "../Settings/useSettingImage";
+import PaystackSettlementAccount from "./paystackSettlementAccount";
 
 const businessFields = [
   {
@@ -179,12 +180,20 @@ function BusinessSettings({ activeTab }: prop) {
         </label>
       </div>
 
+      <PaystackSettlementAccount settings={settings} />
+
       {isLoading && !settings ? (
         <div className="mt-6 h-48 animate-pulse bg-white/3" />
       ) : (
         <form onSubmit={submit} className="mt-6">
           <div className="grid gap-4 sm:grid-cols-2">
             {businessFields.map((field) => {
+              if (
+                settings?.paystackConnected &&
+                ["bankName", "accountName", "accountNumber"].includes(field.key)
+              ) {
+                return null;
+              }
               const value = draft[field.key] ?? settings?.[field.key] ?? "";
               return (
                 <label

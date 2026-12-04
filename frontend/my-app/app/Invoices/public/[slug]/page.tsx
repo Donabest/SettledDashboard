@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -68,7 +68,10 @@ export default function PublicInvoicePage() {
             .filter((payment) => payment.status !== "PAID")
             .reduce((sum, payment) => sum + Number(payment.amount), 0)
         : Math.max(0, Number(invoice.total) - paidAmount);
-  const hasOnlinePayments = currency.toUpperCase() === "NGN" && Boolean(API_URL);
+  const hasOnlinePayments =
+    currency.toUpperCase() === "NGN" &&
+    invoice.onlinePaymentAvailable &&
+    Boolean(API_URL);
   const paymentBase = `${API_URL}/payments/initialize/${encodeURIComponent(invoice.id)}/pay`;
 
   return (
@@ -76,7 +79,7 @@ export default function PublicInvoicePage() {
       <div className="mx-auto max-w-4xl">
         <header className="mb-5 flex items-center justify-between border-b border-border pb-4">
           <span className="font-unbounded text-sm font-bold tracking-tight text-white">
-            Sett<span className="text-primary">✓</span>ed
+            Sett<span className="text-primary">âœ“</span>ed
           </span>
           <PublicInvoiceShare title={invoice.title} invoiceRef={invoiceRef} />
         </header>

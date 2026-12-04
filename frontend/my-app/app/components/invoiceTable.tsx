@@ -238,7 +238,7 @@ function InvoiceTable({
                 >
                   <td className="px-5 py-4">
                     <Link
-                      href={`/Invoices/${invoice.id}`}
+                      href={`/Invoices/${encodeURIComponent(invoice.id)}`}
                       className="inline-flex border border-border bg-secondary px-2 py-1 font-mono text-[11px] font-medium text-white/80 transition-colors hover:border-primary/40 hover:text-primary"
                     >
                       {invoice.invRef ||

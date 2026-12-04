@@ -66,44 +66,27 @@ function Page() {
               <select
                 name="All Statuses"
                 id="status"
-                className="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-xs text-muted transition-colors outline-0  hover:bg-white/5 hover:text-white"
-                onChange={(e) => setFilter(e.target.value)}
+                className="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-xs text-muted transition-colors outline-0 hover:bg-white/5 hover:text-white"
+                onChange={(event) => setFilter(event.target.value)}
+                value={searchParams.get("status") ?? ""}
               >
-                <option value="" className="bg-main border-border">
-                  All Statuses
-                </option>
-                <option value="PAID" className="bg-main border-border">
-                  PAID
-                </option>
-                <option value="UNPAID" className="bg-main border-border">
-                  UNPAID
-                </option>
-                <option value="PARTIALLY_PAID" className="bg-main">
-                  PARTIALLY PAID
-                </option>
+                <option value="" className="bg-main border-border">All Statuses</option>
+                <option value="PAID" className="bg-main border-border">PAID</option>
+                <option value="UNPAID" className="bg-main border-border">UNPAID</option>
+                <option value="PARTIALLY_PAID" className="bg-main">PARTIALLY PAID</option>
               </select>
-
               <select
                 name="sortBy"
                 id="sort"
-                className="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-xs text-muted transition-colors outline-0 bg-main hover:bg-white/5 hover:text-white"
-                onChange={(e) => setSortBy(e.target.value)}
+                className="flex items-center gap-2 rounded-sm border border-border bg-main px-3 py-2 text-xs text-muted transition-colors outline-0 hover:bg-white/5 hover:text-white"
+                onChange={(event) => setSortBy(event.target.value)}
+                value={searchParams.get("sort") ?? ""}
               >
-                <option value="" className="bg-main border-border">
-                  Sort By
-                </option>
-                <option value="createdAt" className="bg-main border-border">
-                  created Time
-                </option>
-                <option value="total" className="bg-main border-border">
-                  Total Amount
-                </option>
-                <option value="dueDate" className="bg-main border-border">
-                  Due Date
-                </option>
-                <option value="status" className="bg-main border-border">
-                  status
-                </option>
+                <option value="" className="bg-main border-border">Sort By</option>
+                <option value="createdAt" className="bg-main border-border">Created time</option>
+                <option value="total" className="bg-main border-border">Total Amount</option>
+                <option value="dueDate" className="bg-main border-border">Due Date</option>
+                <option value="status" className="bg-main border-border">Status</option>
               </select>
             </div>
           </div>

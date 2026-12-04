@@ -11,6 +11,7 @@ type props = {
   closeMenu: () => void;
   user?: AccountUser;
   profileImageUrl?: string | null;
+  isProfileImageLoading?: boolean;
 };
 
 const profileMenuList = [
@@ -25,7 +26,13 @@ const profileMenuList = [
     link: "/Settings",
   },
 ];
-function ProfileMenu({ isProfile, closeMenu, user, profileImageUrl }: props) {
+function ProfileMenu({
+  isProfile,
+  closeMenu,
+  user,
+  profileImageUrl,
+  isProfileImageLoading,
+}: props) {
   const { logOutUser, isPending } = useLogOut();
 
   async function handleLogOut() {
@@ -44,6 +51,7 @@ function ProfileMenu({ isProfile, closeMenu, user, profileImageUrl }: props) {
             <ProfileAvatar
               user={user}
               imageUrl={profileImageUrl}
+              isImageLoading={isProfileImageLoading}
               className="h-9 w-9"
             />
             <div className="min-w-0">

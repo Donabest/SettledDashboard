@@ -13,7 +13,7 @@ export type InvoiceQuery = {
 
 export type CreatedInvoiceResponse = {
   status: string;
-  invoices: { id: string };
+  invoices: { id: string; slug: string };
 };
 
 export type UpdateInvoiceInput = {
@@ -90,11 +90,12 @@ export async function deleteInvoice(id: string) {
 }
 
 export async function getInvoiceById(id: string) {
-  return apiFetch<{ status: string; data: invoiceType }>(`invoices/${id}`);
+  return apiFetch<{ status: string; data: invoiceType }>(`invoices/${encodeURIComponent(id)}`);
 }
 
 export type PublicInvoice = Omit<invoiceType, "payments"> & {
   payments: Pick<invoiceType["payments"][number], "id" | "amount" | "status" | "channel">[];
+  onlinePaymentAvailable: boolean;
 };
 
 export async function getPublicInvoiceBySlug(slug: string) {

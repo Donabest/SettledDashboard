@@ -10,9 +10,11 @@ import ProfileAvatar from "./profileAvatar";
 function Navbar({
   user,
   profileImageUrl,
+  isProfileImageLoading = false,
 }: {
   user?: User;
   profileImageUrl?: string | null;
+  isProfileImageLoading?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -63,6 +65,7 @@ function Navbar({
           <ProfileAvatar
             user={user}
             imageUrl={profileImageUrl}
+            isImageLoading={isProfileImageLoading}
             className="h-9 w-9"
           />
           <span className="hidden min-w-0 flex-col items-start sm:flex">
@@ -78,6 +81,7 @@ function Navbar({
           closeMenu={closeMenu}
           user={user}
           profileImageUrl={profileImageUrl}
+          isProfileImageLoading={isProfileImageLoading}
         />
       </div>
     </nav>

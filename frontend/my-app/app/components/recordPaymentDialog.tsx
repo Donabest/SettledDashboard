@@ -12,6 +12,8 @@ import {
   recordPayment,
 } from "../services/paymentApi";
 import type { PaymentInvoiceOption } from "../services/paymentApi";
+import SearchableSelect from "./searchableSelect";
+import { CalendarDays, WalletCards } from "lucide-react";
 
 type PaymentInput = Parameters<typeof recordPayment>[1];
 
@@ -199,19 +201,20 @@ export default function RecordPaymentDialog({
           {selectedInvoice?.splitPayment && (
             <label className="block">
               <span className="label">Installment</span>
-              <select
-                required
+              <SearchableSelect
                 value={scheduleId}
-                onChange={(event) => setScheduleId(event.target.value)}
-                className="input rounded-none border-border outline-none"
-              >
-                <option value="">Select a due installment</option>
-                {pendingSchedules.map((schedule) => (
-                  <option key={schedule.id} value={schedule.id}>
-                    {schedule.description} · {formatMoney(schedule.amount, currency)}
-                  </option>
-                ))}
-              </select>
+                ariaLabel="Select a due installment"
+                placeholder="Select a due installment"
+                searchPlaceholder="Search installments..."
+                icon={CalendarDays}
+                itemLabel="installments"
+                options={pendingSchedules.map((schedule) => ({
+                  value: schedule.id,
+                  label: schedule.description,
+                  description: formatMoney(schedule.amount, currency),
+                }))}
+                onChange={setScheduleId}
+              />
               {pendingSchedules.length === 0 && (
                 <span className="mt-1 block text-[10px] text-muted">
                   There are no pending installments available for this invoice.
@@ -223,24 +226,30 @@ export default function RecordPaymentDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="label">Payment method</span>
-              <select
+              <SearchableSelect
                 value={paymentMethod}
-                onChange={(event) =>
-                  setPaymentMethod(
-                    event.target.value as PaymentInput["paymentMethod"],
-                  )
+                ariaLabel="Payment method"
+                placeholder="Select payment method"
+                searchPlaceholder="Search payment methods..."
+                icon={WalletCards}
+                itemLabel="methods"
+                options={[
+                  { value: "BANK_TRANSFER", label: "Bank transfer" },
+                  { value: "BITCOIN", label: "Bitcoin" },
+                  { value: "CASH", label: "Cash" },
+                  { value: "OTHER", label: "Other" },
+                ]}
+                onChange={(value) =>
+                  setPaymentMethod(value as PaymentInput["paymentMethod"])
                 }
-                className="input rounded-none border-border outline-none"
-              >
-                <option value="BANK_TRANSFER">Bank transfer</option>
-                <option value="BITCOIN">Bitcoin</option>
-                <option value="CASH">Cash</option>
-                <option value="OTHER">Other</option>
-              </select>
+              />
             </label>
             <label className="block">
               <span className="label">
-                Reference <span className="font-normal normal-case text-muted">(optional)</span>
+                Reference{" "}
+                <span className="font-normal normal-case text-muted">
+                  (optional)
+                </span>
               </span>
               <input
                 value={reference}
@@ -251,7 +260,11 @@ export default function RecordPaymentDialog({
             </label>
           </div>
 
-          {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
+          {error && (
+            <p role="alert" className="text-xs text-red-300">
+              {error}
+            </p>
+          )}
           <div className="flex justify-end gap-2 border-t border-border pt-4">
             <button
               type="button"
@@ -263,10 +276,19 @@ export default function RecordPaymentDialog({
             </button>
             <button
               type="submit"
-              disabled={isSaving || isPending || !selectedInvoice || (selectedInvoice.splitPayment && !selectedSchedule)}
+              disabled={
+                isSaving ||
+                isPending ||
+                !selectedInvoice ||
+                (selectedInvoice.splitPayment && !selectedSchedule)
+              }
               className="inline-flex items-center gap-2 bg-primary px-4 py-2 text-xs font-semibold text-secondary hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isSaving ? <Loader size={13} className="animate-spin" /> : <CreditCard size={13} />}
+              {isSaving ? (
+                <Loader size={13} className="animate-spin" />
+              ) : (
+                <CreditCard size={13} />
+              )}
               {isSaving ? "Recording…" : "Record payment"}
             </button>
           </div>

@@ -7,10 +7,12 @@ import { initials } from "../utils/format";
 export default function ProfileAvatar({
   user,
   imageUrl,
+  isImageLoading = false,
   className,
 }: {
   user?: User;
   imageUrl?: string | null;
+  isImageLoading?: boolean;
   className: string;
 }) {
   if (imageUrl) {
@@ -22,6 +24,16 @@ export default function ProfileAvatar({
         height={40}
         unoptimized
         className={`${className} rounded-full object-cover`}
+      />
+    );
+  }
+
+  if (isImageLoading) {
+    return (
+      <span
+        aria-label="Profile photo is loading"
+        role="status"
+        className={`${className} block shrink-0 animate-pulse rounded-full border border-border bg-white/10`}
       />
     );
   }

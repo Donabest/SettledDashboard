@@ -47,9 +47,11 @@ const bottomNavigation = [
 function Sidebar({
   user,
   profileImageUrl,
+  isProfileImageLoading = false,
 }: {
   user?: User;
   profileImageUrl?: string | null;
+  isProfileImageLoading?: boolean;
 }) {
   const pathName = usePathname();
   const unreadNotificationCount = useUnreadNotificationCount();
@@ -123,6 +125,7 @@ function Sidebar({
           <ProfileAvatar
             user={user}
             imageUrl={profileImageUrl}
+            isImageLoading={isProfileImageLoading}
             className="h-9 w-9"
           />
           <div className="min-w-0">

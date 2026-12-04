@@ -8,12 +8,13 @@ export function useSettingImage(
 ) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [resolvedKey, setResolvedKey] = useState<string | null>(null);
+  const requestKey = `${kind}:${version}`;
 
   useEffect(() => {
     if (!enabled) return;
     let active = true;
     let loadedUrl: string | null = null;
-
     fetchSettingImage(kind)
       .then((url) => {
         if (!active) {
@@ -23,10 +24,12 @@ export function useSettingImage(
         loadedUrl = url;
         setImageUrl(url);
         setError(null);
+        setResolvedKey(requestKey);
       })
       .catch((cause: unknown) => {
         if (active) {
           setError(cause instanceof Error ? cause.message : "Image could not be retrieved.");
+          setResolvedKey(requestKey);
         }
       });
 
@@ -34,7 +37,11 @@ export function useSettingImage(
       active = false;
       if (loadedUrl) URL.revokeObjectURL(loadedUrl);
     };
-  }, [enabled, kind, version]);
+  }, [enabled, kind, version, requestKey]);
 
-  return { imageUrl, error };
+  return {
+    imageUrl: enabled && resolvedKey === requestKey ? imageUrl : null,
+    error: resolvedKey === requestKey ? error : null,
+    isLoading: enabled && resolvedKey !== requestKey,
+  };
 }

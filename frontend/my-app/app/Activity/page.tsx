@@ -140,9 +140,9 @@ function formatActivityTime(value: string) {
 function ActivityItem({ activity }: { activity: ActivityRecord }) {
   const config = eventConfig[activity.type];
   const Icon = config.icon;
-  const invoiceId =
-    typeof activity.metadata?.invoiceId === "string"
-      ? activity.metadata.invoiceId
+  const invoiceSlug =
+    typeof activity.metadata?.invoiceSlug === "string"
+      ? activity.metadata.invoiceSlug
       : null;
   const content = (
     <article className="flex gap-3 px-5 py-4 transition-colors hover:bg-white/2.5 sm:gap-4">
@@ -169,10 +169,10 @@ function ActivityItem({ activity }: { activity: ActivityRecord }) {
       </div>
     </article>
   );
-  return invoiceId ? (
+  return invoiceSlug ? (
     <Link
       key={activity.id}
-      href={`/Invoices/${encodeURIComponent(invoiceId)}`}
+      href={`/Invoices/public/${encodeURIComponent(invoiceSlug)}`}
       className="block"
     >
       {content}
