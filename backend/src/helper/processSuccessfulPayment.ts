@@ -19,7 +19,7 @@ export async function processSuccessfulPayment(event: any) {
         reference,
       },
       include: {
-        invoice: { select: { id: true, userId: true, businessSnapshot: true } },
+        invoice: { select: { id: true, slug: true, userId: true, businessSnapshot: true } },
       },
     });
 
@@ -81,6 +81,7 @@ export async function processSuccessfulPayment(event: any) {
             userId: payment.invoice.userId,
             type: ActivityType.PAYMENT_RECEIVED,
             description: `Received payment for ${schedule.description} on invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}`,
+            metadata: { invoiceId: payment.invoice.id, invoiceSlug: payment.invoice.slug },
           },
           tx,
         );
@@ -92,7 +93,7 @@ export async function processSuccessfulPayment(event: any) {
             type: NotificationType.PAYMENT_RECEIVED,
             title: "Payment received",
             message: `Received payment for ${schedule.description} on invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}`,
-            actionUrl: `/Invoices/${payment.invoice.id}`,
+            actionUrl: `/Invoices/public/${payment.invoice.slug}`,
             referenceId: payment.invoice.id,
           },
           tx,
@@ -135,6 +136,7 @@ export async function processSuccessfulPayment(event: any) {
               userId: updatedInvoice.user.id,
               type: ActivityType.PAYMENT_PAID,
               description: `Invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber} has been fully paid.`,
+              metadata: { invoiceId: updatedInvoice.id, invoiceSlug: updatedInvoice.slug },
             },
             tx,
           );
@@ -145,7 +147,7 @@ export async function processSuccessfulPayment(event: any) {
               type: NotificationType.PAYMENT_PAID,
               title: "Payment received",
               message: `Invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber} has been paid.`,
-              actionUrl: `/Invoices/${updatedInvoice.id}`,
+              actionUrl: `/Invoices/public/${updatedInvoice.slug}`,
               referenceId: payment.invoice.id,
             },
             tx,
@@ -158,6 +160,7 @@ export async function processSuccessfulPayment(event: any) {
             email: updatedInvoice.user.email,
           },
           id: updatedInvoice.id,
+          slug: updatedInvoice.slug,
           total: schedule.amount,
           clientSnapshot: updatedInvoice.clientSnapshot,
           businessSnapshot: updatedInvoice.businessSnapshot,
@@ -199,6 +202,7 @@ export async function processSuccessfulPayment(event: any) {
             userId: payment.invoice.userId,
             type: "PAYMENT_RECEIVED",
             description: `Received payment for invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}`,
+            metadata: { invoiceId: updatedInvoice.id, invoiceSlug: updatedInvoice.slug },
           },
           tx,
         );
@@ -209,7 +213,7 @@ export async function processSuccessfulPayment(event: any) {
             type: NotificationType.PAYMENT_PAID,
             title: "Invoice fully paid",
             message: `Invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber} has been fully paid.`,
-            actionUrl: `/Invoices/${updatedInvoice.id}`,
+            actionUrl: `/Invoices/public/${updatedInvoice.slug}`,
             referenceId: payment.invoice.id,
           },
           tx,

@@ -49,7 +49,7 @@ class Email {
   async sendInvoiceEmail(invoice: invoiceEmailType, pdf: Buffer) {
     await this.sendEmail(sendInvoiceEmailTemplate(invoice), [
       {
-        filename: `invoice-${invoice.invoicePrefix}${invoice.invoiceNumber}.pdf`,
+        filename: `invoice-${invoice.invoiceRef}.pdf`,
         content: pdf,
         content_type: "application/pdf",
       },

@@ -142,7 +142,7 @@ export const sendInvoiceEmailTemplate = (invoice: invoiceEmailType) => `
                             <br />
 
                             <strong style="font-size: 16px">
-                                ${invoice.invoicePrefix}-${invoice.invoiceNumber}
+                                ${invoice.invoiceRef}
                             </strong>
                           </td>
 

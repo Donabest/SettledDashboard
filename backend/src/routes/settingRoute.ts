@@ -6,6 +6,11 @@ export const router = express.Router();
 
 router.use(authController.protect);
 
+router.get("/paystack/banks", settingController.getPaystackBanks);
+router.post("/paystack/resolve", settingController.resolvePaystackBankAccount);
+router.post("/paystack/connect", settingController.connectPaystackAccount);
+router.delete("/paystack/connect", settingController.disconnectPaystackAccount);
+
 router
   .route("/")
   .get(settingController.getUserSetting)

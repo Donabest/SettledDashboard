@@ -247,8 +247,8 @@ export const reminderTemplate = (
                   "
                 >
                   ${isOverdue
-                    ? "Please pay securely using the button below."
-                    : "You can pay securely using the button below."}
+                    ? "Please use the payment options on your invoice to settle the balance."
+                    : "You can use the payment options on your invoice to settle the balance."}
                 </p>
                 <table
                   role="presentation"
@@ -278,7 +278,7 @@ export const reminderTemplate = (
                           font-weight: 700;
                           text-decoration: none;
                         "
-                        >Pay invoice&nbsp; →</a
+                        >View invoice and payment options&nbsp; →</a
                       >
                     </td>
                   </tr>

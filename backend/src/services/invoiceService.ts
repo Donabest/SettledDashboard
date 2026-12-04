@@ -168,6 +168,7 @@ export const invoiceService = async (req: Request) => {
         description: `Created invoice ${b.invoicePrefix}${b.invoiceNumber}`,
         metadata: {
           invoiceId: invoice.id,
+          invoiceSlug: invoice.slug,
           invoiceNumber: invoice.number,
           invoicePrefix: b.invoicePrefix,
         },
@@ -180,7 +181,7 @@ export const invoiceService = async (req: Request) => {
         title: "Invoice created",
         type: "INVOICE_CREATED",
         message: `Created invoice ${b.invoicePrefix}${b.invoiceNumber}`,
-        actionUrl: `/Invoices/${invoice.id}`,
+        actionUrl: `/Invoices/public/${invoice.slug}`,
         referenceId: invoice.id,
       },
       prisma,
@@ -426,6 +427,7 @@ export const updateInvoice = async (req: Request<paramId>) => {
         type: "INVOICE_UPDATED",
         metadata: {
           invoiceId: invoiceToUpdate.id,
+          invoiceSlug: invoiceToUpdate.slug,
         },
       },
       tx,

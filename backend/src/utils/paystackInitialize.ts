@@ -1,4 +1,3 @@
-import { prisma } from "../lib/client.ts";
 import AppError from "./appError.ts";
 
 const PAYSTACK_URL = "https://api.paystack.co";
@@ -8,6 +7,7 @@ export async function paystackInitialize(
   amount: number,
   currency: string,
   reference: string,
+  subaccountCode: string,
 ) {
   const res = await fetch(`${PAYSTACK_URL}/transaction/initialize`, {
     method: "POST",
@@ -20,6 +20,8 @@ export async function paystackInitialize(
       amount,
       currency,
       reference,
+      subaccount: subaccountCode,
+      bearer: "subaccount",
     }),
   });
 

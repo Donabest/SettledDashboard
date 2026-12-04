@@ -10,6 +10,13 @@ export const generateInvoicePdf = async (invoiceId: string, userId: string) => {
     },
     include: {
       client: true,
+      user: {
+        select: {
+          userSettings: {
+            select: { paystackSubaccountCode: true },
+          },
+        },
+      },
       items: true,
       payments: true,
       paymentSchedule: {

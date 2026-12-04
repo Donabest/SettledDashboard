@@ -10,11 +10,11 @@ export const initializeTransaction = async (
   scheduleId?: string,
 ) => {
   const invoice = await prisma.invoice.findUnique({
-    where: {
-      id: invoiceId,
-    },
+    where: { id: invoiceId },
     select: {
       id: true,
+      slug: true,
+      invRef: true,
       total: true,
       status: true,
       payments: {
@@ -33,7 +33,7 @@ export const initializeTransaction = async (
           id: true,
           userSettings: {
             select: {
-              currency: true,
+              paystackSubaccountCode: true,
             },
           },
         },
@@ -68,9 +68,17 @@ export const initializeTransaction = async (
     );
   }
 
-  const reference = `SETTLED-${invoice.id}-${nanoid(15)}`;
+  const safeInvoiceRef = (invoice.invRef || invoice.slug).replace(/[^a-zA-Z0-9-]/g, "-");
+  const reference = `SETTLED-${safeInvoiceRef}-${nanoid(15)}`;
   const currency = bussiness.currency;
   const email = invoice.client.email;
+  const subaccountCode = invoice.user.userSettings?.paystackSubaccountCode;
+  if (!subaccountCode) {
+    throw new AppError(
+      "The business has not connected a Paystack settlement account yet.",
+      400,
+    );
+  }
 
   if (scheduleId) {
     const schedule = await prisma.paymentSchedule.findFirst({
@@ -87,7 +95,13 @@ export const initializeTransaction = async (
 
     const amount = schedule.amount.mul(100).toNumber();
 
-    const data = await paystackInitialize(email, amount, currency, reference);
+    const data = await paystackInitialize(
+      email,
+      amount,
+      currency,
+      reference,
+      subaccountCode,
+    );
 
     await prisma.$transaction(async (tx) => {
       const payment = await tx.payment.create({
@@ -107,6 +121,7 @@ export const initializeTransaction = async (
           description: `Initialized payment for invoice ${bussiness.invoicePrefix}${bussiness.invoiceNumber}`,
           metadata: {
             invoiceId: invoice.id,
+            invoiceSlug: invoice.slug,
             paymentId: payment.id,
             paymentScheduleId: schedule.id,
             amount: payment.amount,
@@ -129,7 +144,13 @@ export const initializeTransaction = async (
   }
 
   const amount = outstandingBalance.mul(100).toNumber();
-  const data = await paystackInitialize(email, amount, currency, reference);
+  const data = await paystackInitialize(
+    email,
+    amount,
+    currency,
+    reference,
+    subaccountCode,
+  );
 
   await prisma.$transaction(async (tx) => {
     const newPayment = await tx.payment.create({
@@ -146,9 +167,10 @@ export const initializeTransaction = async (
       {
         userId: invoice.user.id,
         type: "PAYMENT_INITIALIZED",
-        description: `Initialized payment for invoice ${invoice.id}`,
+        description: `Initialized payment for invoice ${invoice.invRef || invoice.slug}`,
         metadata: {
           invoiceId: invoice.id,
+          invoiceSlug: invoice.slug,
           paymentId: newPayment.id,
           amount: newPayment.amount,
         },

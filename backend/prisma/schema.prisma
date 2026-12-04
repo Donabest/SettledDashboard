@@ -186,6 +186,8 @@ model UserSettings {
   bankName            String?
   accountName         String?
   accountNumber       String?
+  bankCode            String?
+  paystackSubaccountCode String? @unique
   BTCAddress          String?
   paymentInstructions String?  @default("send a screenshot after the payment is made")
   updatedAt           DateTime @updatedAt

@@ -22,6 +22,7 @@ export const selectInvoice = {
     total: true,
     paidAt: true,
     id: true,
+    slug: true,
     businessSnapshot: true,
     clientSnapshot: true,
   },

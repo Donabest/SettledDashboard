@@ -8,6 +8,16 @@ import multer from "multer";
 import { activityLog } from "../services/activityLog.ts";
 import { safeUserSelect } from "../helper/userSelect.ts";
 import type { Request } from "express";
+import {
+  deactivatePaystackSubaccount,
+  listPaystackBanks,
+  resolvePaystackAccount,
+  savePaystackSubaccount,
+} from "../services/paystackAccountService.ts";
+import {
+  connectPaystackAccountSchema,
+  paystackBankAccountSchema,
+} from "../schemas/paystackAccountSchema.ts";
 
 export const getUserSetting = catchAsync(async (req, res) => {
   const userSetting = await prisma.userSettings.upsert({
@@ -16,9 +26,14 @@ export const getUserSetting = catchAsync(async (req, res) => {
     update: {},
   });
 
+  const { paystackSubaccountCode, ...safeSettings } = userSetting;
+
   res.status(200).json({
     status: "success",
-    userSetting,
+    userSetting: {
+      ...safeSettings,
+      paystackConnected: Boolean(paystackSubaccountCode),
+    },
   });
 });
 
@@ -26,6 +41,32 @@ export const updateUserSetting = catchAsync(async (req, res, next) => {
   const result = safeSettingUpdate.safeParse(req.body);
   if (!result.success)
     return next(new AppError(result.error.issues[0].message, 400));
+
+  const currentSetting = await prisma.userSettings.findUnique({
+    where: { userId: req.user.id },
+    select: {
+      paystackSubaccountCode: true,
+      bankName: true,
+      accountName: true,
+      accountNumber: true,
+    },
+  });
+  if (
+    currentSetting?.paystackSubaccountCode &&
+    ((result.data.bankName !== undefined &&
+      result.data.bankName !== currentSetting.bankName) ||
+      (result.data.accountName !== undefined &&
+        result.data.accountName !== currentSetting.accountName) ||
+      (result.data.accountNumber !== undefined &&
+        result.data.accountNumber !== currentSetting.accountNumber))
+  ) {
+    return next(
+      new AppError(
+        "Reconnect your Paystack settlement account before changing these bank details.",
+        409,
+      ),
+    );
+  }
 
   const userSetting = await prisma.$transaction(async (tx) => {
     const userSettingToUpdate = await tx.userSettings.update({
@@ -44,10 +85,143 @@ export const updateUserSetting = catchAsync(async (req, res, next) => {
 
     return userSettingToUpdate;
   });
+  const { paystackSubaccountCode, ...safeSettings } = userSetting;
   res.status(200).json({
     status: "success",
-    data: userSetting,
+    data: {
+      ...safeSettings,
+      paystackConnected: Boolean(paystackSubaccountCode),
+    },
   });
+});
+
+export const getPaystackBanks = catchAsync(async (_req, res) => {
+  res.status(200).json({ status: "success", data: await listPaystackBanks() });
+});
+
+export const resolvePaystackBankAccount = catchAsync(async (req, res, next) => {
+  const parsed = paystackBankAccountSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return next(new AppError(parsed.error.issues[0].message, 400));
+  }
+
+  const account = await resolvePaystackAccount(
+    parsed.data.bankCode,
+    parsed.data.accountNumber,
+  );
+  res.status(200).json({ status: "success", data: account });
+});
+
+export const connectPaystackAccount = catchAsync(async (req, res, next) => {
+  const parsed = connectPaystackAccountSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return next(new AppError(parsed.error.issues[0].message, 400));
+  }
+
+  const { bankCode, accountNumber, expectedAccountName } = parsed.data;
+  const [account, banks, user, currentSettings] = await Promise.all([
+    resolvePaystackAccount(bankCode, accountNumber),
+    listPaystackBanks(),
+    prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { name: true, email: true, phone: true },
+    }),
+    prisma.userSettings.findUnique({
+      where: { userId: req.user.id },
+      select: { paystackSubaccountCode: true },
+    }),
+  ]);
+
+  const normalizeName = (value: string) =>
+    value.replace(/\s+/g, "").toLocaleUpperCase();
+  if (
+    normalizeName(account.account_name) !== normalizeName(expectedAccountName)
+  ) {
+    return next(
+      new AppError(
+        "The verified account name changed. Verify the account again before connecting it.",
+        409,
+      ),
+    );
+  }
+  const bank = banks.find((item) => item.code === bankCode);
+  if (!bank) return next(new AppError("Select a valid Nigerian bank", 400));
+  if (!user) return next(new AppError("Account not found", 404));
+
+  const accountName = account.account_name.trim();
+  const setting = await prisma.userSettings.findUnique({
+    where: { userId: req.user.id },
+    select: { businessName: true },
+  });
+  const subaccountCode = await savePaystackSubaccount(
+    {
+      businessName: setting?.businessName?.trim() || user.name,
+      bankCode,
+      accountNumber,
+      email: user.email,
+      name: user.name,
+      phone: user.phone,
+    },
+    currentSettings?.paystackSubaccountCode,
+  );
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const userSetting = await tx.userSettings.upsert({
+      where: { userId: req.user.id },
+      create: {
+        userId: req.user.id,
+        bankCode,
+        bankName: bank.name,
+        accountName,
+        accountNumber,
+        paystackSubaccountCode: subaccountCode,
+      },
+      update: {
+        bankCode,
+        bankName: bank.name,
+        accountName,
+        accountNumber,
+        paystackSubaccountCode: subaccountCode,
+      },
+    });
+    await activityLog(
+      {
+        userId: req.user.id,
+        type: "SETTINGS_UPDATED",
+        description: "Connected a Paystack settlement account",
+      },
+      tx,
+    );
+    return userSetting;
+  });
+
+  res.status(200).json({
+    status: "success",
+    data: {
+      bankName: updated.bankName,
+      accountName: updated.accountName,
+      accountNumber: updated.accountNumber,
+      paystackConnected: true,
+    },
+  });
+});
+
+export const disconnectPaystackAccount = catchAsync(async (req, res) => {
+  const settings = await prisma.userSettings.findUnique({
+    where: { userId: req.user.id },
+    select: { paystackSubaccountCode: true },
+  });
+
+  if (settings?.paystackSubaccountCode) {
+    await deactivatePaystackSubaccount(settings.paystackSubaccountCode);
+    await prisma.userSettings.update({
+      where: { userId: req.user.id },
+      data: { paystackSubaccountCode: null, bankCode: null },
+    });
+  }
+  res
+    .status(200)
+    .json({ status: "success", data: { paystackConnected: false } });
 });
 
 const allowedTypes = ["image/jpeg", "image/png", "image/webp"];

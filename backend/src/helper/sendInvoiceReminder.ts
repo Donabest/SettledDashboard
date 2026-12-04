@@ -81,6 +81,7 @@ export async function sendInvoiceReminder(
 
         metadata: {
           invoiceId: invoice.id,
+          invoiceSlug: invoice.slug,
           reminderType: overdue ? "OVERDUE" : "BEFORE_DUE",
           automatic: true,
         },
@@ -91,6 +92,7 @@ export async function sendInvoiceReminder(
     // send notification for overdue imvoice
     await notifyInvoiceOverdue(tx, overdue, {
       id: invoice.id,
+      slug: invoice.slug,
       userId: invoice.user.id,
       businessSnapshot: invoice.businessSnapshot,
     });

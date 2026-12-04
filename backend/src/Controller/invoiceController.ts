@@ -56,7 +56,7 @@ export const getInvoice = catchAsync(
     });
 
     if (!invoice)
-      return next(new AppError(`There is no invoice with id: ${id}`, 400));
+      return next(new AppError(`There is no invoice with id: ${id}`, 404));
 
     res.status(200).json({
       status: "success",
@@ -65,49 +65,44 @@ export const getInvoice = catchAsync(
   },
 );
 
-export const deleteInvoice = catchAsync(
-  async (req: Request<paramId>, res) => {
-    const id = req.params.id;
+export const deleteInvoice = catchAsync(async (req: Request<paramId>, res) => {
+  const id = req.params.id;
 
-    await prisma.$transaction(async (tx) => {
-      const invoice = await tx.invoice.findFirst({
-        where: { id, userId: req.user.id },
-      });
+  await prisma.$transaction(async (tx) => {
+    const invoice = await tx.invoice.findFirst({
+      where: { id, userId: req.user.id },
+    });
 
-      if (!invoice) {
-        throw new AppError(`Can't find an invoice with an ID:${id}`, 404);
-      }
+    if (!invoice) {
+      throw new AppError(`Can't find an invoice with an ID:${id}`, 404);
+    }
 
-      if (
-        invoice.status === "PAID" ||
-        invoice.status === "PARTIALLY_PAID"
-      ) {
-        throw new AppError(
-          "Paid or partially paid invoices can't be deleted",
-          409,
-        );
-      }
-
-      const business = invoice.businessSnapshot as BusinessSnapshot;
-      await tx.invoice.delete({
-        where: { id, userId: req.user.id },
-      });
-      await activityLog(
-        {
-          userId: req.user.id,
-          type: "INVOICE_DELETED",
-          description: `Deleted invoice ${business.invoicePrefix}${business.invoiceNumber}`,
-        },
-        tx,
+    if (invoice.status === "PAID" || invoice.status === "PARTIALLY_PAID") {
+      throw new AppError(
+        "Paid or partially paid invoices can't be deleted",
+        409,
       );
-    });
+    }
 
-    res.status(204).json({
-      status: "success",
-      data: null,
+    const business = invoice.businessSnapshot as BusinessSnapshot;
+    await tx.invoice.delete({
+      where: { id, userId: req.user.id },
     });
-  },
-);
+    await activityLog(
+      {
+        userId: req.user.id,
+        type: "INVOICE_DELETED",
+        description: `Deleted invoice ${business.invoicePrefix}${business.invoiceNumber}`,
+      },
+      tx,
+    );
+  });
+
+  res.status(204).json({
+    status: "success",
+    data: null,
+  });
+});
 
 export const getViewInvoice = catchAsync(
   async (req: Request<paramSlug>, res, next) => {
@@ -117,6 +112,13 @@ export const getViewInvoice = catchAsync(
       include: {
         items: true,
         paymentSchedule: { orderBy: { order: "asc" } },
+        user: {
+          select: {
+            userSettings: {
+              select: { paystackSubaccountCode: true },
+            },
+          },
+        },
         payments: {
           where: { status: "SUCCESS" },
           select: { id: true, amount: true, status: true, channel: true },
@@ -147,6 +149,7 @@ export const getViewInvoice = catchAsync(
             description: `Invoice ${business.invoicePrefix}${business.invoiceNumber} was viewed`,
             metadata: {
               invoiceId: invoice.id,
+              invoiceSlug: invoice.slug,
             },
           },
           tx,
@@ -157,7 +160,7 @@ export const getViewInvoice = catchAsync(
             type: "INVOICE_VIEWED",
             title: "Invoice viewed",
             message: `Invoice ${business.invoicePrefix}${business.invoiceNumber} was viewed by your client.`,
-            actionUrl: `/Invoices/${invoice.id}`,
+            actionUrl: `/Invoices/public/${invoice.slug}`,
             referenceId: invoice.id,
           },
           tx,
@@ -165,10 +168,14 @@ export const getViewInvoice = catchAsync(
       }
     });
 
+    const { user, ...publicInvoice } = invoice;
     res.status(200).json({
       status: "success",
       invoice: {
-        ...invoice,
+        ...publicInvoice,
+        onlinePaymentAvailable: Boolean(
+          user.userSettings?.paystackSubaccountCode,
+        ),
         ...(invoice.status !== "PAID" && {
           isOverdue: new Date(invoice.dueDate) < new Date(),
         }),
@@ -239,7 +246,9 @@ export const getPaymentOptions = catchAsync(async (req: Request, res, next) => {
     : undefined;
   const where = {
     userId: req.user.id,
-    status: { in: ["UNPAID", "PARTIALLY_PAID"] as ["UNPAID", "PARTIALLY_PAID"] },
+    status: {
+      in: ["UNPAID", "PARTIALLY_PAID"] as ["UNPAID", "PARTIALLY_PAID"],
+    },
     ...(searchFilter && { AND: [searchFilter] }),
   };
 
@@ -337,12 +346,24 @@ export const sendInvoiceEmailToClient = catchAsync(
 
     const business = invoice.businessSnapshot as BusinessSnapshot;
     const client = invoice.clientSnapshot as clientSnapshot;
+    const invoicePrefix =
+      typeof business.invoicePrefix === "string" &&
+      business.invoicePrefix.trim()
+        ? business.invoicePrefix.trim()
+        : "INV-";
+    const invoiceNumber = String(
+      business.invoiceNumber ?? invoice.number,
+    ).trim();
+    const invoiceRef =
+      invoice.invRef?.trim() ||
+      (invoiceNumber.startsWith(invoicePrefix)
+        ? invoiceNumber
+        : `${invoicePrefix}${invoiceNumber}`);
 
     const emailInvoice = {
       id: invoice.id,
       clientName: client.name,
-      invoiceNumber: business.invoiceNumber,
-      invoicePrefix: business.invoicePrefix,
+      invoiceRef,
       status: invoice.status,
       invoiceTitle: invoice.title,
       total: invoice.total,
@@ -363,7 +384,7 @@ export const sendInvoiceEmailToClient = catchAsync(
     await activityLog(
       {
         userId: req.user.id,
-        description: `${emailInvoice.invoicePrefix}${emailInvoice.invoiceNumber} sent to ${emailInvoice.clientName}`,
+        description: `${emailInvoice.invoiceRef} sent to ${emailInvoice.clientName}`,
         type: "INVOICE_SENT",
       },
       prisma,

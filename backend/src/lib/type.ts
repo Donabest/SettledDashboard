@@ -21,8 +21,7 @@ export interface customHttpError extends Error {
 export type invoiceEmailType = {
   id: string;
   clientName: string;
-  invoiceNumber: string;
-  invoicePrefix: string;
+  invoiceRef: string;
   status: status;
   invoiceTitle: string;
   total: Prisma.Decimal;

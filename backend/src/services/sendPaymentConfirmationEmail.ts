@@ -21,6 +21,7 @@ type invoiceWithUser = {
     email: string;
   };
   id: string;
+  slug: string;
   total: Prisma.Decimal;
   clientSnapshot: JsonValue;
   businessSnapshot: JsonValue;
@@ -41,7 +42,7 @@ export const sendPaymentConfirmationEmail = async (
     currency: business.currency,
     total: invoice.total,
     paidAt: invoice.paidAt?.toLocaleString(),
-    invoiceUrl: getFrontendUrl(`/Invoices/${encodeURIComponent(invoice.id)}`),
+    invoiceUrl: getFrontendUrl(`/Invoices/public/${encodeURIComponent(invoice.slug)}`),
   };
 
   await new Email({

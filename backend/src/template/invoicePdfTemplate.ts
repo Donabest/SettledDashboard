@@ -1,6 +1,9 @@
 import type { invoice } from "../../generated/prisma/client.ts";
 
 type InvoiceWithRelations = invoice & {
+  user: {
+    userSettings: { paystackSubaccountCode: string | null } | null;
+  };
   items: {
     id: string;
     description: string;
@@ -66,6 +69,7 @@ export const invoiceTemplate = (invoice: InvoiceWithRelations) => {
   const canUsePaystack =
     currency.toUpperCase() === "NGN" &&
     invoice.status !== "PAID" &&
+    Boolean(invoice.user.userSettings?.paystackSubaccountCode) &&
     Boolean(apiBaseUrl);
   const paymentLink = (scheduleId?: string) => {
     if (!canUsePaystack) return "";
