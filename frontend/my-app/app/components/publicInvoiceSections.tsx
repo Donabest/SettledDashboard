@@ -260,7 +260,7 @@ export function PublicInvoicePayment({
               ? "This invoice has been paid."
               : hasOnlinePayments
                 ? "Pay securely through Paystack. The payment will settle to the business account."
-                : "Online payment is not set up for this business. Use the payment instructions below or contact the business."}
+                : "Online payment is unavailable for this invoice. Use the payment instructions below or contact the business."}
           </p>
         </div>
         {invoice.status === "PAID" && (

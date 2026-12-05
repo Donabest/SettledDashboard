@@ -17,6 +17,7 @@ import {
 import SettingsHeader from "./settingsHeader";
 import { useSettingImage } from "../Settings/useSettingImage";
 import PaystackSettlementAccount from "./paystackSettlementAccount";
+import { PAYSTACK_ENABLED } from "../config/features";
 
 const businessFields = [
   {
@@ -145,7 +146,7 @@ function BusinessSettings({ activeTab }: prop) {
             <Building2 size={25} />
           )}
         </div>
-        <div className="flex-1">
+        <div className="fslex-1">
           <p className="text-sm font-medium text-white">Business logo</p>
           <p className="mt-1 text-xs text-muted">
             Upload a square logo for invoices and receipts.
@@ -180,7 +181,7 @@ function BusinessSettings({ activeTab }: prop) {
         </label>
       </div>
 
-      <PaystackSettlementAccount settings={settings} />
+      {PAYSTACK_ENABLED && <PaystackSettlementAccount settings={settings} />}
 
       {isLoading && !settings ? (
         <div className="mt-6 h-48 animate-pulse bg-white/3" />

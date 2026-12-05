@@ -12,6 +12,7 @@ import {
 } from "@/app/components/publicInvoiceSections";
 import { API_URL } from "@/app/services/apiFetch";
 import { getPublicInvoiceBySlug } from "@/app/services/invoiceApi";
+import { PAYSTACK_ENABLED } from "@/app/config/features";
 
 export default function PublicInvoicePage() {
   const { slug } = useParams<{ slug: string }>();
@@ -69,6 +70,7 @@ export default function PublicInvoicePage() {
             .reduce((sum, payment) => sum + Number(payment.amount), 0)
         : Math.max(0, Number(invoice.total) - paidAmount);
   const hasOnlinePayments =
+    PAYSTACK_ENABLED &&
     currency.toUpperCase() === "NGN" &&
     invoice.onlinePaymentAvailable &&
     Boolean(API_URL);
