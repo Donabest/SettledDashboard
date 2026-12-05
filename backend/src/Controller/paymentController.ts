@@ -71,7 +71,12 @@ export const handlePaystackWebhook = catchAsync(async (req, res) => {
     .update(req.body)
     .digest("hex");
 
-  if (signature !== hash) {
+  const receivedSignature = Buffer.from(signature, "hex");
+  const expectedSignature = Buffer.from(hash, "hex");
+  if (
+    receivedSignature.length !== expectedSignature.length ||
+    !crypto.timingSafeEqual(receivedSignature, expectedSignature)
+  ) {
     throw new AppError("Invalid Paystack signature", 401);
   }
 
@@ -119,7 +124,19 @@ export const recordPayment = catchAsync(
     if (scheduleId) {
       const scheduleInvoice = await prisma.$transaction(
         async (tx) => {
-          const schedule = await prisma.paymentSchedule.findFirst({
+          await tx.$queryRaw`SELECT "id" FROM "invoice" WHERE "id" = ${invoice.id} FOR UPDATE`;
+          const pendingOnlinePayment = await tx.payment.findFirst({
+            where: { invoiceId: invoice.id, status: "PENDING" },
+            select: { id: true },
+          });
+          if (pendingOnlinePayment) {
+            throw new AppError(
+              "An online payment attempt is still in progress for this invoice.",
+              409,
+            );
+          }
+
+          const schedule = await tx.paymentSchedule.findFirst({
             where: { id: scheduleId, invoiceId },
           });
 
@@ -197,55 +214,48 @@ export const recordPayment = catchAsync(
           const label = `${bussiness.invoicePrefix}${bussiness.invoiceNumber}`;
 
           //Record a full payment on installment payment
-          void Promise.all([
-            activityLog(
+          await activityLog(
+            {
+              userId: req.user.id,
+              type: "PAYMENT_RECEIVED",
+              description: `Received payment for ${schedule.description} on invoice ${label}`,
+              metadata: { invoiceId: invoice.id, invoiceSlug: invoice.slug },
+            },
+            tx,
+          );
+          await createNotication(
+            {
+              userId: req.user.id,
+              type: "PAYMENT_RECEIVED",
+              title: "Payment received",
+              message: `Received payment for ${schedule.description} on invoice ${label}`,
+              actionUrl: `/Invoices/public/${invoice.slug}`,
+              referenceId: invoiceId,
+            },
+            tx,
+          );
+          if (remainingSchedules === 0) {
+            await activityLog(
               {
                 userId: req.user.id,
-                type: "PAYMENT_RECEIVED",
-                description: `Received payment for ${schedule.description} on invoice ${label}`,
+                type: "PAYMENT_PAID",
+                description: `Invoice ${label} has been fully paid.`,
                 metadata: { invoiceId: invoice.id, invoiceSlug: invoice.slug },
               },
-              prisma,
-            ),
-            createNotication(
+              tx,
+            );
+            await createNotication(
               {
                 userId: req.user.id,
-                type: "PAYMENT_RECEIVED",
+                type: "PAYMENT_PAID",
                 title: "Payment received",
-                message: `Received payment for ${schedule.description} on invoice ${label}`,
+                message: `Invoice ${label} has been paid.`,
                 actionUrl: `/Invoices/public/${invoice.slug}`,
                 referenceId: invoiceId,
               },
-              prisma,
-            ),
-            ...(remainingSchedules === 0
-              ? [
-                  activityLog(
-                    {
-                      userId: req.user.id,
-                      type: "PAYMENT_PAID",
-                      description: `Invoice ${label} has been fully paid.`,
-                      metadata: {
-                        invoiceId: invoice.id,
-                        invoiceSlug: invoice.slug,
-                      },
-                    },
-                    prisma,
-                  ),
-                  createNotication(
-                    {
-                      userId: req.user.id,
-                      type: "PAYMENT_PAID",
-                      title: "Payment received",
-                      message: `Invoice ${label} has been paid.`,
-                      actionUrl: `/Invoices/public/${invoice.slug}`,
-                      referenceId: invoiceId,
-                    },
-                    prisma,
-                  ),
-                ]
-              : []),
-          ]).catch(console.error);
+              tx,
+            );
+          }
 
           const inv = {
             user: {
@@ -277,6 +287,18 @@ export const recordPayment = catchAsync(
     } else {
       const inv = await prisma.$transaction(
         async (tx) => {
+          await tx.$queryRaw`SELECT "id" FROM "invoice" WHERE "id" = ${invoice.id} FOR UPDATE`;
+          const pendingOnlinePayment = await tx.payment.findFirst({
+            where: { invoiceId: invoice.id, status: "PENDING" },
+            select: { id: true },
+          });
+          if (pendingOnlinePayment) {
+            throw new AppError(
+              "An online payment attempt is still in progress for this invoice.",
+              409,
+            );
+          }
+
           await tx.payment.create({
             data: {
               userId: req.user.id,

@@ -269,16 +269,14 @@ export const updateInvoice = async (req: Request<paramId>) => {
       existingInvoice.splitPayment &&
       result.data.paymentSchedule === undefined
     ) {
-      await Promise.all(
-        existingInvoice.paymentSchedule.map((schedule) =>
-          tx.paymentSchedule.update({
-            where: { id: schedule.id },
-            data: {
-              amount: newTotal.mul(schedule.percentage).div(100),
-            },
-          }),
-        ),
-      );
+      for (const schedule of existingInvoice.paymentSchedule) {
+        await tx.paymentSchedule.update({
+          where: { id: schedule.id },
+          data: {
+            amount: newTotal.mul(schedule.percentage).div(100),
+          },
+        });
+      }
     }
     const data: any = {
       title: result.data.title ?? existingInvoice.title,

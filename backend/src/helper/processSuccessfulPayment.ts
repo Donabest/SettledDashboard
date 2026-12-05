@@ -36,11 +36,19 @@ export async function processSuccessfulPayment(event: any) {
 
     if (payment.status === "SUCCESS") return;
 
-    if (event.data.amount !== Number(payment.amount) * 100) {
+    const settledAmount = Number(payment.amount.mul(100).toString());
+    if (!Number.isSafeInteger(Number(event.data.amount)) || Number(event.data.amount) !== settledAmount) {
       throw new AppError("Payment amount mismatch", 400);
     }
 
     const bussiness = payment.invoice.businessSnapshot as BusinessSnapshot;
+
+    if (
+      typeof event.data.currency !== "string" ||
+      event.data.currency.toUpperCase() !== bussiness.currency.toUpperCase()
+    ) {
+      throw new AppError("Payment currency mismatch", 400);
+    }
 
     if (bussiness.currency !== "NGN") {
       throw new AppError(
@@ -74,10 +82,6 @@ export async function processSuccessfulPayment(event: any) {
           },
         });
 
-        if (scheduleUpdate.count === 0) {
-          throw new AppError("Payment installment is no longer available", 409);
-        }
-
         const schedule = await tx.paymentSchedule.findUniqueOrThrow({
           where: { id: payment.paymentScheduleId! },
         });
@@ -110,19 +114,18 @@ export async function processSuccessfulPayment(event: any) {
         );
 
         // 3. Find the next installment
-        const nextSchedule = await tx.paymentSchedule.findFirst({
-          where: { invoiceId: payment.invoiceId, status: "ON_HOLD" },
-          orderBy: { order: "asc" },
-        });
-
-        // 4. Activate it
-        if (nextSchedule) {
-          await tx.paymentSchedule.update({
-            where: { id: nextSchedule.id },
-            data: {
-              status: "PENDING",
-            },
+        if (scheduleUpdate.count > 0) {
+          const nextSchedule = await tx.paymentSchedule.findFirst({
+            where: { invoiceId: payment.invoiceId, status: "ON_HOLD" },
+            orderBy: { order: "asc" },
           });
+
+          if (nextSchedule) {
+            await tx.paymentSchedule.update({
+              where: { id: nextSchedule.id },
+              data: { status: "PENDING" },
+            });
+          }
         }
 
         // 5. If there are no remaining unpaid schedules,  invoice becomes PAID.

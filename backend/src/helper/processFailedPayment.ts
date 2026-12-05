@@ -34,15 +34,16 @@ export async function processFailedPayment(event: any) {
     const bussiness = payment.invoice.businessSnapshot as BusinessSnapshot;
 
     await prisma.$transaction(async (tx) => {
-      // 2) update the payment
-      await tx.payment.update({
-        where: { id: payment.id },
+      // A delayed failed event must not overwrite a successful webhook result.
+      const failedPayment = await tx.payment.updateMany({
+        where: { id: payment.id, status: "PENDING" },
         data: {
           status: "FAILED",
           channel: event.data.channel,
           rawPayload: event,
         },
       });
+      if (failedPayment.count === 0) return;
 
       // create an activity
       await activityLog(
