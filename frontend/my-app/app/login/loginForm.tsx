@@ -139,7 +139,7 @@ function LoginForm({ onChange, values }: AuthProps) {
         <p>
           New to Settled ?
           <span className="text-white/80 underline underline-offset-4 hover:text-white">
-            <Link href="/login"> Sign up</Link>
+            <Link href="/signup"> Sign up</Link>
           </span>
         </p>
       </div>

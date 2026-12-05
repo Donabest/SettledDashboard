@@ -69,7 +69,7 @@ function SignupForm({ values, onChange }: AuthProps) {
   }
   return (
     <>
-      <form onSubmit={handleSubmit} noValidate className="space-y-2">
+      <form onSubmit={handleSubmit} noValidate className="w-full space-y-2">
         <FieldWrap
           id="name"
           label="full Name"
@@ -82,7 +82,7 @@ function SignupForm({ values, onChange }: AuthProps) {
             autoComplete="name"
             autoCapitalize="none"
             placeholder="please enter your full Name"
-            className="border border-border p-3 text-sm outline-0 text-muted"
+            className="w-full border border-border p-3 text-sm text-muted outline-0"
             aria-invalid={!!errorFor("name")}
             onBlur={touch("name")}
             onChange={(e) => onChange((v) => ({ ...v, name: e.target.value }))}
@@ -100,7 +100,7 @@ function SignupForm({ values, onChange }: AuthProps) {
             placeholder="please enter your email"
             spellCheck={false}
             aria-invalid={!!errorFor("email")}
-            className="border border-border p-3 text-sm outline-0 text-muted"
+            className="w-full border border-border p-3 text-sm text-muted outline-0"
             onBlur={touch("email")}
             onChange={(e) => onChange((v) => ({ ...v, email: e.target.value }))}
           />
@@ -190,7 +190,7 @@ function SignupForm({ values, onChange }: AuthProps) {
         <p>
           Already have an account ?
           <span className="text-white/80 underline underline-offset-4 hover:text-white">
-            <Link href="/login">Login</Link>
+            <Link href="/login"> Login</Link>
           </span>
         </p>
       </div>

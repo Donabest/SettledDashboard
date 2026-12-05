@@ -82,7 +82,7 @@ function AuthHeader({ isSignUp }: { isSignUp: boolean }) {
       </div>
 
       <div className={cn("space-y-2", isSignUp ? "mb-5" : "mb-8")}>
-        <h2 className=" text-4xl">
+        <h2 className="text-3xl sm:text-4xl ">
           {isSignUp ? "Create your account" : "Log in to Setled"}{" "}
         </h2>
         <p className="text-sm text-muted">

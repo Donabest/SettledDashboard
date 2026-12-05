@@ -6,7 +6,7 @@ const events = [
     sub: "To Adaeze Okafor",
     icon: Send,
     tone: "bg-sky-500/15 text-sky-300",
-    pos: "-top-10 left-10",
+    pos: "top-15 left-10",
     delay: "0s",
   },
   {
@@ -22,7 +22,7 @@ const events = [
     sub: "₦450,000 · Bank transfer",
     icon: BadgeCheck,
     tone: "bg-emerald-500/15 text-emerald-300",
-    pos: "-bottom-0 left-0",
+    pos: "bottom-30 left-4",
     delay: "1.4s",
   },
   {
@@ -30,7 +30,7 @@ const events = [
     sub: "Invoice #0042 is settled",
     icon: BookCheck,
     tone: "bg-amber-400/15 text-amber-300",
-    pos: "-bottom-20 -right-40",
+    pos: "bottom-40 -right-40",
     delay: "2.1s",
   },
 ];
