@@ -28,8 +28,7 @@ import { getFrontendOrigin } from "./utils/frontendUrl.ts";
 export const app: Express = express();
 
 const allowedOrigin = [
-  "http://localhost:2000",
-  "http://localhost:3000",
+  "https://settleddashboard.vercel.app",
   getFrontendOrigin(),
 ].filter((origin): origin is string => Boolean(origin));
 
