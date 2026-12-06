@@ -27,13 +27,16 @@ export function calculateInvoiceTotal(
   );
 
   const decimalTaxRate = new Prisma.Decimal(taxRate);
-  const decimalDiscount = new Prisma.Decimal(discount);
-  const taxTotal = subtotal.mul(decimalTaxRate).div(100);
-  const total = subtotal.add(taxTotal).sub(decimalDiscount);
+  const decimalDiscountRate = new Prisma.Decimal(discount);
+  const discountAmount = subtotal.mul(decimalDiscountRate).div(100);
+  const taxableSubtotal = subtotal.sub(discountAmount);
+  const taxTotal = taxableSubtotal.mul(decimalTaxRate).div(100);
+  const total = taxableSubtotal.add(taxTotal);
 
   return {
     calculatedItems,
     subtotal,
+    discountAmount,
     taxTotal,
     total,
   };

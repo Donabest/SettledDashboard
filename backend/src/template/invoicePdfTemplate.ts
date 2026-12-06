@@ -229,7 +229,7 @@ export const invoiceTemplate = (invoice: InvoiceWithRelations) => {
     <table class="items"><thead><tr><th>#</th><th>Description</th><th class="center">Qty</th><th class="numeric">Unit price</th><th class="numeric">Amount</th></tr></thead><tbody>${itemRows || '<tr><td colspan="5" class="muted">No line items</td></tr>'}</tbody></table>
     <section class="totals">
       <div class="total-line"><span>Subtotal</span><strong>${formatMoney(invoice.subtotal)}</strong></div>
-      ${Number(invoice.discount) ? `<div class="total-line"><span>Discount</span><strong>−${formatMoney(invoice.discount)}</strong></div>` : ""}
+      ${Number(invoice.discount) ? `<div class="total-line"><span>Discount (${text(invoice.discount)}%)</span><strong>−${formatMoney(Number(invoice.subtotal) * Number(invoice.discount) / 100)}</strong></div>` : ""}
       ${Number(invoice.taxTotal) ? `<div class="total-line"><span>Tax (${text(invoice.taxRate)}%)</span><strong>${formatMoney(invoice.taxTotal)}</strong></div>` : ""}
       <div class="total-line final"><span>Total due</span><span>${formatMoney(invoice.total)}</span></div>
     </section>
