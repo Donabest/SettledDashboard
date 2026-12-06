@@ -24,7 +24,7 @@ function RevenueOverview({
   }
 
   return (
-    <article className="min-w-0 border border-border bg-card p-5">
+    <article className="min-w-0 border border-border bg-card p-4 sm:p-5">
       <div>
         <p className="font-unbounded text-[10px] font-bold uppercase tracking-wide text-muted">
           Revenue overview
@@ -94,10 +94,14 @@ function RevenueOverview({
               contentStyle={{
                 background: "#0c0e13",
                 border: "1px solid #343843",
-                borderRadius: 2,
+                borderRadius: 0,
                 color: "#fff",
+                fontSize: 11,
+                lineHeight: 1.4,
+                padding: "6px 8px",
               }}
-              labelStyle={{ color: "#9699a6", marginBottom: 6 }}
+              labelStyle={{ color: "#9699a6", fontSize: 10, marginBottom: 4 }}
+              itemStyle={{ fontSize: 11, padding: 0 }}
             />
             <Area
               type="monotone"
