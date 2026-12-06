@@ -138,8 +138,11 @@ function InvoiceTermsAndConditionSetting({ activeTab }: prop) {
             Add term
           </button>
         </form>
-        <div className="mt-3 flex items-center justify-between gap-4">
-          <p aria-live="polite" className="text-xs text-muted">
+        <div className="mt-3 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <p
+            aria-live="polite"
+            className="min-w-0 wrap-break-word text-xs text-muted"
+          >
             {message}
           </p>
           <button

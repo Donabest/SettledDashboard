@@ -146,7 +146,7 @@ function BusinessSettings({ activeTab }: prop) {
             <Building2 size={25} />
           )}
         </div>
-        <div className="fslex-1">
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-white">Business logo</p>
           <p className="mt-1 text-xs text-muted">
             Upload a square logo for invoices and receipts.

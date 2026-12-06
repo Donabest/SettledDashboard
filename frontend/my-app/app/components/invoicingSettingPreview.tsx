@@ -23,13 +23,15 @@ export default function InvoicingSettingPreview({
       <p className="font-unbounded text-[10px] font-bold uppercase tracking-wider text-muted">
         Invoice preview
       </p>
-      <article className="mt-3 max-w-md border border-border bg-secondary p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-white">{businessName}</p>
-            <p className="mt-1 text-xs text-muted">{businessEmail}</p>
+      <article className="mt-3 w-full max-w-md border border-border bg-secondary p-3 sm:p-5">
+        <div className="flex min-w-0 items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="wrap-break-word text-sm font-semibold text-white">
+              {businessName}
+            </p>
+            <p className="mt-1 break-all text-xs text-muted">{businessEmail}</p>
           </div>
-          <p className="font-mono text-xs text-white">
+          <p className="max-w-[45%] break-all text-right font-mono text-[10px] text-white sm:text-xs">
             {prefix}
             {invoiceNumber || "Next"}
           </p>

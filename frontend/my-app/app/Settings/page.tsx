@@ -44,9 +44,9 @@ function Page() {
           desc="Manage your account, business details, and invoicing preferences."
         />
 
-        <section className="mt-7 grid gap-4 md:grid-cols-[200px_minmax(0,1fr)]">
-          <aside className="h-fit rounded-sm border border-border bg-card p-2">
-            <nav className="flex gap-1 overflow-x-auto md:flex-col">
+        <section className="mt-5 grid min-w-0 gap-3 sm:mt-7 sm:gap-4 md:grid-cols-[200px_minmax(0,1fr)]">
+          <aside className="h-fit min-w-0 rounded-sm border border-border bg-card p-1.5 sm:p-2">
+            <nav className="grid grid-cols-2 gap-1 sm:grid-cols-3 md:flex md:flex-col">
               {settingTabs.map((tab) => {
                 const Icon = tab.icon;
                 return (
@@ -54,14 +54,14 @@ function Page() {
                     key={tab.label}
                     onClick={() => setActiveTab(tab.label)}
                     className={cn(
-                      "flex shrink-0 items-center gap-3 rounded-sm px-3 py-2.5 text-left text-sm transition-colors cursor-pointer",
+                      "flex min-w-0 w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-xs transition-colors cursor-pointer sm:gap-2.5 sm:px-2.5 md:gap-3 md:px-3 md:py-2.5 md:text-sm",
                       activeTab === tab.label
                         ? "bg-white/10 text-white"
                         : "text-muted hover:bg-white/5 hover:text-white",
                     )}
                   >
-                    <Icon size={17} />
-                    {tab.label}
+                    <Icon size={16} className="shrink-0" />
+                    <span className="min-w-0 truncate">{tab.label}</span>
                   </button>
                 );
               })}
