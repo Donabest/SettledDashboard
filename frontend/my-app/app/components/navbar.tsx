@@ -1,11 +1,12 @@
 "use client";
-import { ChevronDown, Menu, Search, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import ProfileMenu from "./profileMenu";
 import { useClickOutside } from "../hooks/useClickOutside";
 import type { User } from "../types/apiResponseType";
 import ProfileAvatar from "./profileAvatar";
+import GlobalSearch from "./globalSearch";
 
 function Navbar({
   user,
@@ -20,19 +21,7 @@ function Navbar({
   isMobileMenuOpen: boolean;
   onMobileMenuToggle: () => void;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    function handleInputSearch(e: KeyboardEvent) {
-      if (e.ctrlKey && e.key === "k") {
-        e.preventDefault();
-        inputRef.current?.focus();
-      }
-    }
-    document.addEventListener("keydown", handleInputSearch);
-    return () => document.removeEventListener("keydown", handleInputSearch);
-  }, []);
   const ref = useClickOutside(closeMenu);
 
   function closeMenu() {
@@ -45,7 +34,9 @@ function Navbar({
         <button
           type="button"
           onClick={onMobileMenuToggle}
-          aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-label={
+            isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"
+          }
           aria-expanded={isMobileMenuOpen}
           aria-controls="dashboard-navigation"
           className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-border text-white transition-colors hover:bg-white/5 md:hidden"
@@ -57,17 +48,7 @@ function Navbar({
             Sett<span className="text-primary">✓</span>ed
           </Link>
         </div>
-        <div className="relative hidden md:block">
-          <input
-            type="text"
-            ref={inputRef}
-            className="w-56 rounded-sm border border-border py-1.5 pl-8 pr-4 outline-0 lg:w-72"
-          />
-          <Search size={18} className="absolute top-2.5 left-3 text-gray-400" />
-          <p className="absolute top-2.5 right-3 text-xs bg-gray-500/20 px-1.5 py-0.5 text-gray-400 rounded-sm backdrop-blur-2xl">
-            Ctrl K
-          </p>
-        </div>
+        <GlobalSearch />
       </div>
       <div className="relative" ref={ref}>
         <button

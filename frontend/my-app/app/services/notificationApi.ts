@@ -33,17 +33,25 @@ export async function getNotifications(
   page: number,
   unreadOnly = false,
   limit = 12,
+  search = "",
 ) {
-  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+  if (search.trim()) params.set("search", search.trim());
   return apiFetch<NotificationResponse>(
     `notifications${unreadOnly ? "/unread" : ""}?${params.toString()}`,
   );
 }
 
 export async function markNotificationAsRead(id: string) {
-  return apiFetch<{ status: string }>(`notifications/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-  });
+  return apiFetch<{ status: string }>(
+    `notifications/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+    },
+  );
 }
 
 export async function markAllNotificationsAsRead() {

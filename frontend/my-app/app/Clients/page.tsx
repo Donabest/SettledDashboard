@@ -197,6 +197,8 @@ function Page() {
               className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
             />
             <input
+              key={search}
+              defaultValue={search}
               onChange={(event) => setSearchFilter(event.target.value)}
               className="w-full rounded-sm border border-border bg-secondary py-2.5 pl-9 pr-3 text-sm outline-none placeholder:text-muted"
               placeholder="Search clients..."
