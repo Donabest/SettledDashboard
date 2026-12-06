@@ -4,6 +4,7 @@ import { prisma } from "../lib/client.ts";
 import { catchAsync } from "../utils/catchAsync.ts";
 import type { paramId } from "../lib/type.ts";
 import AppError from "../utils/appError.ts";
+import { safeNotificationQuery } from "../schemas/queryzodSchema.ts";
 
 async function normalizeInvoiceActionUrls<
   T extends { actionUrl: string | null; referenceId: string | null },
@@ -36,8 +37,30 @@ async function normalizeInvoiceActionUrls<
 export const getAllInvoiceNotications = catchAsync(
   async (req: Request, res) => {
     const query = new APIquery(req);
+    const parsed = safeNotificationQuery.safeParse(req.query);
+    if (!parsed.success) {
+      throw new AppError(parsed.error.issues[0].message, 400);
+    }
 
-    const where = { userId: req.user.id };
+    const where = {
+      userId: req.user.id,
+      ...(parsed.data.search && {
+        OR: [
+          {
+            title: {
+              contains: parsed.data.search,
+              mode: "insensitive" as const,
+            },
+          },
+          {
+            message: {
+              contains: parsed.data.search,
+              mode: "insensitive" as const,
+            },
+          },
+        ],
+      }),
+    };
     const [notification, total] = await prisma.$transaction([
       prisma.notification.findMany({
         where,

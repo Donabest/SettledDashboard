@@ -60,3 +60,7 @@ export const safeActivityQuery = safeAPIquery.extend({
   date: z.enum(["TODAY", "YESTERDAY", "EARLIER"]).optional(),
   search: z.string().trim().max(50).optional(),
 });
+
+export const safeNotificationQuery = safeAPIquery.extend({
+  search: z.string().trim().max(50).optional(),
+});

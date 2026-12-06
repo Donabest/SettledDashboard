@@ -71,6 +71,7 @@ export class APIquery {
             { clientSnapshot: { path: ["name"], string_contains: search } },
             { title: { contains: search, mode: "insensitive" } },
             { invRef: { contains: search, mode: "insensitive" } },
+            { number: { contains: search, mode: "insensitive" } },
           ],
         }
       : null;
@@ -113,6 +114,9 @@ export class APIquery {
             { name: { contains: search, mode: "insensitive" } },
             { email: { contains: search, mode: "insensitive" } },
             { address: { contains: search, mode: "insensitive" } },
+            { phone: { contains: search, mode: "insensitive" } },
+            { city: { contains: search, mode: "insensitive" } },
+            { country: { contains: search, mode: "insensitive" } },
           ],
         }
       : null;
@@ -195,6 +199,14 @@ export class APIquery {
             invoice: {
               clientSnapshot: {
                 path: ["name"],
+                string_contains: search,
+              },
+            },
+          },
+          {
+            invoice: {
+              clientSnapshot: {
+                path: ["email"],
                 string_contains: search,
               },
             },
