@@ -7,7 +7,7 @@ import { formatMoney, initials } from "../utils/format";
 export function TopClientsTable({ report }: { report: ReportData }) {
   return (
     <section className="mt-6 overflow-hidden border border-border bg-card">
-      <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
+      <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-4 sm:gap-4 sm:px-5">
         <div>
           <h2 className="text-sm font-semibold text-white">Top clients</h2>
           <p className="mt-1 text-xs text-muted">
@@ -21,7 +21,50 @@ export function TopClientsTable({ report }: { report: ReportData }) {
           View clients <ArrowUpRight size={13} />
         </Link>
       </div>
-      <div className="overflow-x-auto">
+      <div className="space-y-2 p-2 md:hidden">
+        {report.topClients.length > 0 ? (
+          report.topClients.map((client) => (
+            <article key={client.id} className="border border-border p-3">
+              <div className="flex min-w-0 items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ring-1 ${avatarColor(client.id)}`}
+                  >
+                    {initials(client.name)}
+                  </span>
+                  <span className="truncate text-sm font-medium text-white">
+                    {client.name}
+                  </span>
+                </div>
+                <span className="shrink-0 text-xs text-muted">
+                  {client.share.toFixed(1)}%
+                </span>
+              </div>
+              <div className="mt-3 flex items-end justify-between gap-3 text-xs">
+                <div>
+                  <p className="text-[9px] font-medium uppercase tracking-wide text-muted">
+                    Invoices
+                  </p>
+                  <p className="mt-0.5 text-white/85">{client.invoiceCount}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[9px] font-medium uppercase tracking-wide text-muted">
+                    Collected
+                  </p>
+                  <p className="mt-0.5 font-medium text-white">
+                    {formatMoney(client.paid, report.currency)}
+                  </p>
+                </div>
+              </div>
+            </article>
+          ))
+        ) : (
+          <p className="px-3 py-8 text-center text-sm text-muted">
+            No successful payments from clients in this period.
+          </p>
+        )}
+      </div>
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-140 text-left text-sm">
           <thead className="bg-white/2 text-[10px] font-bold uppercase tracking-wider text-muted">
             <tr>

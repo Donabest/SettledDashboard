@@ -80,8 +80,10 @@ export function ReportRevenueChart({ report }: { report: ReportData }) {
                 border: "1px solid #343843",
                 borderRadius: 2,
                 color: "#fff",
+                fontSize: 11,
               }}
-              labelStyle={{ color: "#9699a6", marginBottom: 6 }}
+              labelStyle={{ color: "#9699a6", fontSize: 10, marginBottom: 6 }}
+              itemStyle={{ fontSize: 11 }}
             />
             <Area
               type="monotone"

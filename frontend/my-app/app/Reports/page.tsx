@@ -31,7 +31,7 @@ export default function ReportsPage() {
             currentPage="Reports"
             desc="See how your business is performing at a glance."
           />
-          <div className="flex flex-wrap items-end gap-2">
+          <div className="flex w-full flex-wrap items-end gap-2 sm:w-auto sm:justify-end">
             <form
               key={`${report?.period.startDate ?? ""}-${report?.period.endDate ?? ""}`}
               onSubmit={(event) => {
@@ -42,35 +42,35 @@ export default function ReportsPage() {
                   endDate: String(form.get("endDate") ?? "") || undefined,
                 });
               }}
-              className="flex flex-wrap items-end gap-2"
+              className="grid w-full grid-cols-2 items-end gap-2 sm:flex sm:w-auto sm:flex-wrap"
             >
-              <label className="grid gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted">
+              <label className="min-w-0 grid gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted">
                 From
-                <span className="flex h-9 items-center gap-2 border border-border bg-card px-2.5">
-                  <CalendarDays size={14} className="text-muted" />
+                <span className="flex h-9 min-w-0 items-center gap-2 border border-border bg-card px-2.5">
+                  <CalendarDays size={14} className="hidden shrink-0 text-muted sm:block" />
                   <input
                     name="startDate"
                     type="date"
                     defaultValue={report?.period.startDate.slice(0, 10)}
-                    className="w-30 bg-transparent text-xs text-white outline-none scheme-dark"
+                    className="w-full min-w-0 bg-transparent text-xs text-white outline-none scheme-dark sm:w-30"
                   />
                 </span>
               </label>
-              <label className="grid gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted">
+              <label className="min-w-0 grid gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted">
                 To
-                <span className="flex h-9 items-center gap-2 border border-border bg-card px-2.5">
-                  <CalendarDays size={14} className="text-muted" />
+                <span className="flex h-9 min-w-0 items-center gap-2 border border-border bg-card px-2.5">
+                  <CalendarDays size={14} className="hidden shrink-0 text-muted sm:block" />
                   <input
                     name="endDate"
                     type="date"
                     defaultValue={report?.period.endDate.slice(0, 10)}
-                    className="w-30 bg-transparent text-xs text-white outline-none scheme-dark"
+                    className="w-full min-w-0 bg-transparent text-xs text-white outline-none scheme-dark sm:w-30"
                   />
                 </span>
               </label>
               <button
                 type="submit"
-                className="h-9 border border-border px-3 text-xs font-medium text-white transition-colors hover:bg-white/5"
+                className="col-span-2 h-9 justify-self-start border border-border px-3 text-xs font-medium text-white transition-colors hover:bg-white/5 sm:col-span-1"
               >
                 Apply
               </button>
