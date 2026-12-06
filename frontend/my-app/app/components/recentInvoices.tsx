@@ -6,6 +6,7 @@ function RecentInvoices() {
       title="Recent invoices"
       description="Track your latest billing activity"
       showViewAll
+      enableMobileCards
       className="mt-6"
     />
   );

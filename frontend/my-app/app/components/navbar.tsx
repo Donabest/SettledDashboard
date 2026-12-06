@@ -1,5 +1,5 @@
 "use client";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ProfileMenu from "./profileMenu";
@@ -11,10 +11,14 @@ function Navbar({
   user,
   profileImageUrl,
   isProfileImageLoading = false,
+  isMobileMenuOpen,
+  onMobileMenuToggle,
 }: {
   user?: User;
   profileImageUrl?: string | null;
   isProfileImageLoading?: boolean;
+  isMobileMenuOpen: boolean;
+  onMobileMenuToggle: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -36,18 +40,28 @@ function Navbar({
   }
 
   return (
-    <nav className="flex justify-between items-center bg-secondary px-16 py-4 shrink-0 border-b border-border">
-      <div className="flex justify-center items-center gap-50">
-        <div className="font-unbounded text-2xl">
+    <nav className="z-30 flex shrink-0 items-center justify-between gap-3 border-b border-border bg-secondary px-3 py-3 sm:px-5 md:px-8 lg:px-10">
+      <div className="flex min-w-0 items-center gap-3 md:gap-8 lg:gap-12">
+        <button
+          type="button"
+          onClick={onMobileMenuToggle}
+          aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={isMobileMenuOpen}
+          aria-controls="dashboard-navigation"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-border text-white transition-colors hover:bg-white/5 md:hidden"
+        >
+          {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
+        <div className="shrink-0 font-unbounded text-lg sm:text-xl md:text-2xl">
           <Link href="/">
             Sett<span className="text-primary">✓</span>ed
           </Link>
         </div>
-        <div className="relative">
+        <div className="relative hidden md:block">
           <input
             type="text"
             ref={inputRef}
-            className="border border-border pl-8 px-4 py-1.5 w-85 rounded-sm outline-0"
+            className="w-56 rounded-sm border border-border py-1.5 pl-8 pr-4 outline-0 lg:w-72"
           />
           <Search size={18} className="absolute top-2.5 left-3 text-gray-400" />
           <p className="absolute top-2.5 right-3 text-xs bg-gray-500/20 px-1.5 py-0.5 text-gray-400 rounded-sm backdrop-blur-2xl">

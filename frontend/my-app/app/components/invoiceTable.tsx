@@ -132,6 +132,7 @@ type InvoiceTableProps = {
   title: string;
   description: string;
   showViewAll?: boolean;
+  enableMobileCards?: boolean;
   className?: string;
 };
 
@@ -145,6 +146,7 @@ function InvoiceTable({
   title,
   description,
   showViewAll = false,
+  enableMobileCards = false,
   className = "",
 }: InvoiceTableProps) {
   const limit = 10;
@@ -172,7 +174,12 @@ function InvoiceTable({
     <section
       className={`${className} overflow-hidden rounded-sm border border-border bg-card`}
     >
-      <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
+      <div
+        className={cn(
+          "flex items-center justify-between border-b border-border py-4",
+          enableMobileCards ? "gap-3 px-4 sm:gap-4 sm:px-5" : "gap-4 px-5",
+        )}
+      >
         <div>
           <h2 className="text-sm font-semibold text-white">{title}</h2>
           <p className="mt-1 text-xs text-muted">{description}</p>
@@ -188,7 +195,100 @@ function InvoiceTable({
           </button>
         )}
       </div>
-      <div className="overflow-x-auto">
+      {enableMobileCards && (
+        <div className="space-y-1.5 p-2 md:hidden">
+          {isLoading ? (
+            <div className="grid min-h-36 place-items-center text-white">
+              <Loader className="animate-spin" />
+            </div>
+          ) : error ? (
+            <p className="py-10 text-center text-sm text-red-400">
+              Couldn&apos;t load invoices. {error.message}
+            </p>
+          ) : invoices.length === 0 ? (
+            <p className="py-10 text-center text-sm text-muted">
+              No invoices yet. Create your first one to see it here.
+            </p>
+          ) : (
+            invoices.map((invoice) => {
+              return (
+                <article
+                  key={invoice.id}
+                  className={cn(
+                    "border border-border p-3 transition-colors",
+                    isFetching && "opacity-60",
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/Invoices/${encodeURIComponent(invoice.id)}`}
+                        className="inline-flex max-w-full truncate border border-border/80 bg-main/40 px-2 py-1 font-mono text-[11px] font-medium text-white/90"
+                      >
+                        {invoice.invRef ||
+                          `${invoice.businessSnapshot.invoicePrefix}${invoice.businessSnapshot.invoiceNumber}`}
+                      </Link>
+                      <div className="mt-3 flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={cn(
+                            "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ring-1 ring-inset",
+                            avatarColor(invoice.clientId),
+                          )}
+                        >
+                          {initials(invoice.clientSnapshot.name)}
+                        </span>
+                        <span className="truncate text-sm font-medium text-white">
+                          {invoice.clientSnapshot.name}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span
+                        className={`inline-flex rounded-full px-2 py-1 text-[9px] font-semibold ring-1 ring-inset ${statusStyles[invoice.status] ?? "bg-white/5 text-muted ring-white/10"}`}
+                      >
+                        {invoice.status.replaceAll("_", " ")}
+                      </span>
+                      <InvoiceRowActions invoice={invoice} />
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-end justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-muted">
+                        Amount
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-white">
+                        {formatMoney(
+                          invoice.total,
+                          invoice.businessSnapshot.currency,
+                        )}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-muted">
+                        Due date
+                      </p>
+                      <p className="mt-1 text-xs text-white/80">
+                        {new Date(invoice.dueDate).toLocaleDateString("en-NG", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                          timeZone: "Africa/Lagos",
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </div>
+      )}
+      <div
+        className={cn(
+          "overflow-x-auto",
+          enableMobileCards && "hidden md:block",
+        )}
+      >
         {isLoading ? (
           <div className="grid place-items-center py-16 text-white">
             <Loader className="animate-spin" />

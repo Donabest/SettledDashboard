@@ -36,8 +36,8 @@ export default function InvoiceDetailPage() {
 
   if (error || !invoice) {
     return (
-      <div className="dashboard-scrollbar flex-1 overflow-auto p-4 font-grotesk">
-        <div className="mx-auto max-w-7xl py-6">
+      <div className="dashboard-scrollbar min-w-0 flex-1 overflow-auto p-3 font-grotesk sm:p-4">
+        <div className="mx-auto max-w-7xl py-3 sm:py-6">
           <Link
             href="/Invoices"
             className="inline-flex items-center gap-2 text-xs text-muted transition-colors hover:text-white"
@@ -59,8 +59,8 @@ export default function InvoiceDetailPage() {
   }
 
   return (
-    <div className="dashboard-scrollbar flex-1 overflow-auto p-4 font-grotesk">
-      <div className="mx-auto max-w-7xl py-5 sm:py-6">
+    <div className="dashboard-scrollbar min-w-0 flex-1 overflow-auto p-3 font-grotesk sm:p-4">
+      <div className="mx-auto max-w-7xl py-3 sm:py-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/Invoices"

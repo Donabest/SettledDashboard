@@ -200,7 +200,7 @@ export default function NewInvoicePage() {
     (errors) => console.log("Validation failed:", errors),
   );
   return (
-    <div className="dashboard-scrollbar flex-1 overflow-auto bg-main p-4 font-grotesk">
+    <div className="dashboard-scrollbar min-w-0 flex-1 overflow-auto bg-main p-3 font-grotesk sm:p-4">
       <div className="mx-auto max-w-360 py-4 sm:py-6">
         <div className="mb-7 flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">

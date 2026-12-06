@@ -36,8 +36,8 @@ function Page() {
   const [activeTab, setActiveTab] = useState<SettingsTab>("Profile");
 
   return (
-    <div className="dashboard-scrollbar flex-1 overflow-auto p-4 font-grotesk">
-      <div className="mx-auto max-w-6xl py-6">
+    <div className="dashboard-scrollbar min-w-0 flex-1 overflow-auto p-3 font-grotesk sm:p-4">
+      <div className="mx-auto max-w-6xl py-3 sm:py-6">
         <PageHeader
           title="Workspace"
           currentPage="Settings"
@@ -68,7 +68,7 @@ function Page() {
             </nav>
           </aside>
 
-          <section className="rounded-sm border border-border bg-card p-5 sm:p-6">
+          <section className="min-w-0 rounded-sm border border-border bg-card p-3 sm:p-6">
             <ProfileSettings activeTab={activeTab} />
             <BussinessSettings activeTab={activeTab} />
             <InvocingSettings activeTab={activeTab} />

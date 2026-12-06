@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import Navbar from "../components/navbar";
 import Sidebar from "../components/sidebar";
-import { Suspense, useEffect, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import {
   clearAuthSession,
   getAuthSession,
@@ -29,6 +29,7 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const pathName = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const AUTH_ROUTES = ["/login", "/signup", "/forgot-password"];
   const isAuthPage =
     AUTH_ROUTES.includes(pathName) ||
@@ -124,14 +125,26 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <main className="flex h-full flex-col overflow-hidden text-white">
-      <Navbar user={getUser} profileImageUrl={profileImageUrl} isProfileImageLoading={isProfileImageLoading} />
-      <section className="flex min-h-0 flex-1 overflow-hidden">
-        <Sidebar user={getUser} profileImageUrl={profileImageUrl} isProfileImageLoading={isProfileImageLoading} />
+    <main className="flex h-full min-w-0 flex-col overflow-hidden text-white">
+      <Navbar
+        user={getUser}
+        profileImageUrl={profileImageUrl}
+        isProfileImageLoading={isProfileImageLoading}
+        isMobileMenuOpen={isMobileMenuOpen}
+        onMobileMenuToggle={() => setIsMobileMenuOpen((open) => !open)}
+      />
+      <section className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        <Sidebar
+          user={getUser}
+          profileImageUrl={profileImageUrl}
+          isProfileImageLoading={isProfileImageLoading}
+          isMobileMenuOpen={isMobileMenuOpen}
+          onMobileMenuClose={() => setIsMobileMenuOpen(false)}
+        />
         <Suspense
           fallback={<div aria-busy="true" className="min-w-0 flex-1 bg-main" />}
         >
-          {children}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
         </Suspense>
       </section>
     </main>

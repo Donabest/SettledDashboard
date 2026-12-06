@@ -227,8 +227,8 @@ function Page() {
   }
 
   return (
-    <div className="dashboard-scrollbar flex-1 overflow-auto p-4 font-grotesk">
-      <div className="mx-auto max-w-7xl py-6">
+    <div className="dashboard-scrollbar min-w-0 flex-1 overflow-auto p-3 font-grotesk sm:p-4">
+      <div className="mx-auto max-w-7xl py-3 sm:py-6">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <PageHeader
             title="Workspace history"

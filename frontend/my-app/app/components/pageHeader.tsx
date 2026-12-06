@@ -24,7 +24,7 @@ function pageHeader({
         <p className="font-unbounded text-[10px] font-bold uppercase tracking-wider text-sky-400">
           {title}
         </p>
-        <h1 className="mt-2 text-3xl font-semibold text-white">
+        <h1 className="mt-2 text-2xl font-semibold text-white sm:text-3xl">
           {currentPage}
         </h1>
         <p className="mt-2 text-sm text-muted">{desc}</p>
