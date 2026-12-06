@@ -13,8 +13,8 @@ import { useUser } from "../services/useUser";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader } from "lucide-react";
 import { ApiError } from "../lib/ApiError";
-import { API_URL } from "../services/apiFetch";
 import { useSettingImage } from "../Settings/useSettingImage";
+import { useBackendKeepAlive } from "../services/useBackendKeepAlive";
 
 type AuthState = "checking" | "guest" | "authenticated" | "error";
 
@@ -43,9 +43,7 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
     () => undefined,
   );
 
-  useEffect(() => {
-    fetch(`${API_URL}/health`).catch(() => {});
-  }, []);
+  useBackendKeepAlive(!isAuthPage && !isPublicInvoice);
 
   const { getUser, error, refetch } = useUser(token);
   const { imageUrl: profileImageUrl, isLoading: isProfileImageLoading } = useSettingImage(
