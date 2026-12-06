@@ -195,8 +195,8 @@ export function PublicInvoiceItems({
         />
         {Number(invoice.discount) > 0 && (
           <TotalRow
-            label="Discount"
-            value={`âˆ’${formatMoney(invoice.discount, currency)}`}
+            label={`Discount (${invoice.discount}%)`}
+            value={`−${formatMoney(Number(invoice.subtotal) * Number(invoice.discount) / 100, currency)}`}
           />
         )}
         {Number(invoice.taxTotal) > 0 && (

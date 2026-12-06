@@ -12,6 +12,7 @@ type previewProp = {
   total: number;
   items: invoiceListItem[];
   subtotal: number;
+  discount: number;
   discountAmount: number;
   currency: string;
   tax: number | undefined;
@@ -32,6 +33,7 @@ function PreviewCreatingInvoice({
   total,
   items,
   subtotal,
+  discount,
   discountAmount,
   currency,
   tax,
@@ -151,7 +153,7 @@ function PreviewCreatingInvoice({
             </div>
             {discountAmount > 0 && (
               <div className="flex justify-between text-slate-500">
-                <span>Discount</span>
+                <span>Discount ({discount}%)</span>
                 <span>−{formatMoney(discountAmount, currency)}</span>
               </div>
             )}

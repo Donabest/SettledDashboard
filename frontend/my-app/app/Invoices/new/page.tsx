@@ -157,9 +157,10 @@ export default function NewInvoicePage() {
     [items],
   );
 
-  const discountAmount = Number(discount) || 0;
-  const taxAmount = subtotal * ((Number(tax) || 0) / 100);
-  const total = subtotal + taxAmount - discountAmount;
+  const discountRate = Number(discount) || 0;
+  const discountAmount = subtotal * (discountRate / 100);
+  const taxAmount = (subtotal - discountAmount) * ((Number(tax) || 0) / 100);
+  const total = subtotal - discountAmount + taxAmount;
   const previewTerms = (formTerms ?? [])
     .map((term) => term.text.trim())
     .filter(Boolean);
@@ -334,10 +335,7 @@ export default function NewInvoicePage() {
                 </div>
               </div>
 
-              <InvoiceLineItem
-                currency={settings?.currency ?? "USD"}
-                maxDiscount={subtotal + taxAmount}
-              />
+              <InvoiceLineItem />
               <InvoicePaymentSchedule total={total} />
               <InvoiceTerm />
 
@@ -367,6 +365,7 @@ export default function NewInvoicePage() {
             total={total}
             items={items}
             subtotal={subtotal}
+            discount={discountRate}
             discountAmount={discountAmount}
             currency={settings?.currency ?? "USD"}
             tax={tax}

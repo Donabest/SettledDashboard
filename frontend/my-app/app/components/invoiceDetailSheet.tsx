@@ -164,8 +164,8 @@ export default function InvoiceDetailSheet({
                   </div>
                   {Number(invoice.discount) > 0 && (
                     <div className="flex justify-between text-muted">
-                      <span>Discount</span>
-                      <span>âˆ’{formatMoney(invoice.discount, currency)}</span>
+                      <span>Discount ({invoice.discount}%)</span>
+                      <span>−{formatMoney(Number(invoice.subtotal) * Number(invoice.discount) / 100, currency)}</span>
                     </div>
                   )}
                   {Number(invoice.taxTotal) > 0 && (

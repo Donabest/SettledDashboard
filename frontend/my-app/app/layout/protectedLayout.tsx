@@ -46,31 +46,27 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
   useBackendKeepAlive(!isAuthPage && !isPublicInvoice);
 
   useEffect(() => {
-    const visualViewport = window.visualViewport;
     let focusOutTimer: number | undefined;
 
     const syncViewportHeight = () => {
-      const height = visualViewport?.height ?? window.innerHeight;
       document.documentElement.style.setProperty(
         "--app-viewport-height",
-        `${height}px`,
+        `${window.innerHeight}px`,
       );
     };
 
     const handleFocusOut = () => {
       window.clearTimeout(focusOutTimer);
-      focusOutTimer = window.setTimeout(syncViewportHeight, 250);
+      focusOutTimer = window.setTimeout(syncViewportHeight, 400);
     };
 
     syncViewportHeight();
     window.addEventListener("resize", syncViewportHeight);
-    visualViewport?.addEventListener("resize", syncViewportHeight);
     document.addEventListener("focusout", handleFocusOut);
 
     return () => {
       window.clearTimeout(focusOutTimer);
       window.removeEventListener("resize", syncViewportHeight);
-      visualViewport?.removeEventListener("resize", syncViewportHeight);
       document.removeEventListener("focusout", handleFocusOut);
       document.documentElement.style.removeProperty("--app-viewport-height");
     };

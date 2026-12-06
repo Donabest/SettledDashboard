@@ -35,7 +35,7 @@ export const createInvoiceSchema = z
     clientId: z.cuid2(),
     items: z.array(invoiceListItem).min(1, "Atleast 1 item is required"),
     taxRate: z.number().nonnegative().optional(),
-    discount: z.number().min(0),
+    discount: z.number().min(0).max(100),
     notes: z.string().optional(),
     splitPayment: z.boolean(),
     terms: z.array(z.object({ text: z.string() })).optional(),
@@ -77,7 +77,7 @@ export const invoiceSchemaUpdate = z
       .min(1, "At least 1 item is required")
       .optional(),
     taxRate: z.number().nonnegative().optional(),
-    discount: z.number().nonnegative().optional(),
+    discount: z.number().min(0).max(100).optional(),
     clientId: z.cuid2().optional(),
     dueDate: z.iso.datetime().optional(),
     notes: z.string().optional(),
