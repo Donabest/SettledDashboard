@@ -157,21 +157,23 @@ function Page() {
           />
         )}
 
-        <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {cards.map((stat) => (
             <article
               key={stat.label}
-              className="space-y-1 border border-border/50 px-6 py-3"
+              className="space-y-1 border border-border/50 px-2.5 py-2.5 sm:px-5 sm:py-3"
             >
-              <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-2 font-unbounded">
-                <p className="text-[10px] font-bold uppercase text-muted">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border/70 pb-2 font-unbounded">
+                <p className="text-[9px] font-bold uppercase text-muted sm:text-[10px]">
                   {stat.label}
                 </p>
-                <h2 className="text-xs font-bold tracking-wide text-white">
+                <h2 className="break-words text-[10px] font-bold leading-tight tracking-wide text-white sm:text-xs">
                   {stat.value}
                 </h2>
               </div>
-              <p className="pt-1 text-xs text-muted">{stat.detail}</p>
+              <p className="pt-1 text-[10px] leading-4 text-muted sm:text-xs">
+                {stat.detail}
+              </p>
             </article>
           ))}
         </section>
@@ -192,7 +194,7 @@ function Page() {
                 aria-label="Search payments"
               />
             </label>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-2 md:flex">
               <select
                 value={status}
                 onChange={(event) =>
@@ -202,7 +204,7 @@ function Page() {
                       : params.delete("status"),
                   )
                 }
-                className="rounded-sm border border-border bg-secondary px-3 py-2 text-xs text-muted outline-none"
+                className="min-w-0 w-full rounded-sm border border-border bg-secondary px-2 py-2 text-xs text-muted outline-none md:w-auto md:px-3"
                 aria-label="Filter payments by status"
               >
                 <option value="">All statuses</option>
@@ -217,7 +219,7 @@ function Page() {
                     event.target.value ? params.set("date", event.target.value) : params.delete("date"),
                   )
                 }
-                className="rounded-sm border border-border bg-secondary px-3 py-2 text-xs text-muted outline-none"
+                className="min-w-0 w-full rounded-sm border border-border bg-secondary px-2 py-2 text-xs text-muted outline-none md:w-auto md:px-3"
                 aria-label="Filter payments by date"
               >
                 <option value="">All dates</option>

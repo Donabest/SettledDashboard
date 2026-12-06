@@ -36,11 +36,11 @@ function NavigationButton({
   return (
     <>
       {meta && !showViewAll && meta.totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-border px-5 py-3 text-xs text-muted">
+        <div className="flex flex-col gap-3 border-t border-border px-3 py-3 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <span>
             Page {meta.page} of {meta.totalPages} · {meta.total} {path}
           </span>
-          <div className="flex gap-2">
+          <div className="flex gap-2 self-end sm:self-auto">
             <button
               onClick={() => goToPage(page - 1)}
               disabled={page <= 1 || isFetching}

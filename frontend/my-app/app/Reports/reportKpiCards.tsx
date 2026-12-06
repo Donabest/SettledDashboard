@@ -69,25 +69,27 @@ export function ReportKpiCards({ report }: Props) {
   ];
 
   return (
-    <section className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <section className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {cards.map(
         ({ label, value, change, detail, icon: Icon, points, inverse }) => (
           <article
             key={label}
-            className="border border-border bg-card px-5 py-4"
+            className="border border-border bg-card px-3 py-3 sm:px-5 sm:py-4"
           >
             <div className="flex items-center justify-between gap-3">
-              <p className="font-unbounded text-[10px] font-bold uppercase tracking-wide text-muted">
+              <p className="min-w-0 font-unbounded text-[9px] font-bold uppercase tracking-wide text-muted sm:text-[10px]">
                 {label}
               </p>
-              <Icon size={15} className="text-muted" />
+              <Icon size={13} className="shrink-0 text-muted sm:size-[15px]" />
             </div>
-            <p className="mt-3 text-2xl font-semibold tracking-tight text-white">
+            <p className="mt-2 break-words text-xs font-semibold leading-tight tracking-tight text-white sm:mt-3 sm:text-xl xl:text-2xl">
               {value}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border/70 pt-2">
               <Change value={change} inverse={inverse} points={points} />
-              <span className="text-xs text-muted">{detail}</span>
+              <span className="text-[10px] leading-4 text-muted sm:text-xs">
+                {detail}
+              </span>
             </div>
           </article>
         ),

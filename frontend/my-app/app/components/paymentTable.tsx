@@ -31,7 +31,86 @@ function PaymentTable({
 }) {
   return (
     <section className="mt-4 overflow-hidden border border-border bg-card">
-      <div className="overflow-x-auto">
+      <div className="space-y-2 p-2 md:hidden">
+        {payments.map((payment) => {
+          const clientName = payment.invoice.clientSnapshot.name;
+          const currency = payment.invoice.businessSnapshot.currency || "NGN";
+          return (
+            <article key={payment.id} className="border border-border p-3">
+              <div className="flex items-start justify-between gap-3">
+                <span
+                  className="block max-w-44 truncate border border-border bg-main/40 px-2 py-1 font-mono text-[10px] text-white/85"
+                  title={payment.reference}
+                >
+                  {payment.reference}
+                </span>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    className={`inline-flex px-2 py-1 text-[9px] font-semibold uppercase ring-1 ring-inset ${statusStyles[payment.status]}`}
+                  >
+                    {payment.status}
+                  </span>
+                  <TableRowActionMenu
+                    label={`payment ${payment.reference}`}
+                    actions={[
+                      {
+                        label: "View payment",
+                        icon: Eye,
+                        onSelect: () => onView(payment),
+                      },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              <div className="mt-3 flex min-w-0 items-center gap-2.5">
+                <span
+                  className={cn(
+                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ring-1 ring-inset",
+                    avatarColor(clientName),
+                  )}
+                >
+                  {initials(clientName)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-white">
+                    {clientName}
+                  </p>
+                  <p className="truncate text-[11px] text-muted">
+                    {payment.invoice.invRef || payment.invoice.number}
+                    {payment.invoice.title ? ` · ${payment.invoice.title}` : ""}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[9px] font-medium uppercase tracking-wide text-muted">
+                    Amount
+                  </p>
+                  <p className="mt-0.5 truncate text-sm font-semibold text-white">
+                    {formatMoney(payment.amount, currency)}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[9px] font-medium uppercase tracking-wide text-muted">
+                    {(
+                      payment.paymentMethod ||
+                      payment.channel ||
+                      "Method unavailable"
+                    ).replaceAll("_", " ")}
+                  </p>
+                  <p className="mt-0.5 text-xs text-white/80">
+                    {paymentDate(payment.createdAt)}
+                  </p>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-190 table-fixed text-left text-sm">
           <colgroup>
             <col className="w-[16%]" />

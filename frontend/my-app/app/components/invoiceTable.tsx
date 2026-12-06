@@ -384,14 +384,14 @@ function InvoiceTable({
             </tbody>
           </table>
         )}
-        <NavigationButton
-          meta={meta}
-          showViewAll={showViewAll}
-          page={page}
-          isFetching={isFetching}
-          path="invoices"
-        />
       </div>
+      <NavigationButton
+        meta={meta}
+        showViewAll={showViewAll}
+        page={page}
+        isFetching={isFetching}
+        path="invoices"
+      />
     </section>
   );
 }

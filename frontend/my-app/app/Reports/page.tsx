@@ -114,7 +114,7 @@ export default function ReportsPage() {
 
         {isLoading && !report ? (
           <div className="mt-7 space-y-4" aria-label="Loading report">
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
               {[1, 2, 3, 4].map((item) => (
                 <div
                   key={item}

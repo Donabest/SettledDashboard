@@ -11,7 +11,7 @@ export default function Stat({
 }) {
   if (isLoading && !report) {
     return (
-      <div className="grid gap-4 pt-8 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 pt-6 sm:gap-4 sm:pt-8 xl:grid-cols-4">
         {[0, 1, 2, 3].map((item) => (
           <div
             key={item}
@@ -71,13 +71,13 @@ export default function Stat({
 
   return (
     <section
-      className="grid gap-4 pt-8 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid grid-cols-2 gap-3 pt-6 sm:gap-4 sm:pt-8 xl:grid-cols-4"
       aria-label="Invoice summary"
     >
       {cards.map(({ title, value, detail, icon: Icon }) => (
         <article
           key={title}
-          className="space-y-1 border border-border/50 px-5 py-4 transition-colors hover:bg-white/2"
+          className="space-y-1 border border-border/50 px-3 py-3 transition-colors hover:bg-white/2 sm:px-5 sm:py-4"
         >
           <div className="flex items-center justify-between gap-3 pb-1">
             <p className="font-unbounded text-[10px] font-bold uppercase text-muted">
@@ -85,10 +85,10 @@ export default function Stat({
             </p>
             <Icon size={15} className="text-muted" />
           </div>
-          <h4 className="text-xl font-semibold tracking-tight text-white">
+          <h4 className="break-words text-xs font-semibold leading-tight tracking-tight text-white sm:text-lg xl:text-xl">
             {formatMoney(value, report.currency)}
           </h4>
-          <div className="border-t border-border/70 pt-2 text-xs text-muted">
+          <div className="border-t border-border/70 pt-2 text-[10px] text-muted sm:text-xs">
             {detail}
           </div>
         </article>

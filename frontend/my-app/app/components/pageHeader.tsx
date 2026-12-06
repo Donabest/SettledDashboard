@@ -19,7 +19,7 @@ function pageHeader({
   change,
 }: pageHeaderProps) {
   return (
-    <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+    <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-end">
       <div>
         <p className="font-unbounded text-[10px] font-bold uppercase tracking-wider text-sky-400">
           {title}

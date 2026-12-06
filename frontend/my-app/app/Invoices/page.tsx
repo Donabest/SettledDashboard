@@ -96,6 +96,7 @@ function Page() {
           title="All invoices"
           description="Your latest invoices and their payment status"
           showViewAll={false}
+          enableMobileCards
           className="mt-4"
         />
       </div>
