@@ -2,6 +2,7 @@
 
 import { Minus } from "lucide-react";
 import { invoiceListItem } from "../types/types";
+import { formatMoney } from "../utils/format";
 
 type recipietType = { name: string; email: string; location: string };
 
@@ -11,8 +12,8 @@ type previewProp = {
   total: number;
   items: invoiceListItem[];
   subtotal: number;
-  discount: number;
   discountAmount: number;
+  currency: string;
   tax: number | undefined;
   taxAmount: number;
   notes: string | undefined;
@@ -25,18 +26,14 @@ type previewProp = {
   }[];
 };
 
-const formatMoney = (amount: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
-    amount,
-  );
 function PreviewCreatingInvoice({
   recipient,
   dueDate,
   total,
   items,
   subtotal,
-  discount,
   discountAmount,
+  currency,
   tax,
   taxAmount,
   notes,
@@ -142,7 +139,7 @@ function PreviewCreatingInvoice({
                   {item.quantity}
                 </span>
                 <span className="text-right font-medium">
-                  {formatMoney(item.quantity * item.unitPrice)}
+                  {formatMoney(item.quantity * item.unitPrice, currency)}
                 </span>
               </div>
             ))}
@@ -150,23 +147,23 @@ function PreviewCreatingInvoice({
           <div className="ml-auto mt-5 w-full max-w-57.5 space-y-2 text-xs">
             <div className="flex justify-between text-slate-500">
               <span>Subtotal</span>
-              <span>{formatMoney(subtotal)}</span>
+              <span>{formatMoney(subtotal, currency)}</span>
             </div>
-            {discount > 0 && (
+            {discountAmount > 0 && (
               <div className="flex justify-between text-slate-500">
-                <span>Discount ({discount}%)</span>
-                <span>−{formatMoney(discountAmount)}</span>
+                <span>Discount</span>
+                <span>−{formatMoney(discountAmount, currency)}</span>
               </div>
             )}
             {tax && tax > 0 && (
               <div className="flex justify-between text-slate-500">
                 <span>Tax ({tax}%)</span>
-                <span>{formatMoney(taxAmount)}</span>
+                <span>{formatMoney(taxAmount, currency)}</span>
               </div>
             )}
             <div className="flex justify-between border-t border-slate-300 pt-3 text-base font-bold">
               <span>Total due</span>
-              <span>{formatMoney(total)}</span>
+              <span>{formatMoney(total, currency)}</span>
             </div>
           </div>
           <section className="mt-7 border border-slate-200 bg-white/70 p-3 sm:p-4">
@@ -176,7 +173,9 @@ function PreviewCreatingInvoice({
                   Agreed payment schedule
                 </h4>
                 <p className="mt-1 text-[9px] text-slate-400">
-                  {splitPayment ? `${paymentSchedule.reduce((sum, item) => sum + (Number(item.percentage) || 0), 0)}% split` : "100% full payment"}
+                  {splitPayment
+                    ? `${paymentSchedule.reduce((sum, item) => sum + (Number(item.percentage) || 0), 0)}% split`
+                    : "100% full payment"}
                 </p>
               </div>
               <span className="border border-slate-200 px-2 py-1 text-[9px] font-semibold uppercase text-slate-500">
@@ -205,11 +204,19 @@ function PreviewCreatingInvoice({
                   </span>
                   <span className="text-slate-600">
                     {payment.dueDate
-                      ? new Date(`${payment.dueDate.slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+                      ? new Date(
+                          `${payment.dueDate.slice(0, 10)}T12:00:00`,
+                        ).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                        })
                       : "Set date"}
                   </span>
                   <span className="text-right font-semibold text-slate-800">
-                    {formatMoney((total * (Number(payment.percentage) || 0)) / 100)}
+                    {formatMoney(
+                      (total * (Number(payment.percentage) || 0)) / 100,
+                      currency,
+                    )}
                   </span>
                   <span className="text-right text-slate-500">
                     {index === 0 ? "Pending" : "On hold"}

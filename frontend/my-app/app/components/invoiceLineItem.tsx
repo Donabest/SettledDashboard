@@ -2,7 +2,13 @@ import { Plus, Trash2 } from "lucide-react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { InvoiceInput } from "../lib/invoiceSchema";
 
-function InvoiceLineItem() {
+function InvoiceLineItem({
+  currency,
+  maxDiscount,
+}: {
+  currency: string;
+  maxDiscount: number;
+}) {
   const { register, control } = useFormContext<InvoiceInput>();
   const { fields, append, remove } = useFieldArray({
     control,
@@ -84,18 +90,18 @@ function InvoiceLineItem() {
       </button>
       <div className="mt-5 grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
         <label>
-          <span className="label">Discount</span>
+          <span className="label">Discount amount</span>
           <div className="relative">
             <input
               type="number"
               min="0"
-              max="100"
+              max={maxDiscount}
               defaultValue={discount || 0}
-              className="input pr-8"
+              className="input pl-14 pr-8"
               {...register("discount", { valueAsNumber: true })}
             />
-            <span className="absolute right-3 top-2.5 text-sm text-muted">
-              %
+            <span className="absolute left-3 top-2.5 text-xs text-muted">
+              {currency}
             </span>
           </div>
         </label>

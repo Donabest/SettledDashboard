@@ -60,7 +60,7 @@ export default function RootLayout({
         " h-full antialiased",
       )}
     >
-      <body className="h-dvh overflow-hidden bg-main selection:bg-white selection:text-black">
+      <body className="h-(--app-viewport-height,100dvh) overflow-hidden bg-main selection:bg-white selection:text-black">
         <Suspense fallback={<main className="h-full bg-main" />}>
           <QueryProvider>
             <ActionFeedbackProvider>
